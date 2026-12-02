@@ -12,7 +12,7 @@
   The heart and circulation. Rebuilt 13 Nov 2026 in the frame of the Grade 8 simulations (teacher: "the same as the Grade 8
   simulations, with more tabs"): guide Marie, big coloured tabs, activities inside each tab, 👣 Step by step / ▶ Play all
   animations, tip → answer, stars 3/2/0, a ✅ Check in every content tab, Test yourself, 8 badges + Certificate.
-  Tabs: 1 The heart (organ) · 2 Parts of the heart · 3 Heartbeat · 4 Blood's path · 5 Two loops (double circulation) ·
+  Tabs: 1 The heart (organ) · 2 Parts of the heart · 3 Heartbeat · 4 Blood's path · 5 Double circulatory system ·
   6 Blood vessels · 7 Blood pressure · 8 Healthy heart · 9 Test yourself · 10 Certificate.
   Sources: revision eBook slides 56–72 (circulatory system), Workbook pp. 8–12 (Practical Activity 2: heart label words,
   double circulation, blood vessels table), Glossary biology words 7–20. Nothing copied.
@@ -603,6 +603,8 @@ footer{font-size:16px}
 #pfChart{font-size:15px;gap:2px 1px} #pfChart span{padding:0 5px}
 #pFlowCtl .stepn{display:none}
 #oWhereCtl .stepn{display:none}
+/* tab 5's long name (teacher, 2 Dec 2026) wraps onto two lines so the 10 tabs stay in one row */
+#tab-double .full{white-space:normal;line-height:1.1;max-width:9.4em;text-align:left}
 </style>
 </head>
 <body>
@@ -644,7 +646,7 @@ footer{font-size:16px}
       <li><b>2 · Parts</b>: label the chambers, valves and blood vessels; find each part from its job; compare the walls.</li>
       <li><b>3 · Heartbeat</b>: watch one heartbeat, see what the valves do, put the steps in order.</li>
       <li><b>4 · Blood's path</b>: follow a drop of blood through the heart.</li>
-      <li><b>5 · Two loops</b>: the double circulation – lungs loop and body loop.</li>
+      <li><b>5 · Double circulatory system</b>: the double circulation – lungs loop and body loop.</li>
       <li><b>6 · Vessels</b>: arteries, capillaries and veins.</li>
       <li><b>7 · Pressure</b>: what blood pressure is and how to measure it.</li>
       <li><b>8 · Healthy heart</b>: what keeps your heart and arteries healthy.</li>
@@ -740,7 +742,7 @@ footer{font-size:16px}
         <div class="sbank" id="poBank"></div><div class="feedback" id="poFb" aria-live="polite"></div></div></div>`],
       ["pStop", "🚏 Next stop!", C_SERIES("pStop", SVGF("pnSvg", "0 0 640 520", 700, "The heart with a drop of blood"))],
       ["pCheck", "✅ Check", C_CHECK("pCheck", "path")] ] },
-    { id: "double", ic: "🔄", name: "Two loops", subs: [
+    { id: "double", ic: "🔄", name: "Double circulatory system", subs: [
       ["dLoop", "▶ Follow a red blood cell", C_ANIM("dLoop", "0 0 600 604", 640, "The double circulation: heart, lungs and body")],
       ["dConnect", "🔗 Connect the vessels", `<div class="card fitcard" id="dConnect" hidden><div class="fit">
         <div class="fl">${SVGF("dcSvg", "0 0 600 604", 640, "The double circulation with four numbered blood vessels")}</div>
@@ -2628,7 +2630,7 @@ footer{font-size:16px}
     ] });
   }
 
-  /* ============================ 10 TAB 5 · TWO LOOPS ============================ */
+  /* ============================ 10 TAB 5 · DOUBLE CIRCULATORY SYSTEM ============================ */
   async function moveCell(L, i0, i1, colTo = null) {
     for (let i = i0; i < i1; i++) {
       const [a, b] = [LOOP[i], LOOP[i + 1]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), slow = i === 7 || i === 15;
