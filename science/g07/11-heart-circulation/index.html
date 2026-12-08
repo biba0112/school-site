@@ -207,6 +207,9 @@ main{flex:1;display:flex;flex-direction:column;gap:10px;padding:10px 16px 16px;m
 .dot.now{border-color:var(--navy);color:var(--navy)}
 .dot.done{background:var(--star);border-color:var(--star);color:#3E2A00}
 .dot.zero{background:#CFD8DC;border-color:#CFD8DC;color:#37474F}
+button.dot{cursor:pointer;font-family:inherit;padding:0;margin:0}
+button.dot:hover{border-color:var(--navy);box-shadow:0 0 0 2px var(--soft-blue)}
+button.dot:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .review{display:grid;gap:6px;margin:0;padding:0;list-style:none}
 .review li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:7px 12px;border:1px solid var(--line);border-radius:10px}
 .score{font-size:2.6rem;font-weight:700;line-height:1;color:var(--navy)}
@@ -651,7 +654,7 @@ footer{font-size:16px}
       <li><b>7 · Pressure</b>: what blood pressure is and how to measure it.</li>
       <li><b>8 · Healthy heart</b>: what keeps your heart and arteries healthy.</li>
       <li><b>Animations</b>: <b>👣 Step by step</b> plays one step at a time: read it, then press <b>Next step ▶</b>. <b>↺ Replay step</b> shows the same step again. <b>▶ Play all</b> plays everything, with a stop after each step (<b>⏸ Pause</b> to stop).</li>
-      <li><b>✅ Check</b> (in tabs 1–8) has 3 quick questions. <b>9 · Test yourself</b> mixes everything (12 questions).</li>
+      <li><b>✅ Check</b> (in tabs 1–8) has 3 quick questions. <b>9 · Test yourself</b> mixes everything (12 questions). Tap a question number (1, 2, 3 …) to open any question.</li>
       <li><b>Wrong answer?</b> The first time you get a tip. The second time the simulation shows the answer.
         Stars: right first time ★★★ · right after a tip ★★ · answer shown: no stars. Win 8 badges and print your
         <b>10 · 🏅 Certificate</b>. Your progress is saved in this browser.</li>
@@ -1143,13 +1146,23 @@ footer{font-size:16px}
     return st;
   }
 
-  /* a short quiz (Checks and Test yourself): one question at a time, tip → answer */
+  /* numbered dots (teacher, 8 Dec 2026: "all questions open when you click"): every number is a button that opens its
+     question, answered or not. A question answered again is practice: its first stars stay. res[k] = stars or null. */
+  const dotsHTML = (n, cur, res) => Array.from({ length: n }, (_, k) => { const r = res[k];
+    return `<button type="button" class="dot${k === cur ? " now" : ""}${r != null ? (r > 0 ? " done" : " zero") : ""}" data-k="${k}" aria-label="Question ${k + 1}"${k === cur ? ' aria-current="step"' : ""}>${k + 1}</button>`; }).join("");
+  // the next question not answered yet (after cur, wrapping round); -1 when all are answered
+  const nextOpen = (n, cur, res) => { for (let d = 1; d <= n; d++) { const k = (cur + d) % n; if (res[k] == null) return k; } return -1; };
+  const onDot = (box, go) => { box.onclick = (e) => { const b = e.target.closest(".dot"); if (b) go(+b.dataset.k); }; };
+
+  /* a short quiz (Checks and Test yourself): one question at a time, tip → answer; the numbers open any question */
   function quiz({ root, tab, list, prefix, spex, title, onEnd, again }) {
     let qi = 0; const QR = [];
     root.innerHTML = `<div class="qhead"><h2></h2><div class="dots"></div></div><div class="qbody"></div><div class="feedback" aria-live="polite"></div>
       <div class="controls"><button class="btn primary" hidden>Next question →</button></div>`;
     const [hd, dots, body, fb, next] = [root.querySelector("h2"), root.querySelector(".dots"), root.querySelector(".qbody"), root.querySelector(".feedback"), root.querySelector(".btn")];
-    const paint = () => { dots.innerHTML = list.map((_, k) => { const r = QR[k]; return `<span class="dot${k === qi ? " now" : ""}${r ? (r.n > 0 ? " done" : " zero") : ""}">${k + 1}</span>`; }).join(""); };
+    const scores = () => list.map((_, k) => (QR[k] ? QR[k].n : null));
+    const paint = () => { dots.innerHTML = dotsHTML(list.length, qi, scores()); };
+    onDot(dots, (k) => { qi = k; loadQ(); });
     function loadQ() {
       const q = list[qi];
       hd.textContent = `${title} · question ${qi + 1} of ${list.length}`; paint();
@@ -1158,11 +1171,12 @@ footer{font-size:16px}
       const box = h(`<div class="cats"></div>`); body.appendChild(box);
       const right = q.opts.find(([v]) => v === q.ans)[1];
       ask({ box, fb, spex, opts: shuffle(q.opts), correct: [q.ans], tip: q.tip, answer: `<b>${right}</b>. ${q.why}`, good: q.why,
-        onDone: (st) => { const n = starsOf(st); QR[qi] = { label: q.text, n }; paint();
-          if (prefix) addStars(tab, prefix + q.id, n);
-          next.hidden = false; next.textContent = qi < list.length - 1 ? "Next question →" : "See my result →"; next.focus({ preventScroll: true }); } });
+        onDone: (st) => { const n = starsOf(st);
+          if (!QR[qi]) { QR[qi] = { label: q.text, n }; if (prefix) addStars(tab, prefix + q.id, n); }
+          paint();
+          next.hidden = false; next.textContent = nextOpen(list.length, qi, scores()) < 0 ? "See my result →" : "Next question →"; next.focus({ preventScroll: true }); } });
     }
-    next.addEventListener("click", () => { if (qi < list.length - 1) { qi++; loadQ(); } else end(); });
+    next.addEventListener("click", () => { const k = nextOpen(list.length, qi, scores()); if (k < 0) end(); else { qi = k; loadQ(); } });
     function end() {
       const right = QR.filter((r) => r.n === 3).length, stars = QR.reduce((s, r) => s + r.n, 0), max = list.length * 3;
       root.innerHTML = `<h2 style="color:var(--navy)">${title} · your result</h2>
@@ -2168,23 +2182,25 @@ footer{font-size:16px}
           answer: `<b>${A.opts[0]}</b>. ${A.good}`, good: A.good, onDone: (st) => { addStars(A.tab, A.star, starsOf(st)); asking(id, false); } });
       } });
   }
-  // a series of questions with tip → answer; the task's stars = the average
+  // a series of questions with tip → answer; the task's stars = the average. The numbers open any question.
   function series({ id, tab, star, list, load }) {
-    let i = 0; const res = [];
-    const dots = () => { $(id + "Dots").innerHTML = list.map((_, k) => `<span class="dot${k === i ? " now" : ""}${res[k] != null ? (res[k] > 0 ? " done" : " zero") : ""}">${k + 1}</span>`).join(""); };
+    let i = 0, scored = false; const res = [];
+    const dots = () => { $(id + "Dots").innerHTML = dotsHTML(list.length, i, res); };
     function go() {
       const q = list[i]; load && load(q, i);
       $(id + "Q").innerHTML = q.text; $(id + "Next").hidden = true; fbSet($(id + "Fb"), "", ""); dots();
       const right = q.opts.find(([v]) => v === q.ans)[1];
       ask({ box: $(id + "Cats"), fb: $(id + "Fb"), spex: tab, opts: q.keep ? q.opts : shuffle(q.opts), correct: [q.ans], tip: q.tip, answer: `<b>${right}</b>. ${q.why}`, good: q.why,
-        onDone: (st) => { res[i] = starsOf(st); dots(); q.after && q.after(st);
-          if (i < list.length - 1) { $(id + "Next").hidden = false; $(id + "Next").textContent = "Next →"; }
-          else { const tot = res.reduce((a, b) => a + b, 0); addStars(tab, star, Math.round(tot / list.length));
+        onDone: (st) => { if (res[i] == null) res[i] = starsOf(st); dots(); q.after && q.after(st);
+          if (nextOpen(list.length, i, res) < 0 && !scored) { scored = true;
+            const tot = res.reduce((a, b) => a + b, 0); addStars(tab, star, Math.round(tot / list.length));
             fbSet($(id + "Fb"), "good", `✔ All ${list.length} done: ★ ${tot} of ${list.length * 3}. <button class="btn small" id="${id}Again">↺ Again</button>`);
-            $(id + "Again").onclick = () => { i = 0; res.length = 0; go(); }; } } });
+            $(id + "Again").onclick = () => { i = 0; res.length = 0; scored = false; go(); }; }
+          else if (list.length > 1) { $(id + "Next").hidden = false; $(id + "Next").textContent = "Next →"; } } });
       fitHeight();
     }
-    $(id + "Next").onclick = () => { i++; go(); };
+    $(id + "Next").onclick = () => { const k = nextOpen(list.length, i, res); i = k < 0 ? (i + 1) % list.length : k; go(); };
+    onDot($(id + "Dots"), (k) => { i = k; go(); });
     go();
   }
   // a sort task: cards into bins (drag or tap)
@@ -2433,8 +2449,8 @@ footer{font-size:16px}
     HF = heart($("hfSvg"), { labels: false });
     const list = shuffle(NAMEABLE).slice(0, 8).map((k) => ({ text: `Tap the part: <b>${HP[k].d.replace(/^[^.]*: /, "")}</b>`, k }));
     // custom series: answers are parts of the drawing
-    let i = 0; const res = [];
-    const dots = () => { $("hFindDots").innerHTML = list.map((_, j) => `<span class="dot${j === i ? " now" : ""}${res[j] != null ? (res[j] > 0 ? " done" : " zero") : ""}">${j + 1}</span>`).join(""); };
+    let i = 0, scored = false; const res = [];
+    const dots = () => { $("hFindDots").innerHTML = dotsHTML(list.length, i, res); };
     function go() {
       const q = list[i], k = q.k;
       $("hFindQ").innerHTML = `Job ${i + 1} of ${list.length}: ${HP[k].d} <br><b>Tap this part on the heart.</b>`;
@@ -2443,14 +2459,17 @@ footer{font-size:16px}
       ask({ box: $("hfSvg"), fb: $("hFindFb"), items, correct: [k], spex: "parts",
         tip: (v) => `You tapped the ${HP[v].n.toLowerCase()}. ${k === "mus" ? "" : "Read the job again – and remember: the heart's right side is on your left."}`,
         answer: `the <b>${HP[k].n}</b> (shown in green).`, good: `Yes: the <b>${HP[k].n}</b>.`,
-        onDone: (st) => { res[i] = starsOf(st);
+        onDone: (st) => { if (res[i] == null) res[i] = starsOf(st); dots();
           setTimeout(() => items.forEach((x) => x.classList.remove("wrong")), 1200);
-          if (i < list.length - 1) $("hFindNext").hidden = false;
-          else { const tot = res.reduce((a, b) => a + b, 0); addStars("parts", "find", Math.round(tot / list.length));
+          if (nextOpen(list.length, i, res) < 0 && !scored) { scored = true;
+            const tot = res.reduce((a, b) => a + b, 0); addStars("parts", "find", Math.round(tot / list.length));
             fbSet($("hFindFb"), "good", `✔ All ${list.length} found: ★ ${tot} of ${list.length * 3}. <button class="btn small" id="hfAgain">↺ New jobs</button>`);
-            $("hfAgain").onclick = setupHFind; } } });
+            $("hfAgain").onclick = setupHFind; }
+          else $("hFindNext").hidden = false; } });
     }
-    $("hFindNext").onclick = () => { Object.values(HF.parts).forEach((x) => x.classList.remove("right", "wrong")); i++; go(); };
+    const open = (k) => { Object.values(HF.parts).forEach((x) => x.classList.remove("right", "wrong")); i = k; go(); };
+    $("hFindNext").onclick = () => { const k = nextOpen(list.length, i, res); open(k < 0 ? (i + 1) % list.length : k); };
+    onDot($("hFindDots"), open);
     go();
   }
   const HW_RUN = [
@@ -2548,7 +2567,9 @@ footer{font-size:16px}
         tip: i <= 5 ? "Right side, blue blood: body → right atrium → right ventricle → lungs." : "Left side, red blood: lungs → left atrium → left ventricle → body.", why: `${STOPS[i - 1][1]} → <b>${s[1]}</b>.`,
         after: () => { const [, , x0, y0] = STOPS[i - 1], [, , x1, y1] = STOPS[i]; tween(700, (t) => { drop.setAttribute("cx", x0 + (x1 - x0) * ease(t)); drop.setAttribute("cy", y0 + (y1 - y0) * ease(t)); }).then(() => { if (s[0] === "lungs") drop.setAttribute("fill", COL.O); if (s[0] === "body") drop.setAttribute("fill", COL.D); }); cur = i; } };
     });
-    series({ id: "pStop", tab: "path", star: "next", list, load: (q, i) => { if (i === 0) { drop.setAttribute("cx", STOPS[0][2]); drop.setAttribute("cy", STOPS[0][3]); drop.setAttribute("fill", COL.D); } } });
+    series({ id: "pStop", tab: "path", star: "next", list, load: (q, i) => {
+      // any question can be opened (numbers): the drop starts at stop i – red from the lungs to the aorta, blue elsewhere
+      drop.setAttribute("cx", STOPS[i][2]); drop.setAttribute("cy", STOPS[i][3]); drop.setAttribute("fill", i >= 5 && i <= 10 ? COL.O : COL.D); } });
   }
 
   // ▶ Blood flow through the heart (slide 66 idea, own animation): steps + a flowchart that fills in, then a non-stop loop
