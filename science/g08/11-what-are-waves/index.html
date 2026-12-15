@@ -1,0 +1,2582 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What Are Waves Simulation</title>
+<!--
+  IB MYP 3 Sciences · Grade 8 · Physics Unit 2 Waves · Simulation 01
+  What are waves? Waves transfer energy, not matter (oscillations); mechanical vs electromagnetic waves (medium,
+  vacuum); the parts of a wave (peak/crest, trough, rest position, amplitude, wavelength, one complete wave);
+  transverse and longitudinal waves (perpendicular / parallel, compressions and rarefactions, slinky and people
+  models, sound); frequency (Hz) and time period (s), f = 1 / T.
+  Goes with Lessons 1-2 (unit slides 2-27) and the Waves workbook sections 3-6 (pp. 6-10). Wave speed v = f λ
+  (rest of Lesson 2) is left for a later simulation (teacher, 26 Nov 2026).
+  Ideas (not copied) from PhET "Wave on a String" / "Waves Intro" and The Physics Classroom "Simple Wave":
+  an oscillator with amplitude and frequency sliders, slow motion, a ruler, one marked particle.
+  Self-contained: no internet, no external libraries or fonts. Open in any modern browser.
+  The guide is Marie, as in the other Grade 7-8 simulations. No read aloud (teacher, 27 Oct 2026).
+
+  Science kept correct (teacher notes, not shown to students):
+    · On one rope/slinky the wave speed is fixed by the medium, so a higher frequency gives a shorter wavelength
+      (in the rope lab: v = 50 cm/s, so λ = 50 cm/s ÷ f). v = f λ itself is not taught here.
+    · Amplitude = maximum displacement from the rest position (not trough to peak); wavelength = one complete wave.
+    · Water ripples are listed as transverse, as in the school materials (IGCSE level). Real water waves are a mix:
+      the water particles move in circles.
+    · The "oscilloscope" trace under the sound wave is a graph of air pressure (high at compressions); the sound wave
+      itself is longitudinal.
+  Simplifications: no damping and no reflection (the far end of the rope absorbs the wave); amplitudes and speeds are
+  scaled so the motion can be followed by eye.
+
+  File sections: 1 STYLE · 2 MARKUP (8 tabs) · 3 CONFIG · 4 ENGINE · 5 WAVE DRAWING · 6-11 TABS 1-6 · 12 UI
+-->
+<style>
+/* ============================ 1 STYLE ============================ */
+:root{
+  --navy:#1F3A5F; --accent:#E65100; --ink:#263238; --muted:#606A72;
+  --bg:#F2F5F9; --card:#FFFFFF; --line:#DDE6F0; --sunk:#EEF2F7; --soft-blue:#E3F2FD;
+  --star:#F9A825; --ok:#2E7D32; --bad:#C62828; --focus:#1565C0;
+  --sen:#1E88E5; --rel:#8E24AA; --mot:#E53935; --nt:#43A047; --cns:#F9A825;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;font-size:18px}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:1rem/1.45 "Segoe UI",Calibri,"Helvetica Neue",Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;min-height:100dvh}
+h2,h3{margin:0}
+p{margin:0}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* header (as in every simulation) */
+header{background:var(--navy);color:#fff;border-bottom:4px solid var(--accent);
+  display:flex;align-items:center;gap:12px;padding:8px 16px;flex-wrap:wrap;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header h1{font-size:1.25rem;margin:0;font-weight:600}
+header .sub{font-size:.85rem;opacity:.85}
+.sub a.home{color:#fff;font-weight:700;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.55);white-space:nowrap}
+header .grow{flex:1}
+.hbtns{display:flex;gap:6px;flex-wrap:wrap}
+.credit{text-align:right;font-size:.74rem;line-height:1.3;opacity:.92;white-space:nowrap}
+.credit a{color:#fff;text-decoration:underline}
+.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;
+  min-height:44px;padding:6px 14px;cursor:pointer;touch-action:manipulation}
+.btn:hover{border-color:var(--navy)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.small{min-height:36px;padding:4px 10px;font-size:.9rem}
+header .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.5);white-space:nowrap}
+header .btn[aria-pressed="true"]{background:rgba(255,255,255,.18)}
+.tbanner{background:#FFF8E1;border-bottom:2px solid #F9A825;padding:6px 16px;font-size:17px;font-weight:600}
+
+/* key bar */
+.keybar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:6px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.keybar .k{display:flex;align-items:center;gap:6px}
+.keybar .k i{display:inline-block;width:22px;height:6px;border-radius:3px}
+.keybar .k i.dot{width:12px;height:12px;border-radius:50%}
+.keybar .tools{margin-left:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.keybar .sum{font-weight:700;color:var(--navy);white-space:nowrap}
+
+/* tabs + panels */
+main{flex:1;display:flex;flex-direction:column;gap:10px;padding:10px 16px 16px;min-height:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+/* main tabs: big coloured buttons (teacher, 27 Oct 2026) */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px}
+.tab{font:inherit;font-size:19px;font-weight:700;border:2px solid var(--navy);border-radius:14px;background:#fff;color:var(--navy);
+  padding:8px 9px;min-height:54px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;
+  box-shadow:0 3px 0 #C5D0DC;transition:background .15s,transform .1s}
+.tab:hover{background:#FFF3E0}
+.tab:active{transform:translateY(2px)}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 3px 0 #BF360C}
+.tab .ic{font-size:23px;line-height:1}
+.tab .tstar{font-size:15px;color:var(--star);margin-left:2px}
+.tab[aria-selected="true"] .tstar{color:#FFE082}
+@media (max-width:1499px){ .tab .tstar{display:none} }   /* 7 tabs: per-tab stars only on big screens; the total ★ stays top right */
+@media (min-width:1500px){ .tabs{gap:10px} .tab{font-size:24px;padding:8px 14px} .tab .ic{font-size:28px} .tab .tstar{font-size:17px} }
+.panel{display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.card > h2{padding:6px 12px;background:#F7F9FC;border-bottom:1px solid var(--line);color:var(--navy);font-weight:600}
+.cb{padding:10px 12px;display:grid;gap:10px;align-content:start;min-height:0}
+.label{font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.hint{color:var(--muted)}
+.grid2{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px){ .grid2{grid-template-columns:minmax(230px,280px) minmax(0,1fr)} }
+.split{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:980px){ .split{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)} }
+.subsw{display:flex;gap:8px;flex-wrap:wrap}
+.subsw .chip{min-height:46px;padding:6px 16px;font-weight:600}
+.chip{font:inherit;border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 11px;
+  min-height:38px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;line-height:1.2}
+.chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip .st{color:var(--star);font-size:15px}
+.chip[aria-pressed="true"] .st{color:#FFE082}
+
+/* Marie, the guide */
+.spexbar{display:flex;align-items:center;gap:10px;min-height:76px}
+.spex{width:72px;height:72px;flex:none}
+.bubble{position:relative;background:#fff;border:2px solid var(--navy);border-radius:14px;padding:8px 12px;line-height:1.4;flex:1;min-width:0}
+.bubble::before{content:"";position:absolute;left:-11px;top:24px;border:10px solid transparent;border-right-color:var(--navy);border-left:0}
+.bubble::after{content:"";position:absolute;left:-7px;top:26px;border:8px solid transparent;border-right-color:#fff;border-left:0}
+.bubble.tip{background:#FFF8E1} .bubble.tip::after{border-right-color:#FFF8E1}
+.bubble.good{background:#E8F5E9} .bubble.good::after{border-right-color:#E8F5E9}
+.bubble.ans{background:var(--soft-blue)} .bubble.ans::after{border-right-color:var(--soft-blue)}
+.spex .lens{fill:#FFE0C2;fill-opacity:.45}
+.spex .m{display:none} .spex[data-mood="talk"] .m-talk,.spex[data-mood="happy"] .m-happy,.spex[data-mood="think"] .m-think,
+.spex[data-mood="wow"] .m-wow,.spex[data-mood="hmm"] .m-hmm{display:inline}
+.spex[data-mood="hmm"] .brow{transform:translateY(-2px)}
+
+/* lists to choose from */
+.obj{font:inherit;display:flex;align-items:center;gap:8px;text-align:left;border:1px solid var(--line);background:#fff;
+  border-radius:10px;padding:6px 10px;min-height:54px;cursor:pointer;line-height:1.2;width:100%}
+.obj .em{font-size:1.6rem;width:34px;text-align:center;flex:none}
+.obj .st{margin-left:auto;color:var(--star);font-size:15px;white-space:nowrap}
+.obj[aria-pressed="true"]{border:2px solid var(--accent);background:#FFF3E0}
+.cardlist{display:grid;gap:6px}
+@media (max-width:859px){ .cardlist{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))} }
+
+/* answers */
+.cats{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.cat{font:inherit;border:1px solid #B0BEC5;background:#fff;border-radius:10px;padding:8px 12px;min-height:52px;cursor:pointer;font-weight:600;line-height:1.25;text-align:left}
+.cat.right{background:#E8F5E9;border:2px solid var(--ok)}
+.cat.wrong{background:#FFEBEE;border-color:var(--bad)}
+.cat:disabled{cursor:default}
+.cats.one{grid-template-columns:minmax(0,1fr)}
+.feedback{min-height:2.4em;border-radius:10px;padding:8px 12px;background:var(--sunk)}
+.feedback:empty{display:none}
+.feedback.tip{background:#FFF8E1;border-left:4px solid #F9A825}
+.feedback.ans{background:var(--soft-blue);border-left:4px solid var(--focus)}
+.feedback.good{background:#E8F5E9;border-left:4px solid var(--ok)}
+.feedback.info{background:var(--sunk);border-left:4px solid #90A4AE}
+.feedback.stop{background:#FFEBEE;border-left:4px solid var(--bad)}
+.didyou{background:#F3E5F5;border-left:4px solid #8E24AA;border-radius:8px;padding:6px 10px}
+.stars{color:var(--star);font-size:1.2rem;letter-spacing:2px}
+.stars .off{color:var(--line)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+/* step player: 👣 Step by step | ▶ Play all */
+.player{display:grid;gap:6px}
+.modesw{justify-content:center}
+.modesw .chip{min-height:38px}
+.stepn{text-align:center;color:var(--muted);font-weight:600;font-size:15px}
+.stepn:empty{display:none}
+.read{background:var(--soft-blue);border-left:5px solid var(--navy);border-radius:10px;padding:8px 12px}
+.qlabel{font-weight:700;color:var(--navy)}
+
+/* drag or tap */
+.tile{font:inherit;border:1px solid #B0BEC5;background:#fff;border-radius:10px;padding:8px 12px;min-height:48px;text-align:left;
+  font-weight:600;line-height:1.25;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 2px 0 var(--line)}
+.tile .em{margin-right:6px}
+.tile.sel{border-color:var(--focus);box-shadow:0 0 0 3px #BBDEFB}
+.tile.lifting{opacity:.3}
+.tile.locked{cursor:default;box-shadow:none;border:2px solid var(--ok);background:#E8F5E9;touch-action:auto}
+.tile.shown{border:2px solid var(--focus);background:var(--soft-blue)}
+.tile.bounce{animation:shake .4s}
+.drag-ghost{position:fixed;z-index:80;pointer-events:none;transform:translate(-50%,-60%) rotate(-3deg);box-shadow:0 10px 24px rgba(0,0,0,.25);max-width:280px}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px;border-radius:12px;background:var(--sunk);min-height:66px}
+.bank:empty::after{content:"✔ All placed";color:var(--muted);align-self:center}
+.slot{border:2px dashed #90A4AE;border-radius:12px;background:#fff;min-height:64px;padding:6px;display:grid;gap:4px;align-content:start;cursor:pointer}
+.slot.hot{border:2px solid var(--focus);background:var(--soft-blue)}
+.slot.shake{animation:shake .4s;border-color:var(--bad)}
+.slot.full{border-style:solid;border-color:var(--ok);cursor:default}
+.slot .sname{font-size:15px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+/* tab 2: neurones */
+.nSvg{width:100%;max-width:760px;display:block;margin:0 auto}
+.labwrap{position:relative;width:100%;max-width:820px;margin:0 auto}
+.labwrap svg{width:100%;display:block}
+.labwrap .slot{position:absolute;transform:translate(-50%,-50%);width:19%;min-height:44px;padding:3px;align-content:center;text-align:center;font-size:17px}
+.labwrap .slot .tile{width:100%;padding:4px 6px;min-height:36px;text-align:center;font-size:16px}
+.labwrap .slot.full{background:#E8F5E9}
+.labwrap .slot.info{cursor:pointer}
+.labwrap .slot.info:hover{box-shadow:0 0 0 3px #BBDEFB}
+.part-on{filter:drop-shadow(0 0 6px #FFB300)}
+.race{display:grid;gap:4px}
+.stop{font-size:15px}
+
+/* quizzes */
+.qhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.qhead h2{color:var(--navy)}
+.qbody{display:grid;gap:12px;max-width:1000px;width:100%;margin:0 auto}
+.qtext{font-weight:600;text-align:center}
+.qpic{display:grid;justify-items:center;gap:6px}
+.qpic .em{font-size:3.4rem;line-height:1.1}
+.qbody .cats{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:.78rem;font-weight:600;color:var(--muted);background:#fff}
+.dot.now{border-color:var(--navy);color:var(--navy)}
+.dot.done{background:var(--star);border-color:var(--star);color:#3E2A00}
+.dot.zero{background:#CFD8DC;border-color:#CFD8DC;color:#37474F}
+.review{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.review li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:7px 12px;border:1px solid var(--line);border-radius:10px}
+.score{font-size:2.6rem;font-weight:700;line-height:1;color:var(--navy)}
+
+/* guide cards */
+.slide{display:grid;gap:10px}
+.slide h3{color:var(--navy)}
+.slide ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.slide .pic{display:grid;justify-items:center}
+.slide .pic svg{width:100%;max-width:560px}
+.slidenav{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.slidenav .pg{color:var(--muted)}
+.kw{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.kw div{border-radius:10px;padding:6px 10px;background:var(--sunk)}
+.kw b{display:block;color:var(--navy)}
+.kw svg{display:block;width:100%;max-width:420px;height:auto;margin:4px auto 0}
+.flow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;font-weight:600}
+.flow span{border-radius:8px;padding:4px 8px;background:var(--sunk)}
+.flow .s{background:#E3F2FD;color:#0D47A1} .flow .r{background:#F3E5F5;color:#6A1B9A} .flow .m{background:#FFEBEE;color:#B71C1C}
+
+/* overlays */
+.overlay{position:fixed;inset:0;background:rgba(31,58,95,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.overlay.on{display:flex}
+.overlay .box{background:#fff;border-radius:14px;max-width:780px;width:100%;max-height:92vh;overflow:auto;padding:16px 20px;display:grid;gap:10px}
+.overlay h3{margin:.1em 0 .2em;color:var(--navy)}
+.overlay li{margin:.2em 0}
+#present .box{max-width:1200px;width:96vw;height:94vh;max-height:none;font-size:1.3rem;align-content:start}
+#present .slide h3{font-size:2rem}
+#present .spex{width:110px;height:110px}
+#present .bubble{font-size:1.3rem}
+
+/* certificate */
+.certwrap{display:grid;gap:12px;justify-items:center}
+.sheet{width:100%;max-width:1000px;aspect-ratio:297/210;border:10px double var(--navy);border-radius:16px;background:#fff;
+  padding:3% 4%;display:grid;grid-template-rows:auto auto auto 1fr auto;gap:1.2%;text-align:center;position:relative;container-type:inline-size;overflow:hidden}
+.sheet .t1{font-size:max(15px,1.9cqw);letter-spacing:.2em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.sheet .t2{font-size:max(26px,4.6cqw);font-weight:800;color:var(--navy);line-height:1.1}
+.sheet .who{font-size:max(24px,4.2cqw);font-weight:700;color:var(--accent);border-bottom:2px solid var(--line);padding:0 4%;justify-self:center;min-width:50%}
+.sheet .for{font-size:max(14px,1.8cqw)}
+.sheet .badges{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.2cqw;align-content:center}
+.sheet .foot{display:flex;justify-content:space-between;align-items:end;font-size:max(12px,1.5cqw);color:var(--muted);gap:10px}
+.sheet .foot .sig{border-top:1px solid #90A4AE;padding-top:2px;min-width:30%}
+.sheet .marie{position:absolute;right:3%;top:4%;width:12%}
+.sheet .seal{position:absolute;left:3%;top:4%;width:11%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#FFE082,#F9A825);
+  display:grid;place-items:center;font-size:max(14px,2.4cqw);font-weight:800;color:#5D4037;box-shadow:0 0 0 4px #FFF8E1,0 0 0 6px #F9A825}
+.badge{display:grid;justify-items:center;gap:1px;padding:.6cqw .3cqw;border-radius:12px;border:2px dashed #CFD8DC;text-align:center;font-size:max(11px,1.35cqw);color:#90A4AE;line-height:1.15}
+.badge .em{font-size:max(22px,3.6cqw);filter:grayscale(1);opacity:.4;line-height:1.1}
+.badge.on{border:2px solid var(--star);background:#FFFDE7;color:var(--ink)}
+.badge.on .em{filter:none;opacity:1}
+.badge .how{font-size:max(10px,1.1cqw);color:var(--muted)}
+.word{font:inherit;font-size:20px;min-height:44px;padding:4px 8px;border:1px solid #B0BEC5;border-radius:8px}
+#printArea{display:none}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:12px;
+  z-index:90;box-shadow:0 8px 20px rgba(0,0,0,.25);font-weight:600;display:none}
+.toast.on{display:block;animation:pop .35s}
+@keyframes pop{from{transform:translate(-50%,20px);opacity:0}}
+footer{color:var(--muted);font-size:.85rem;padding:0 16px 12px}
+
+/* big text, as in the Grade 7 simulations: 20 px for everything students read or press, labels at least 15 px */
+.card > h2{font-size:19px}
+.keybar{font-size:16px}
+main .btn,.overlay .btn,.cat,.obj,.chip,.tile{font-size:20px}
+.read,.feedback,.didyou,.bubble,.steps li,.slide{font-size:20px}
+.label{font-size:15px} .hint{font-size:16px}
+.qtext{font-size:22px} .qhead h2{font-size:20px}
+
+@media (max-width:1099px){ header .sub{font-size:.75rem} }
+@media (max-width:759px){
+  header h1{font-size:1.05rem}
+  .credit{order:3;flex-basis:100%;text-align:left;font-size:.7rem}
+  .credit br{display:none} .credit a{margin-left:6px}
+  .keybar{font-size:14px;gap:2px 10px}
+  .keybar .tools{margin-left:0}
+  .spex{width:56px;height:56px}
+  .bubble{font-size:17px}
+  main .btn,.cat,.obj,.chip,.tile{font-size:18px}
+  .read,.feedback,.didyou,.steps li{font-size:18px}
+  .hbtns .btn{min-height:38px;padding:4px 9px;font-size:.88rem}
+  .labwrap .slot{font-size:13px;width:23%;min-height:36px}
+  .labwrap .slot .tile{font-size:13px;padding:2px 3px;min-height:30px}
+  .labwrap .slot .sname{font-size:11px}
+  .pad{font-size:22px;min-height:180px}
+}
+@media (max-width:599px){ .tab{padding:6px 10px;font-size:20px;min-height:50px} .tab .ic{font-size:22px} .tab .full{display:none} }
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  body > *:not(#printArea){display:none!important}
+  #printArea{display:block}
+  #printArea .sheet{max-width:none;width:100%;aspect-ratio:auto;height:180mm;border-width:8px}
+  #printArea .badge{font-size:11pt} #printArea .badge .em{font-size:28pt} #printArea .badge .how{font-size:8pt}
+}
+@media (prefers-reduced-motion:reduce){ .beating,.tile.bounce,.slot.shake{animation:none} }
+
+/* every view: two columns on one screen (picture left; text, buttons, question right) */
+.fit{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-items:start}
+.fl,.fr{display:grid;gap:8px;align-content:start;min-width:0}
+.fl{justify-items:center}
+.fitcard > .fit{padding:10px 12px}
+.cats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fit .cat{min-height:46px;padding:6px 10px}
+.pic{width:100%;max-width:760px;display:block;margin:0 auto;touch-action:manipulation}
+@media (min-width:900px){
+  .fit{grid-template-columns:max-content minmax(320px,1fr)}
+  .fr{max-height:var(--avail,none);overflow:auto}
+  .fitsvg{max-width:none}
+  .fit .controls,.fit .modesw{justify-content:flex-start}
+  .fit .stepn{text-align:left}
+  .fit.asking .hideq{display:none!important}
+  body.fitmode footer{display:none}
+  .fit .read{font-size:19px;padding:6px 10px}
+  .qbody{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:10px 18px}
+  .qbody .cats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qpic .em{font-size:2.4rem}
+  .review li{padding:4px 10px}
+}
+.mini{display:flex;flex-wrap:wrap;gap:6px}
+.mini .chip{min-height:40px;font-size:18px;padding:4px 12px}
+.slider{display:grid;gap:2px}
+.slider label{font-weight:700;color:var(--navy);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.slider input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
+.slider .ends{display:flex;justify-content:space-between;font-size:15px;color:var(--muted)}
+.big{font-size:22px;font-weight:700;color:var(--navy)}
+.tag{display:inline-block;font-size:15px;font-weight:700;border-radius:99px;padding:1px 10px;color:#fff;background:var(--navy)}
+.tag.ok{background:var(--ok)} .tag.bad{background:var(--bad)} .tag.warn{background:#EF6C00}
+table.rec{border-collapse:collapse;width:100%;font-size:18px}
+table.rec th,table.rec td{border:1px solid var(--line);padding:3px 8px;text-align:left}
+table.rec th{background:#F7F9FC;color:var(--navy)}
+table.rec td.ok{background:#E8F5E9;font-weight:700}
+.part-on{filter:drop-shadow(0 0 6px #FFB300)}
+.lit{filter:drop-shadow(0 0 5px #FFD600)}
+svg text{font-family:"Segoe UI",Calibri,"Helvetica Neue",Arial,sans-serif}
+.hs{cursor:pointer}
+.hs circle{fill:#fff;fill-opacity:.85;stroke:#455A64;stroke-width:2.5}
+.ask .hs:not([data-dis]):hover circle{stroke:var(--focus);stroke-width:4}
+.hs.right circle{fill:var(--ok);fill-opacity:1;stroke:var(--ok)}
+.hs.wrong circle{fill:var(--bad);fill-opacity:.6;stroke:var(--bad)}
+.hs[data-dis]{cursor:default}
+.labwrap .slot{width:18%;min-height:40px;font-size:15px;padding:2px}
+.labwrap .slot .tile{font-size:15px;padding:2px 4px;min-height:34px}
+.labwrap .slot.info{cursor:pointer}
+.labbank{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px;border-radius:12px;background:var(--sunk)}
+.labbank:empty::after{content:"✔ All placed";color:var(--muted)}
+.labbank .tile{font-size:17px;padding:4px 10px;min-height:38px}
+.jobcard{border-radius:12px;padding:10px 14px;background:#FFF8E1;border:2px solid #F9A825;font-size:20px;font-weight:600}
+.steps li{font-size:18px}
+@media (min-width:900px){ .steps li{padding:3px 10px} }
+/* 8 tabs in one row on a 1366 px laptop */
+.tab{font-size:17px;padding:6px 8px;gap:4px;min-height:50px}
+.tab .ic{font-size:20px}
+@media (min-width:1500px){ .tab{font-size:22px;padding:8px 12px} .tab .ic{font-size:26px} }
+@media (max-width:599px){ .tab{padding:6px 9px;font-size:19px;min-height:48px} }
+.bigread{font-size:24px!important;line-height:1.35}
+@media (max-width:759px){ .bigread{font-size:20px!important} }
+
+/* ===== Endocrine system (30 Oct 2026) ===== */
+:root{ --ins:#1E88E5; --glu:#FB8C00; --adr:#E53935; --gluc:#FDD835; --hot:#D84315; --cold:#1565C0 }
+.tabs{gap:5px}
+.tab{font-size:16px;padding:6px 6px;gap:3px}
+@media (min-width:1500px){ .tabs{gap:8px} .tab{font-size:22px;padding:8px 12px} }
+.steps{margin:0;padding-left:1.4em;display:grid;gap:2px}
+.steps li{border-radius:8px;color:var(--muted)}
+.steps li.on{background:#FFF3E0;color:var(--ink);font-weight:600;box-shadow:inset 4px 0 0 var(--accent)}
+.steps li.done{color:var(--ink)}
+.steps li.done::marker{color:var(--ok)}
+.keybar .k b{font-weight:700}
+.hx{display:inline-block;width:13px;height:13px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+/* bins for sorting (3 or 6 columns) */
+.bins{display:grid;gap:8px;width:100%}
+.bins.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bins.c6{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bins .slot{min-height:64px;align-content:start}
+.bins .slot .tile{width:100%;font-size:16px;padding:3px 6px;min-height:0}
+.bins .slot .sname{font-size:15px;display:flex;gap:6px;align-items:center}
+.bins .slot.multi.full{border-style:dashed;border-color:#90A4AE}
+.bins .slot.multi.hot{border-style:solid;border-color:var(--focus)}
+.bins .slot.done{border-style:solid;border-color:var(--ok);background:#F1F8E9}
+.sbank{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px;border-radius:12px;background:var(--sunk);min-height:56px}
+.sbank:empty::after{content:"✔ All placed";color:var(--muted);align-self:center}
+.sbank .tile{font-size:17px;padding:4px 10px;min-height:38px}
+@media (max-width:699px){ .bins.c3,.bins.c6{grid-template-columns:repeat(2,minmax(0,1fr))} }
+/* flow diagrams with slots */
+.flowgrid{display:grid;gap:6px;width:100%}
+.flowrow{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:4px;align-items:stretch}
+.flowrow .rh{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:800;text-align:center;border-radius:8px;padding:4px 2px;color:#fff;font-size:15px}
+.flowrow .slot{min-height:58px;position:relative;align-content:center;padding:3px}
+.flowrow .slot:not(:last-child)::after{content:"→";position:absolute;right:-12px;top:50%;transform:translateY(-50%);font-weight:900;color:var(--navy);z-index:2}
+.flowrow .slot .tile{width:100%;font-size:15px;padding:3px 5px;min-height:0}
+.flowrow .slot .sname{font-size:13px}
+@media (max-width:699px){ .flowrow{grid-template-columns:minmax(0,1fr)} .flowrow .rh{writing-mode:horizontal-tb;transform:none} .flowrow .slot:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-14px} }
+.tc3{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;width:100%;align-items:start}
+.tc3 .col{display:grid;gap:6px;border-radius:12px;padding:8px}
+.tc3 .col h3{font-size:19px;text-align:center}
+.tc3 .col.hot{background:#FBE9E7} .tc3 .col.hot h3{color:var(--hot)}
+.tc3 .col.cold{background:#E3F2FD} .tc3 .col.cold h3{color:var(--cold)}
+.tc3 .mid{align-self:center;text-align:center;font-weight:800;color:var(--ok);font-size:20px;border:3px solid var(--ok);border-radius:50%;width:110px;height:110px;display:grid;place-items:center;background:#fff;line-height:1.15}
+.tc3 .slot{min-height:40px;align-content:center;padding:3px}
+.tc3 .row{display:grid;gap:5px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.tc3 .col{gap:4px!important;padding:6px!important}
+.tc3 .slot .tile{width:100%;font-size:16px;padding:3px 6px;min-height:0}
+.tc3 .sub{font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+@media (max-width:699px){ .tc3{grid-template-columns:minmax(0,1fr)} .tc3 .mid{justify-self:center} }
+/* chips that toggle (scenario responses) */
+.pickset{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pick{font:inherit;font-size:17px;font-weight:600;border:2px solid var(--line);background:#fff;border-radius:10px;padding:4px 10px;min-height:40px;cursor:pointer;text-align:left;line-height:1.2}
+.pick[aria-pressed="true"]{border-color:var(--navy);background:#E8EAF6}
+.pick.right{border-color:var(--ok);background:#E8F5E9}
+.pick.wrong{border-color:var(--bad);background:#FFEBEE}
+.pick:disabled{cursor:default}
+/* info cards */
+.icard{border-radius:12px;padding:8px 12px;background:#fff;border:2px solid var(--line);display:grid;gap:4px;font-size:19px}
+.icard h3{font-size:20px;color:var(--navy)}
+.meters{display:grid;gap:6px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px}
+.btn.ins{background:var(--ins);border-color:var(--ins);color:#fff;font-weight:700}
+.btn.glu{background:var(--glu);border-color:var(--glu);color:#fff;font-weight:700}
+.bigbtn{min-height:60px;font-size:22px!important;padding:8px 18px}
+.btn.hit{animation:hit .35s ease-out}
+@keyframes hit{40%{transform:scale(1.09);filter:brightness(1.35)}}
+.gstat{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:19px;font-weight:600}
+.gstat b{color:var(--navy)}
+.dsteps{display:flex;flex-wrap:wrap;gap:6px}
+.dsteps span{padding:4px 11px;border-radius:99px;background:var(--sunk);color:#606A72;font-size:16px;font-weight:700}
+.dsteps .on{background:var(--navy);color:#fff}
+.dsteps .ok{background:#C8E6C9;color:#1B5E20}
+.cats.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:699px){ .cats.three{grid-template-columns:minmax(0,1fr)} }
+.typecards{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.typecards div{border-radius:10px;padding:6px 10px;background:var(--sunk);font-size:17px}
+.typecards .tt{display:block;color:var(--navy);font-weight:700}
+@media (max-width:699px){ .typecards,.pickset{grid-template-columns:minmax(0,1fr)} }
+.sheet .badges{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pulse{animation:pulse 0.6s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+.shiver{animation:shiv .12s infinite alternate}
+@keyframes shiv{from{transform:translateX(-1.5px)}to{transform:translateX(1.5px)}}
+@media (prefers-reduced-motion:reduce){ .pulse,.shiver,.btn.hit{animation:none} }
+.beat,.pulse{transform-box:fill-box;transform-origin:center}
+
+#lpWrap .slot{width:31%;min-height:52px} #lpWrap .slot .tile{font-size:14px;padding:2px 4px}
+/* bigger letters (teacher, 31 Oct 2026): one place for the sizes. Laptop · board 1500 px+ · phone */
+:root{--t:23px;--t2:21px;--t3:19px;--small:18px;--tabf:18px}
+@media (min-width:1500px){ :root{--t:26px;--t2:24px;--t3:21px;--small:19px;--tabf:24px} }
+@media (max-width:759px){ :root{--t:20px;--t2:18px;--t3:16px;--small:15px;--tabf:19px} }
+header{padding-top:3px;padding-bottom:3px}
+header h1{font-size:24px;line-height:1.15}
+header .sub{font-size:16px}
+.credit{font-size:14px}
+.hbtns .btn{min-height:38px;padding:3px 10px;font-size:18px}
+.keybar{font-size:var(--t3);padding:2px 16px}
+.spexbar{min-height:58px}
+.spex{width:56px;height:56px}
+.bubble{font-size:var(--t);padding:4px 12px;line-height:1.3}
+.bubble::before{top:16px}
+.bubble::after{top:18px}
+.tab{font-size:var(--tabf);padding:4px 6px;min-height:44px}
+.tab .ic{font-size:calc(var(--tabf) + 3px)}
+.subsw{gap:6px}
+.subsw .chip{min-height:42px;padding:3px 12px;font-size:var(--t2)}
+main .btn,.overlay .btn,.cat,.obj,.chip,.tile,.pick,.word{font-size:var(--t)}
+.mini .chip{font-size:var(--t2);min-height:42px}
+.read,.feedback,.didyou,.slide{font-size:var(--t);line-height:1.32}
+.fit .read{font-size:var(--t);padding:5px 10px}
+.steps li{font-size:var(--t2);line-height:1.28}
+.label,.hint,.slider .ends,.tag,.stop{font-size:var(--t3)}
+.qtext{font-size:calc(var(--t) + 2px)} .qhead h2{font-size:var(--t)}
+.card > h2{font-size:var(--t)}
+.big{font-size:calc(var(--t) + 2px)}
+.bigread{font-size:calc(var(--t) + 3px)!important}
+.gstat{font-size:var(--t)}
+.jobcard{font-size:var(--t)}
+.icard{font-size:var(--t2)}
+table.rec{font-size:var(--t2)}
+.typecards div{font-size:var(--t3)}
+.dsteps span{font-size:var(--t3)}
+.labwrap .slot{font-size:var(--small)}
+.labwrap .slot .tile,.labbank .tile,.sbank .tile{font-size:var(--small)}
+.bins .slot .tile,.tc3 .slot .tile,.flowrow .slot .tile{font-size:var(--small)}
+.slot .sname,.bins .slot .sname,.flowrow .slot .sname,.tc3 .sub{font-size:16px}
+.flowrow .rh{font-size:var(--small)}
+.tc3 .col h3{font-size:var(--t2)}
+.tc3 .mid{font-size:var(--t2)}
+.sheet .t1{font-size:max(17px,2.2cqw)} .sheet .t2{font-size:max(30px,5.2cqw)} .sheet .who{font-size:max(27px,4.8cqw)}
+.sheet .for{font-size:max(16px,2cqw)} .sheet .foot{font-size:max(14px,1.7cqw)}
+.badge{font-size:max(13px,1.55cqw)} .badge .how{font-size:max(12px,1.25cqw)}
+#present .box,#present .bubble{font-size:1.45rem}
+#present .slide h3{font-size:2.2rem}
+#wyPick .chip{font-size:var(--t3);padding:3px 8px}
+.fit:has(.feedback:not(:empty)) .steps,.fit:has(.feedback:not(:empty)) .fr > .typecards{display:none}
+@media (min-width:900px) and (max-height:820px){ .fit .cats .cat.wrong,.fit .cats .cat[disabled]:not(.right),.fit:has(#scNext:not([hidden])) #scRead{display:none} }
+footer{font-size:16px}
+
+
+/* ===== Waves (26 Nov 2026) ===== */
+:root{ --red:#E53935; --en:#2E7D32; --osc:#8E24AA; --rope:#1565C0 }
+/* 8 tabs in one row on a 1366 px laptop */
+.tabs{gap:5px}
+.tab{padding:4px 7px;gap:3px}
+@media (min-width:1500px){ .tabs{gap:8px} .tab{font-size:22px;padding:6px 12px} .tab .ic{font-size:25px} }
+.bins.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bins .slot.mech{background:#FFF8E1} .bins .slot.em{background:#F3E5F5}
+.bins .slot.tr{background:#E3F2FD} .bins .slot.lo{background:#E8F5E9}
+#wsBins .slot,#lcBins .slot{min-height:110px}
+/* words explained on tap */
+.w{border-bottom:2px dotted var(--focus);cursor:help}
+.w:hover{background:#E3F2FD}
+/* number answers */
+.numrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.numf{display:inline-flex;gap:6px;align-items:center;font-weight:700;color:var(--navy);font-size:var(--t)}
+.word.num{width:130px;text-align:center;font-size:var(--t)}
+.word.num.okv{border:2px solid var(--ok);background:#E8F5E9}
+.word.num.badv{border:2px solid var(--bad);background:#FFEBEE}
+.word.num:disabled{color:var(--ink)}
+/* the 5-part worked solution */
+.five{display:grid;gap:3px;border:2px solid var(--navy);border-radius:12px;padding:6px 12px;background:#fff;font-size:var(--t3)}
+.five > div{display:grid;grid-template-columns:minmax(110px,150px) 1fr;gap:8px;align-items:baseline}
+.five > div > b{color:var(--accent)}
+.five .eq{font-weight:700;color:var(--navy)}
+.readout{font-size:calc(var(--t) + 2px);font-weight:700;color:var(--navy);display:flex;flex-wrap:wrap;gap:4px 18px}
+.readout span{white-space:nowrap}
+.mission{border:2px solid #F9A825;background:#FFF8E1;border-radius:12px;padding:6px 12px;font-size:var(--t);display:grid;gap:6px}
+.mission .mh{font-size:var(--t3);font-weight:800;color:#E65100;text-transform:uppercase;letter-spacing:.04em}
+.need{color:#6D4C41;font-weight:600}
+.ctlrow{display:flex;flex-wrap:wrap;gap:6px}
+.ctlrow .chip{min-height:42px;font-size:var(--t2);padding:3px 11px}
+.slider label{font-size:var(--t2)}
+.slider input[type=range]{height:30px}
+#alWrap .slot{width:20%}
+.calcq{font-size:calc(var(--t) + 2px);font-weight:600}
+.mpic{display:block;width:100%;max-width:460px;margin:0 auto}
+.sheet .badges{grid-template-columns:repeat(6,minmax(0,1fr))}
+.lab2{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){ .lab2{grid-template-columns:max-content minmax(300px,1fr);align-items:start} }
+.dragme{cursor:grab;touch-action:none}
+.dragme:active{cursor:grabbing}
+</style>
+</head>
+<body>
+<!-- ============================ 2 MARKUP ============================ -->
+<header>
+  <div>
+    <h1>What are waves?</h1>
+    <div class="sub"><a class="home" href="https://school.taneski.com/science/g08/#physics" title="Back to Grade 8 science">← All Grade 8 science</a> · IB MYP 3 · Unit 2 Waves · with Marie</div>
+  </div>
+  <div class="grow"></div>
+  <div class="hbtns">
+    <button class="btn" id="guideBtn">📖 Marie's guide</button>
+    <button class="btn" id="soundBtn" aria-pressed="false" aria-label="Sound on or off">🔇 Sound</button>
+    <button class="btn" id="helpBtn" aria-label="How to use">? How to use</button>
+  </div>
+  <div class="credit">Biljana Taneska · Science teacher<br><a href="mailto:btaneska@vis.ac.at">btaneska@vis.ac.at</a></div>
+</header>
+
+<div class="keybar" aria-label="Key">
+  <span class="k"><i class="dot" style="background:var(--red)"></i><b>One particle</b></span>
+  <span class="k"><b style="color:var(--en)">→</b>Energy travels</span>
+  <span class="k"><b style="color:var(--osc)">↕</b>Oscillation</span>
+  <span class="k"><i style="background:repeating-linear-gradient(90deg,#90A4AE 0 6px,transparent 6px 10px)"></i>Rest position</span>
+  <span class="k hint">Dotted words: tap for the meaning</span>
+  <div class="tools"><span class="sum" id="starSum">★ 0</span></div>
+</div>
+
+<main>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-what" aria-selected="true" aria-controls="what"><span class="ic">🌊</span>1<span class="full"> · Waves</span><span class="tstar" data-ts="what"></span></button>
+    <button class="tab" role="tab" id="tab-rope" aria-selected="false" aria-controls="rope"><span class="ic">〰️</span>2<span class="full"> · Rope lab</span><span class="tstar" data-ts="rope"></span></button>
+    <button class="tab" role="tab" id="tab-anat" aria-selected="false" aria-controls="anat"><span class="ic">🏷️</span>3<span class="full"> · Parts</span><span class="tstar" data-ts="anat"></span></button>
+    <button class="tab" role="tab" id="tab-trans" aria-selected="false" aria-controls="trans"><span class="ic">↕️</span>4<span class="full"> · Transverse</span><span class="tstar" data-ts="trans"></span></button>
+    <button class="tab" role="tab" id="tab-long" aria-selected="false" aria-controls="long"><span class="ic">↔️</span>5<span class="full"> · Longitudinal</span><span class="tstar" data-ts="long"></span></button>
+    <button class="tab" role="tab" id="tab-freq" aria-selected="false" aria-controls="freq"><span class="ic">⏱️</span>6<span class="full"> · Frequency</span><span class="tstar" data-ts="freq"></span></button>
+    <button class="tab" role="tab" id="tab-test" aria-selected="false" aria-controls="test"><span class="ic">🏆</span>7<span class="full"> · Test yourself</span><span class="tstar" data-ts="test"></span></button>
+    <button class="tab" role="tab" id="tab-cert" aria-selected="false" aria-controls="cert"><span class="ic">🏅</span>8<span class="full"> · Certificate</span></button>
+  </div>
+
+  <!-- 1 WHAT IS A WAVE? -->
+  <section class="panel" id="what" role="tabpanel" aria-labelledby="tab-what">
+    <div class="spexbar" data-spex="what"></div>
+    <div class="subsw" data-subs="what">
+      <button class="chip" data-sub="wIntro" aria-pressed="true">▶ The duck on the pond</button>
+      <button class="chip" data-sub="wSort" aria-pressed="false">🃏 Mechanical or EM?</button>
+      <button class="chip" data-sub="wSpace" aria-pressed="false">🔔 Bell in a jar</button>
+      <button class="chip" data-sub="wCheck" aria-pressed="false">✅ Check <span class="st" data-cs="what"></span></button>
+    </div>
+    <div class="card fitcard" id="wIntro">
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="wIntroSvg" viewBox="0 0 640 400" data-maxw="860" aria-label="A stone falls into a pond; ripples travel across the water and a duck bobs up and down in the same place"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="wIntroSteps"></ol>
+          <div class="player hideq" id="wIntroCtl"></div>
+          <div id="wIntroAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="wIntroQ"></p><div class="cats one" id="wIntroCats"></div></div>
+          <div class="feedback" id="wIntroFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="wSort" hidden>
+      <div class="cb">
+        <p class="read"><b>Mechanical waves</b> are vibrations of a material: they need a <span class="w">medium</span>. <b>Electromagnetic (EM) waves</b> can also travel through a <span class="w">vacuum</span>. Drag each wave to its group (or tap, then tap).</p>
+        <div class="bins c2" id="wsBins"></div>
+        <div class="sbank" id="wsBank"></div>
+        <div class="feedback" id="wsFb" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="card fitcard" id="wSpace" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="wSpaceSvg" viewBox="0 0 640 400" data-maxw="860" aria-label="An electric bell rings in a glass jar; a pump takes the air out; the sound fades but the bell can still be seen"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="wSpaceSteps"></ol>
+          <div class="player hideq" id="wSpaceCtl"></div>
+          <div id="wSpaceAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="wSpaceQ"></p><div class="cats one" id="wSpaceCats"></div></div>
+          <div class="feedback" id="wSpaceFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="wCheck" hidden><div class="cb" data-check="what"></div></div>
+  </section>
+
+  <!-- 2 WAVE ON A ROPE -->
+  <section class="panel" id="rope" role="tabpanel" aria-labelledby="tab-rope" hidden>
+    <div class="spexbar" data-spex="rope"></div>
+    <div class="subsw" data-subs="rope">
+      <button class="chip" data-sub="rLab" aria-pressed="true">〰️ Rope lab · 4 missions</button>
+      <button class="chip" data-sub="rCheck" aria-pressed="false">✅ Check <span class="st" data-cs="rope"></span></button>
+    </div>
+    <div class="card fitcard" id="rLab">
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="rlSvg" viewBox="0 0 700 380" data-maxw="900" aria-label="A rope with beads. An oscillator on the left moves the end up and down and a wave travels along the rope."></svg></div>
+        <div class="fr">
+          <div class="slider"><label for="rlA"><span>Amplitude (A)</span><span id="rlAv"></span></label><input type="range" id="rlA" min="5" max="25" step="5" value="10"></div>
+          <div class="slider"><label for="rlF"><span>Frequency (f)</span><span id="rlFv"></span></label><input type="range" id="rlF" min="0.5" max="2.5" step="0.25" value="1"></div>
+          <div class="ctlrow" id="rlCtl">
+            <button class="chip" id="rlPlay" aria-pressed="false">⏸ Pause</button>
+            <button class="chip" id="rlSlow" aria-pressed="false">🐢 Slow motion</button>
+            <button class="chip" id="rlRuler" aria-pressed="false">📏 Ruler</button>
+            <button class="chip" id="rlRest" aria-pressed="true">➖ Rest line</button>
+            <button class="chip" id="rlReset">↺ Restart</button>
+          </div>
+          <div class="mission" id="rlMission"></div>
+          <div class="feedback" id="rlFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="rCheck" hidden><div class="cb" data-check="rope"></div></div>
+  </section>
+
+  <!-- 3 PARTS OF A WAVE -->
+  <section class="panel" id="anat" role="tabpanel" aria-labelledby="tab-anat" hidden>
+    <div class="spexbar" data-spex="anat"></div>
+    <div class="subsw" data-subs="anat">
+      <button class="chip" data-sub="aLabel" aria-pressed="true">🏷️ Label the wave</button>
+      <button class="chip" data-sub="aMistake" aria-pressed="false">🔍 Spot the mistake</button>
+      <button class="chip" data-sub="aMeasure" aria-pressed="false">📏 Measure it</button>
+      <button class="chip" data-sub="aCheck" aria-pressed="false">✅ Check <span class="st" data-cs="anat"></span></button>
+    </div>
+    <div class="card fitcard" id="aLabel">
+      <div class="fit">
+        <div class="fl"><div class="labwrap fitlab" id="alWrap" data-maxw="820"><svg id="alSvg" viewBox="0 0 800 480" aria-label="A transverse wave with six empty labels"></svg></div></div>
+        <div class="fr">
+          <p class="read">Drag each label to its box on the wave (or tap, then tap).</p>
+          <div class="labbank" id="alBank"></div>
+          <div class="feedback" id="alFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="aMistake" hidden>
+      <div class="cb">
+        <div class="qbody"><div class="qpic"><svg class="mpic" id="amSvg" viewBox="0 0 420 230" aria-label="A wave with one labelled arrow"></svg><p class="qtext" id="amText"></p></div><div class="cats" id="amCats"></div></div>
+        <div class="feedback" id="amFb" aria-live="polite"></div>
+        <div class="controls"><span class="dots" id="amDots"></span><button class="btn primary" id="amNext" hidden>Next →</button></div>
+      </div>
+    </div>
+    <div class="card fitcard" id="aMeasure" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="amsSvg" viewBox="0 0 600 340" data-maxw="760" aria-label="A graph of a wave: displacement against distance"></svg></div>
+        <div class="fr">
+          <p class="read" id="amsRead"></p>
+          <div class="numrow" id="amsBox"></div>
+          <div class="feedback" id="amsFb" aria-live="polite"></div>
+          <div class="controls"><span class="dots" id="amsDots"></span><button class="btn primary" id="amsNext" hidden>Next graph →</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="aCheck" hidden><div class="cb" data-check="anat"></div></div>
+  </section>
+
+  <!-- 4 TRANSVERSE -->
+  <section class="panel" id="trans" role="tabpanel" aria-labelledby="tab-trans" hidden>
+    <div class="spexbar" data-spex="trans"></div>
+    <div class="subsw" data-subs="trans">
+      <button class="chip" data-sub="tSlinky" aria-pressed="true">▶ Transverse slinky</button>
+      <button class="chip" data-sub="tHand" aria-pressed="false">✋ Make your own wave</button>
+      <button class="chip" data-sub="tCheck" aria-pressed="false">✅ Check <span class="st" data-cs="trans"></span></button>
+    </div>
+    <div class="card fitcard" id="tSlinky">
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="tSlinkySvg" viewBox="0 0 640 400" data-maxw="860" aria-label="A slinky spring; the hand moves the end up and down and a transverse wave travels along it"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="tSlinkySteps"></ol>
+          <div class="player hideq" id="tSlinkyCtl"></div>
+          <div id="tSlinkyAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="tSlinkyQ"></p><div class="cats one" id="tSlinkyCats"></div></div>
+          <div class="feedback" id="tSlinkyFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="tHand" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="thSvg" viewBox="0 0 700 380" data-maxw="900" aria-label="A rope. Drag the handle on the left up and down to make a wave."></svg></div>
+        <div class="fr">
+          <p class="read"><b>Drag the yellow handle</b> up and down (mouse or finger). Make <b>3 big peaks</b>. Then try a fast wiggle and a slow one!</p>
+          <div class="readout"><span id="thCount">Peaks made: 0 of 3</span></div>
+          <div class="ctlrow"><button class="chip" id="thClear">↺ Calm the rope</button></div>
+          <div id="thAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="thQ"></p><div class="cats one" id="thCats"></div></div>
+          <div class="feedback" id="thFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="tCheck" hidden><div class="cb" data-check="trans"></div></div>
+  </section>
+
+  <!-- 5 LONGITUDINAL -->
+  <section class="panel" id="long" role="tabpanel" aria-labelledby="tab-long" hidden>
+    <div class="spexbar" data-spex="long"></div>
+    <div class="subsw" data-subs="long">
+      <button class="chip" data-sub="lSlinky" aria-pressed="true">▶ Longitudinal slinky</button>
+      <button class="chip" data-sub="lSound" aria-pressed="false">🔊 Sound</button>
+      <button class="chip" data-sub="lModel" aria-pressed="false">🧍 Model it with people</button>
+      <button class="chip" data-sub="lCompare" aria-pressed="false">⚖️ Compare &amp; sort</button>
+      <button class="chip" data-sub="lCheck" aria-pressed="false">✅ Check <span class="st" data-cs="long"></span></button>
+    </div>
+    <div class="card fitcard" id="lSlinky">
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="lSlinkySvg" viewBox="0 0 640 400" data-maxw="860" aria-label="A slinky spring; the hand pushes and pulls the end and compressions and rarefactions travel along it"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="lSlinkySteps"></ol>
+          <div class="player hideq" id="lSlinkyCtl"></div>
+          <div id="lSlinkyAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="lSlinkyQ"></p><div class="cats one" id="lSlinkyCats"></div></div>
+          <div class="feedback" id="lSlinkyFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="lSound" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="lSoundSvg" viewBox="0 0 640 400" data-maxw="860" aria-label="A loudspeaker pushes and pulls the air particles; compressions and rarefactions travel to the right"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="lSoundSteps"></ol>
+          <div class="player hideq" id="lSoundCtl"></div>
+          <div id="lSoundAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="lSoundQ"></p><div class="cats one" id="lSoundCats"></div></div>
+          <div class="feedback" id="lSoundFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="lModel" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="lModelSvg" viewBox="0 0 640 400" data-maxw="860" aria-label="A row of students models a transverse wave and then a longitudinal wave"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="lModelSteps"></ol>
+          <div class="player hideq" id="lModelCtl"></div>
+          <div id="lModelAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="lModelQ"></p><div class="cats one" id="lModelCats"></div></div>
+          <div class="feedback" id="lModelFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="lCompare" hidden>
+      <div class="fit">
+        <div class="fl">
+          <svg class="pic fitsvg" id="lcSvg" viewBox="0 0 640 330" data-maxw="760" aria-label="A transverse wave on a rope and a longitudinal wave on a slinky, side by side"></svg>
+          <div class="slider" style="width:100%;max-width:520px"><label for="lcF"><span>Frequency (f) · both</span><span id="lcFv"></span></label><input type="range" id="lcF" min="0.5" max="2" step="0.25" value="1"></div>
+        </div>
+        <div class="fr">
+          <p class="read">Compare the two red particles. Then sort the waves: <b>transverse</b> or <b>longitudinal</b>?</p>
+          <div class="bins c2" id="lcBins"></div>
+          <div class="sbank" id="lcBank"></div>
+          <div class="feedback" id="lcFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="lCheck" hidden><div class="cb" data-check="long"></div></div>
+  </section>
+
+  <!-- 6 PERIOD & FREQUENCY -->
+  <section class="panel" id="freq" role="tabpanel" aria-labelledby="tab-freq" hidden>
+    <div class="spexbar" data-spex="freq"></div>
+    <div class="subsw" data-subs="freq">
+      <button class="chip" data-sub="fCount" aria-pressed="true">⏱️ Count the waves</button>
+      <button class="chip" data-sub="fGraph" aria-pressed="false">📈 The wave pen</button>
+      <button class="chip" data-sub="fCalc" aria-pressed="false">🧮 Calculate</button>
+      <button class="chip" data-sub="fCheck" aria-pressed="false">✅ Check <span class="st" data-cs="freq"></span></button>
+    </div>
+    <div class="card fitcard" id="fCount">
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="fcSvg" viewBox="0 0 700 360" data-maxw="900" aria-label="Waves on a rope pass a flag; a stopwatch counts for 10 seconds"></svg></div>
+        <div class="fr">
+          <div class="mini" id="fcPick"></div>
+          <div class="controls" style="justify-content:flex-start"><button class="btn primary" id="fcGo">▶ Start the stopwatch (10 s)</button></div>
+          <div class="ctlrow"><button class="chip" id="fcPause" aria-pressed="false">⏸ Pause</button><button class="chip" id="fcSlow" aria-pressed="false">🐢 Slow motion</button></div>
+          <div class="readout"><span id="fcTime">⏱ 0.0 s</span><span id="fcN">Waves passed the flag: 0</span></div>
+          <div id="fcAsk" hidden>
+            <p class="read" id="fcRead"></p>
+            <div class="numrow" id="fcBox"></div>
+          </div>
+          <div class="feedback" id="fcFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="fGraph" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="fgSvg" viewBox="0 0 640 360" data-maxw="840" aria-label="A bead moves up and down and its pen draws a displacement–time graph"></svg></div>
+        <div class="fr">
+          <div class="mini" id="fgMode">
+            <button class="chip" data-m="live" aria-pressed="true">🖊 Live pen</button>
+            <button class="chip" data-m="read" aria-pressed="false">📈 Read the graph · 3</button>
+          </div>
+          <div id="fgLive">
+            <div class="slider"><label for="fgF"><span>Frequency (f)</span><span id="fgFv"></span></label><input type="range" id="fgF" min="0.25" max="2" step="0.25" value="1"></div>
+            <div class="ctlrow" style="margin-top:6px"><button class="chip" id="fgPause" aria-pressed="false">⏸ Pause</button><button class="chip" id="fgSlow" aria-pressed="false">🐢 Slow motion</button></div>
+            <div class="readout" style="margin-top:6px"><span id="fgT"></span></div>
+            <p class="read" style="margin-top:6px">The pen draws a <b>displacement–time graph</b>. The <b>time period T</b> is the time from one peak to the next. Move the slider: high frequency → short period.</p>
+          </div>
+          <div id="fgRead" hidden>
+            <p class="read" id="fgQ"></p>
+            <div class="numrow" id="fgBox"></div>
+            <div class="feedback" id="fgFb" aria-live="polite"></div>
+            <div class="controls"><span class="dots" id="fgDots"></span><button class="btn primary" id="fgNext" hidden>Next graph →</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="fCalc" hidden>
+      <div class="cb">
+        <div class="qhead"><h2 id="fkHead"></h2><div class="dots" id="fkDots"></div></div>
+        <p class="calcq" id="fkQ"></p>
+        <div class="numrow" id="fkBox"></div>
+        <div class="feedback" id="fkFb" aria-live="polite"></div>
+        <div id="fkFive"></div>
+        <div class="controls"><button class="btn primary" id="fkNext" hidden>Next question →</button></div>
+      </div>
+    </div>
+    <div class="card fitcard" id="fCheck" hidden><div class="cb" data-check="freq"></div></div>
+  </section>
+
+  <!-- 7 TEST YOURSELF -->
+  <section class="panel" id="test" role="tabpanel" aria-labelledby="tab-test" hidden>
+    <div class="spexbar" data-spex="test"></div>
+    <div class="card"><div class="cb" id="testBox"></div></div>
+  </section>
+
+  <!-- 8 CERTIFICATE -->
+  <section class="panel" id="cert" role="tabpanel" aria-labelledby="tab-cert" hidden>
+    <div class="spexbar" data-spex="cert"></div>
+    <div class="card">
+      <h2>My certificate</h2>
+      <div class="cb certwrap">
+        <label>Your name: <input class="word" id="certName" autocomplete="off" maxlength="40" style="max-width:300px"></label>
+        <div class="sheet" id="certSheet"></div>
+        <div class="controls">
+          <button class="btn primary" id="certPrint">🖨 Print my certificate</button>
+          <button class="btn" id="resetAll">↺ Start again (delete my progress)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- overlays -->
+<div class="overlay" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="box">
+    <h3 id="helpTitle">How to use this simulation</h3>
+    <ol>
+      <li><b>Marie</b> is your guide. <b>📖 Marie's guide</b> (top right) explains all the key words. <span class="w">Dotted</span> words: tap them for the meaning.</li>
+      <li><b>1 · Waves</b> The duck on the pond, mechanical or electromagnetic, the bell in a jar.</li>
+      <li><b>2 · Rope lab</b>: change the amplitude and the frequency, slow it down, measure it. 4 missions.</li>
+      <li><b>3 · Parts</b> of a wave: peak, trough, rest position, amplitude, wavelength. Spot the mistakes and measure waves on graphs.</li>
+      <li><b>4 · Transverse</b> and <b>5 · Longitudinal</b>: slinky models, sound, a model with people, compare and sort.</li>
+      <li><b>6 · Frequency</b> and period: count waves with a stopwatch, the wave pen (both with ⏸ Pause and 🐢 Slow motion), and calculations with f = 1 / T.</li>
+      <li><b>Animations</b>: <b>👣 Step by step</b> plays one step at a time: read it, then press <b>Next step ▶</b>. <b>↺ Replay step</b> shows the same step again. <b>▶ Play all</b> plays everything, with a stop after each step (<b>⏸ Pause</b> to stop).</li>
+      <li><b>✅ Check</b> (in tabs 1–6) has 3 quick questions. <b>7 · Test yourself</b> mixes everything (12 questions).</li>
+      <li><b>Wrong answer?</b> The first time you get a tip. The second time the simulation shows the answer.
+        Stars: right first time ★★★ · right after a tip ★★ · answer shown: no stars. Win 6 badges and print your
+        <b>8 · 🏅 Certificate</b>. Your progress is saved in this browser.</li>
+    </ol>
+    <h3>The physics</h3>
+    <ul>
+      <li>A <b>wave</b> transfers <b>energy</b> from one place to another without transferring <b>matter</b>. The energy is passed on by <b>oscillations</b>.</li>
+      <li><b>Transverse</b>: oscillations at 90° to the direction of energy transfer (peaks and troughs). <b>Longitudinal</b>: oscillations parallel to it (compressions and rarefactions).</li>
+      <li><b>Frequency f</b> (Hz) = waves per second. <b>Time period T</b> (s) = time for one wave. <b>f = 1 / T</b> and <b>T = 1 / f</b>.</li>
+    </ul>
+    <p class="hint">The drawings are models. Real waves are often much faster, smaller or bigger.</p>
+    <p style="text-align:right"><button class="btn primary" data-close="help">Close</button></p>
+  </div>
+</div>
+
+<div class="overlay" id="present" role="dialog" aria-modal="true" aria-label="Marie's guide">
+  <div class="box">
+    <div class="spexbar" data-spex="present"></div>
+    <div id="presentSlide"></div>
+    <div class="slidenav">
+      <button class="btn" id="pPrev">← Back</button>
+      <span class="pg" id="pPg"></span>
+      <button class="btn primary" id="pNext">Next →</button>
+      <button class="btn" data-close="present">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<div id="printArea"></div>
+
+<footer>Waves transfer energy, not matter. Transverse: oscillations ⟂ energy. Longitudinal: oscillations ∥ energy. f = 1 / T.</footer>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const TEACHER = /[?&#]teacher\b/i.test(location.search + location.hash);   // teacher preview
+
+  /* ============================ 3 CONFIG ============================ */
+  const PRAISE = "You really understand waves.";
+  const Q = (id, em, text, opts, tip, why) => ({ id, em, text, ans: "a", opts: opts.map((o, i) => [String.fromCharCode(97 + i), o]), tip, why });
+  const CHECKS = {
+    what: [
+      Q("c1", "🌊", "What does a wave transfer from one place to another?", ["Energy, but not matter", "Matter, but not energy", "Both energy and matter", "Only water"],
+        "Think of the duck on the pond.", "A wave transfers <b>energy</b>. The material (the water, the duck) stays where it is."),
+      Q("c2", "🔊", "Which of these is a <b>mechanical</b> wave?", ["Sound", "Light", "Radio waves", "X-rays"],
+        "Mechanical waves are vibrations of a material.", "<b>Sound</b> is a mechanical wave: a vibration of a medium, such as air."),
+      Q("c3", "🚀", "Light from the Sun reaches the Earth, but sound from the Sun does not. Why?", ["Light can travel through a vacuum; sound needs a medium", "Sound is too slow to get here", "The Sun makes no sound at all", "Light needs air to travel"],
+        "Space is (almost) empty: a vacuum.", "Light is an <b>electromagnetic</b> wave: it travels through a <b>vacuum</b>. Sound needs a <b>medium</b> (particles)."),
+    ],
+    rope: [
+      Q("c1", "🔴", "A wave travels along a rope. A bead on the rope…", ["moves up and down, but stays in the same place", "travels with the wave to the end of the rope", "moves round in a circle", "never moves"],
+        "Remember the red bead.", "Each bead <b>oscillates</b> (moves up and down) about its rest position. The <b>energy</b> travels along the rope, not the beads."),
+      Q("c2", "📏", "You make the amplitude bigger. What changes?", ["The peaks get higher and the troughs get deeper", "The wavelength gets longer", "The wave moves faster", "The frequency goes up"],
+        "Amplitude is about how far the rope moves up and down.", "A bigger <b>amplitude</b> = a bigger up-and-down movement: higher peaks, deeper troughs. The wave carries more energy."),
+      Q("c3", "〰️", "You shake the rope more times each second (a higher frequency). The wavelength…", ["gets shorter", "gets longer", "stays the same", "becomes zero"],
+        "More waves must fit on the same length of rope.", "Higher <b>frequency</b> → the waves are closer together → a <b>shorter wavelength</b>. (On the same rope the waves always travel at the same speed.)"),
+    ],
+    anat: [
+      Q("c1", "⛰️", "What is the <b>amplitude</b> of a wave?", ["The biggest distance from the rest position to a peak (or a trough)", "The distance from a trough to a peak", "The distance from one peak to the next", "The number of waves each second"],
+        "Start at the middle line.", "Amplitude = the maximum <b>displacement</b> from the <b>rest position</b>: middle line to peak, NOT trough to peak."),
+      Q("c2", "↔️", "What is the <b>wavelength</b> of a wave?", ["The distance from one peak to the next peak", "The distance from a peak to a trough", "The height of a peak", "The time for one wave"],
+        "It is the length of one complete wave.", "Wavelength (λ) = the length of <b>one complete wave</b>: peak to the next peak, or trough to the next trough."),
+      Q("c3", "📈", "On a graph, a wave goes from +0.3 m up to the peaks and down to −0.3 m at the troughs. Its amplitude is…", ["0.3 m", "0.6 m", "0.15 m", "0 m"],
+        "Measure from the rest line (0).", "From the rest line (0) to a peak (+0.3 m): amplitude = <b>0.3 m</b>. 0.6 m is trough to peak: a common mistake."),
+    ],
+    trans: [
+      Q("c1", "↕️", "In a transverse wave the oscillations are…", ["perpendicular (at 90°) to the direction the energy travels", "parallel to the direction the energy travels", "in the opposite direction to the energy", "not there at all"],
+        "Look at the red coil and the green energy arrow.", "Transverse: the oscillations are at <b>90°</b> (perpendicular) to the direction of energy transfer."),
+      Q("c2", "💡", "Which of these is a transverse wave?", ["Light", "Sound in air", "A seismic P-wave", "A slinky pushed and pulled"],
+        "All electromagnetic waves are transverse.", "<b>Light</b> (and every electromagnetic wave) is transverse."),
+      Q("c3", "⛰️", "The highest point of a transverse wave is the…", ["peak (crest)", "trough", "compression", "amplitude"],
+        "Mountains have one.", "The highest point is the <b>peak</b> (crest). The lowest point is the <b>trough</b>."),
+    ],
+    long: [
+      Q("c1", "↔️", "In a longitudinal wave the oscillations are…", ["parallel to the direction the energy travels", "perpendicular (at 90°) to it", "only up and down", "round in circles"],
+        "Push and pull a slinky along its length.", "Longitudinal: the oscillations are <b>parallel</b> to (along) the direction of energy transfer."),
+      Q("c2", "🗜️", "In a sound wave, a <b>compression</b> is where…", ["the air particles are squashed close together", "the air particles are spread far apart", "there are no particles", "the wave is highest"],
+        "“Compress” means squash.", "Compression = particles <b>close together</b>. Rarefaction = particles <b>spread out</b>."),
+      Q("c3", "🔊", "Which wave is longitudinal?", ["Sound", "Light", "Ripples on water", "A wave on a guitar string"],
+        "It's the one you hear.", "<b>Sound</b> is longitudinal: the air particles move back and forth along the direction the sound travels."),
+    ],
+    freq: [
+      Q("c1", "⏱", "What is the <b>frequency</b> of a wave?", ["The number of waves passing a point each second", "The time for one wave", "The height of the wave", "The length of one wave"],
+        "It is measured in hertz (Hz).", "Frequency = the number of complete waves (oscillations) <b>per second</b>, in <b>hertz (Hz)</b>."),
+      Q("c2", "🔁", "A wave has a time period of <b>0.5 s</b>. Its frequency is…", ["2 Hz", "0.5 Hz", "5 Hz", "50 Hz"],
+        "f = 1 / T", "f = 1 / T = 1 / 0.5 s = <b>2 Hz</b>: two waves every second."),
+      Q("c3", "📐", "A wave has a frequency of <b>10 Hz</b>. Its time period is…", ["0.1 s", "10 s", "1 s", "0.01 s"],
+        "T = 1 / f", "T = 1 / f = 1 / 10 Hz = <b>0.1 s</b>."),
+    ],
+  };
+  const QBANK = [
+    Q("t1", "🦆", "A ripple passes a duck on a pond. The duck…", ["bobs up and down and stays in the same place", "is carried to the edge of the pond", "sinks", "does not move at all"], "Waves transfer energy, not matter.", "The duck <b>oscillates</b> up and down. The energy moves on; the duck and the water stay."),
+    Q("t2", "🧱", "What is a <b>medium</b>?", ["The material a wave travels through", "The middle of a wave", "A type of electromagnetic wave", "The height of a wave"], "Air, water and rock are examples.", "A <b>medium</b> is the material (solid, liquid or gas) that a mechanical wave travels through."),
+    Q("t3", "📡", "Which of these is an <b>electromagnetic</b> wave?", ["Microwaves", "Sound", "A seismic wave", "A wave on a rope"], "EM waves can travel through a vacuum.", "<b>Microwaves</b> are part of the electromagnetic spectrum. The others are mechanical waves."),
+    Q("t4", "🔔", "The air is pumped out of a jar with a ringing bell. What happens?", ["You can still see the bell but you can't hear it", "You can hear it but not see it", "You can't see or hear it", "The bell gets louder"], "Which wave needs a medium?", "Sound needs a <b>medium</b>; light does not. In a vacuum you see the bell but hear nothing."),
+    Q("t5", "⛰️", "The amplitude of a wave is measured from…", ["the rest position to a peak", "a trough to a peak", "one peak to the next peak", "the start of the wave to the end"], "Start at the middle line.", "Amplitude = maximum displacement from the <b>rest position</b>."),
+    Q("t6", "↔️", "Two peaks next to each other are 2 m apart. The wavelength is…", ["2 m", "1 m", "4 m", "0.5 m"], "Peak to the next peak is one complete wave.", "Peak to the next peak = one wavelength = <b>2 m</b>."),
+    Q("t7", "📉", "A peak and the trough next to it are 3 m apart (along the wave). The wavelength is…", ["6 m", "3 m", "1.5 m", "9 m"], "Peak to trough is only half a wave.", "Peak to trough is <b>half</b> a wavelength, so λ = 2 × 3 m = <b>6 m</b>."),
+    Q("t8", "↕️", "In a transverse wave, the particles move…", ["at 90° to the direction the wave travels", "along the direction the wave travels", "with the wave to the end", "in circles only"], "Think of the rope moving up and down.", "Transverse: oscillations <b>perpendicular</b> (90°) to the direction of energy transfer."),
+    Q("t9", "↔️", "In a longitudinal wave, the particles move…", ["back and forth along the direction the wave travels", "at 90° to the direction the wave travels", "with the wave to the end", "they don't move"], "Think of the slinky pushed and pulled.", "Longitudinal: oscillations <b>parallel</b> to the direction of energy transfer."),
+    Q("t10", "🌬️", "In a sound wave, where are the air particles spread out?", ["At a rarefaction", "At a compression", "At a peak", "At a trough"], "The opposite of a compression.", "Spread out = <b>rarefaction</b> (also called an expansion). Squashed together = compression."),
+    Q("t11", "🌍", "Seismic P-waves push and pull the rock in the direction they travel. They are…", ["longitudinal", "transverse", "electromagnetic", "not waves"], "Push and pull, like sound.", "Push–pull oscillations along the direction of travel: <b>longitudinal</b>."),
+    Q("t12", "🎸", "A wave on a guitar string is…", ["transverse", "longitudinal", "electromagnetic", "a sound wave in the string only"], "The string moves sideways while the wave runs along it.", "The string moves at 90° to the direction the wave travels along it: <b>transverse</b>."),
+    Q("t13", "⏱", "The unit of frequency is the…", ["hertz (Hz)", "second (s)", "metre (m)", "newton (N)"], "1 wave per second = 1 …", "Frequency is measured in <b>hertz (Hz)</b>: 1 Hz = 1 wave per second."),
+    Q("t14", "🔁", "A wave has a time period of <b>0.2 s</b>. Its frequency is…", ["5 Hz", "0.2 Hz", "2 Hz", "20 Hz"], "f = 1 / T", "f = 1 / 0.2 s = <b>5 Hz</b>."),
+    Q("t15", "🎵", "A note has a frequency of <b>50 Hz</b>. Its time period is…", ["0.02 s", "50 s", "0.5 s", "0.2 s"], "T = 1 / f", "T = 1 / 50 Hz = <b>0.02 s</b>."),
+    Q("t16", "🌊", "12 waves pass a buoy in 4 s. The frequency is…", ["3 Hz", "48 Hz", "0.33 Hz", "12 Hz"], "Frequency = number of waves ÷ time.", "f = 12 waves ÷ 4 s = <b>3 Hz</b> (and T = 1/3 s ≈ 0.33 s)."),
+  ];
+  const FIRST_ROUND = ["t1", "t2", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "t13", "t14", "t16"];
+  // words explained on tap
+  const WORDS = {
+    wave: "A wave transfers energy from one place to another without transferring matter.",
+    energy: "What a wave carries. It can make things move, warm up or make a sound.",
+    matter: "Stuff: the particles that materials are made of.",
+    oscillation: "A movement back and forth (or up and down) about a middle position, again and again.",
+    oscillations: "Movements back and forth (or up and down) about a middle position, again and again.",
+    oscillates: "Moves back and forth (or up and down) about a middle position, again and again.",
+    medium: "The material a mechanical wave travels through: a solid, a liquid or a gas (e.g. air, water, rock, a rope).",
+    vacuum: "Completely empty space: no particles at all, not even air.",
+    mechanical: "A mechanical wave is a vibration of a material. It needs a medium.",
+    electromagnetic: "Electromagnetic (EM) waves are vibrating electric and magnetic fields. They can travel through a vacuum. Light is one.",
+    displacement: "How far a particle has moved from its rest position.",
+    "rest position": "Where the particles are when there is no wave: the middle line.",
+    perpendicular: "At 90° (a right angle) to something.",
+    parallel: "In the same direction as something (or the opposite way along the same line).",
+    peak: "The highest point of a wave (also called the crest).",
+    crest: "The highest point of a wave (also called the peak).",
+    trough: "The lowest point of a wave.",
+    amplitude: "The maximum displacement from the rest position: middle line to peak.",
+    wavelength: "The length of one complete wave, e.g. peak to the next peak. Symbol λ (lambda), unit metre (m).",
+    compression: "Part of a longitudinal wave where the particles are squashed close together.",
+    compressions: "Parts of a longitudinal wave where the particles are squashed close together.",
+    rarefaction: "Part of a longitudinal wave where the particles are spread out (also called an expansion).",
+    rarefactions: "Parts of a longitudinal wave where the particles are spread out (also called expansions).",
+    frequency: "The number of complete waves passing a point each second. Unit: hertz (Hz).",
+    period: "The time period T: the time for one complete wave (one oscillation). Unit: second (s).",
+    "time period": "The time for one complete wave (one oscillation). Unit: second (s).",
+    hertz: "The unit of frequency. 1 Hz = 1 wave per second.",
+    transverse: "A wave whose oscillations are at 90° (perpendicular) to the direction of energy transfer.",
+    longitudinal: "A wave whose oscillations are parallel to the direction of energy transfer.",
+    dotted: "Like this one! Tap any dotted word to see what it means.",
+  };
+
+    /* ============================ 4 ENGINE ============================ */
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs = {}, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const bigger = (n) => (n >= 20 ? n : n <= 13 ? 16 : n <= 15 ? 17 : 18);   // letters in the pictures (teacher, 31 Oct 2026); emoji and big numbers stay
+  const txt = (parent, x, y, s, attrs = {}) => { const t = el("text", { x, y, ...attrs }, parent); if (attrs["font-size"]) t.setAttribute("font-size", bigger(+attrs["font-size"])); t.textContent = s; return t; };
+  const h = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+  const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const reduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // ANIM.k: the step player slows moves down (1.5) or fast-forwards earlier steps for ↺ Replay step (0)
+  const ANIM = { k: 1 };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms * ANIM.k));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // tween: calls f(t) with t from 0 to 1 over ms milliseconds
+  function tween(ms, f) {
+    return new Promise((res) => {
+      if (reduced()) { f(1); return res(); }
+      ms *= ANIM.k;
+      if (ms <= 0) { requestAnimationFrame(() => { f(1); res(); }); return; }
+      const t0 = performance.now();
+      const step = (now) => { const t = Math.min(1, (now - t0) / ms); f(t); if (t < 1) requestAnimationFrame(step); else res(); };
+      requestAnimationFrame(step);
+    });
+  }
+  const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const pathD = (pts) => "M" + pts.map((p) => p.join(" ")).join(" L");
+
+  /* Marie, the guide (same drawing as in the Grade 7 simulations) */
+  const SPEX = `<svg class="spex" viewBox="0 0 100 100" data-mood="talk" aria-hidden="true">
+    <circle cx="50" cy="50" r="49" fill="#DCE3EA"/>
+    <path d="M24 47 Q20 15 50 13 Q80 14 77 47 L78 63 Q73 67 68 60 L32 60 Q27 66 22 61Z" fill="#3B2A22"/>
+    <path d="M10 100 Q12 76 50 71 Q88 76 90 100Z" fill="#7F8C6B"/>
+    <rect x="44.5" y="60" width="11" height="13" rx="3" fill="#E6BFA3"/>
+    <path d="M41 71 L50 86 L35 82Z" fill="#8E9B79" stroke="#6B775A" stroke-width="1"/><path d="M59 71 L50 86 L65 82Z" fill="#8E9B79" stroke="#6B775A" stroke-width="1"/>
+    <circle cx="50" cy="93" r="1.6" fill="#A1887F"/>
+    <circle cx="29.5" cy="47" r="4" fill="#E6BFA3"/><circle cx="70.5" cy="47" r="4" fill="#E6BFA3"/><circle cx="29.3" cy="52.5" r="1.4" fill="#26A69A"/>
+    <ellipse cx="50" cy="45" rx="20.5" ry="23" fill="#F0CDB4"/>
+    <path d="M29.5 41 Q29 20 45 18.5 Q63 16.5 72 30 Q74 38 72.5 47 Q67 34 57 31 Q49 29 45 25.5 Q39 31 29.5 41Z" fill="#3B2A22"/>
+    <path d="M44.5 19.5 Q47 23 45.5 27" stroke="#A8A29E" stroke-width="1.6" fill="none"/><path d="M50 21 Q63 21 70 32" stroke="#5A463C" stroke-width="1.2" fill="none"/>
+    <circle cx="37" cy="54" r="3.3" fill="#F48FB1" opacity=".35"/><circle cx="63" cy="54" r="3.3" fill="#F48FB1" opacity=".35"/>
+    <g class="brow" stroke="#3B2A22" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M35 35.5 q5 -2.5 10 -0.5"/><path d="M55 35 q5 -2 10 0.5"/></g>
+    <circle cx="41" cy="44" r="2.2" fill="#4E342E"/><circle cx="59" cy="44" r="2.2" fill="#4E342E"/>
+    <path d="M50 46 q-2.2 5 0 6.2" stroke="#D49F82" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <rect class="lens" x="32" y="37.5" width="16.5" height="13.5" rx="6" stroke="#B98A70" stroke-width="1.2"/>
+    <rect class="lens" x="51.5" y="37.5" width="16.5" height="13.5" rx="6" stroke="#B98A70" stroke-width="1.2"/>
+    <path d="M48.5 42 q1.5 -1.6 3 0 M32 41 L28 40 M68 41 L72 40" stroke="#B98A70" stroke-width="1.1" fill="none"/>
+    <ellipse class="m m-talk" cx="50" cy="58.5" rx="3.6" ry="2.6" fill="#B5545C"/>
+    <path class="m m-happy" d="M43 56.5 Q50 63.5 57 56.5Z" fill="#B5545C"/>
+    <path class="m m-think" d="M45.5 59 h8" stroke="#B5545C" stroke-width="2" stroke-linecap="round"/>
+    <circle class="m m-wow" cx="50" cy="59" r="3.2" fill="#B5545C"/>
+    <path class="m m-hmm" d="M44 59.5 q3 -2.2 6 0 t6 0" stroke="#B5545C" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>`;
+  function spexBar(name) {
+    const bar = document.querySelector(`[data-spex="${name}"]`);
+    if (bar && !bar.firstChild) bar.innerHTML = SPEX + `<div class="bubble" aria-live="polite"></div>`;
+    return bar;
+  }
+  function say(name, html, mood = "talk", cls = "") {
+    const bar = spexBar(name); if (!bar) return;
+    bar.querySelector(".spex").dataset.mood = mood;
+    const b = bar.querySelector(".bubble"); b.className = "bubble" + (cls ? " " + cls : ""); b.innerHTML = html;
+  }
+
+  /* sound: off by default; tiny tones made in the browser */
+  let actx = null;
+  function beep(f, d, type = "sine", v = 0.06, when = 0) {
+    if (!P.sound || ANIM.k === 0) return;   // silent while fast-forwarding
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + when;
+      o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + 0.02);
+    } catch (e) {}
+  }
+  const SND = {
+    zap: () => beep(880, 0.08, "square", 0.03),
+    pop: () => beep(520, 0.07, "sine", 0.05),
+    star: () => { beep(660, 0.12); beep(990, 0.18, "sine", 0.06, 0.1); },
+    tip: () => beep(250, 0.22, "triangle", 0.07),
+    badge: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.18, "sine", 0.06, i * 0.11)),
+  };
+
+  /* progress: stars, badges – saved in this browser */
+  const STORE = "g8-waves-v1";
+  const TABK = ["what", "rope", "anat", "trans", "long", "freq", "test"];
+  const P = { stars: Object.fromEntries(TABK.map((t) => [t, {}])), done: {}, badges: {}, name: "", sound: false, seenIntro: false, testRounds: 0 };
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(P)); } catch (e) {} }
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORE) || "{}");
+      for (const k in d) if (k in P) P[k] = d[k];
+      for (const t of TABK) P.stars[t] = P.stars[t] || {};
+      P.done = P.done || {};
+    } catch (e) {}
+  }
+  const starsOf = (st) => (st.revealed ? 0 : st.mistakes ? 2 : 3);
+  const starsHTML = (n, of = 3) => `<span class="stars" aria-label="${n} stars">${"★".repeat(n)}<span class="off">${"★".repeat(Math.max(0, of - n))}</span></span>`;
+  const tabStars = (t) => Object.values(P.stars[t]).reduce((s, n) => s + n, 0);
+  const has = (t, id) => id in P.stars[t];
+  const BADGES = [
+    { id: "what", em: "🌊", name: "Wave watcher", how: "the duck, mechanical or EM, the bell in a jar", got: () => ["intro", "sort", "space"].every((k) => has("what", k)) },
+    { id: "rope", em: "〰️", name: "Rope master", how: "all 4 missions of the rope lab", got: () => RM.every((m) => has("rope", m.id)) },
+    { id: "anat", em: "🏷️", name: "Wave anatomist", how: "label, spot the mistakes, measure 3 graphs", got: () => has("anat", "label") && MK.every((m) => has("anat", "mk-" + m.id)) && MS.every((m) => has("anat", "ms-" + m.id)) },
+    { id: "trans", em: "↕️", name: "Transverse pro", how: "the slinky and make your own wave", got: () => ["slinky", "hand"].every((k) => has("trans", k)) },
+    { id: "long", em: "↔️", name: "Longitudinal pro", how: "slinky, sound, people model, sort", got: () => ["slinky", "sound", "model", "sort"].every((k) => has("long", k)) },
+    { id: "freq", em: "⏱️", name: "Frequency counter", how: "3 mystery waves, 3 graphs, 8 calculations", got: () => FC.every((m) => has("freq", "c-" + m.id)) && FG.every((m) => has("freq", "g-" + m.id)) && CALC.every((m) => has("freq", "k-" + m.id)) },
+  ];
+    function toast(msg) { const t = $("toast"); t.innerHTML = msg; t.classList.remove("on"); void t.offsetWidth; t.classList.add("on"); clearTimeout(toast.k); toast.k = setTimeout(() => t.classList.remove("on"), 3200); }
+  let curTab = "what";
+  function refreshStars() {
+    let total = 0;
+    for (const t in P.stars) { const n = tabStars(t); total += n; const s = document.querySelector(`[data-ts="${t}"]`); if (s) s.textContent = n ? "★" + n : ""; }
+    $("starSum").textContent = "★ " + total;
+    for (const t in CHECKS) {
+      const n = CHECKS[t].reduce((s, q) => s + (P.stars[t]["chk-" + q.id] ?? 0), 0), any = CHECKS[t].some((q) => has(t, "chk-" + q.id));
+      const c = document.querySelector(`[data-cs="${t}"]`); if (c) c.textContent = any ? "★" + n : "";
+    }
+    for (const b of BADGES) if (!P.badges[b.id] && b.got()) {
+      P.badges[b.id] = new Date().toISOString().slice(0, 10);
+      toast(`${b.em} New badge: <b>${b.name}</b>!`); SND.badge();
+      if (curTab !== "cert") setTimeout(() => say(curTab, `${b.em} You won the <b>${b.name}</b> badge! See 🏅 Certificate.`, "happy", "good"), 900);
+    }
+    save();
+  }
+  function addStars(tab, id, n) {
+    P.stars[tab][id] = Math.max(P.stars[tab][id] ?? -1, n);
+    if (n) SND.star();
+    refreshStars();
+  }
+  function fbSet(e, cls, html) { e.className = "feedback " + cls; e.innerHTML = html; }
+
+  /* questions: 1st wrong → a tip, 2nd wrong → the answer is shown.
+     opts = [value, html] makes buttons in box; or items = existing elements with data-v (e.g. the body labels) */
+  const setDis = (b, v) => { if ("disabled" in b) b.disabled = v; else if (v) b.setAttribute("data-dis", ""); else b.removeAttribute("data-dis"); };
+  const isDis = (b) => ("disabled" in b ? b.disabled : b.hasAttribute("data-dis"));
+  function ask({ box, fb, opts, items, correct, tip, answer, good, cls = "cat", spex, onDone }) {
+    const st = { mistakes: 0, revealed: false, done: false };
+    let btns;
+    if (items) { btns = items; btns.forEach((b) => { setDis(b, false); b.classList.remove("right", "wrong"); }); box.classList.add("ask"); }
+    else { box.replaceChildren(); btns = opts.map(([v, html]) => { const b = h(`<button class="${cls}" data-v="${v}">${html}</button>`); box.appendChild(b); return b; }); }
+    btns.forEach((b) => {
+      b.onclick = () => { if (!isDis(b)) pick(b.dataset.v, b); };
+      b.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && !("disabled" in b)) { e.preventDefault(); b.onclick(); } };
+    });
+    function finish() { st.done = true; box.classList.remove("ask"); btns.forEach((b) => setDis(b, true)); onDone && onDone(st); }
+    function pick(v, b) {
+      if (st.done) return;
+      if (correct.includes(v)) {
+        b.classList.add("right");
+        fbSet(fb, "good", `✔ ${typeof good === "function" ? good(v) : good}`);
+        spex && say(spex, st.mistakes ? "Yes! You got it after the tip. ★★" : "Brilliant – right first time! ★★★", "happy", "good");
+        return finish();
+      }
+      st.mistakes++; b.classList.add("wrong"); setDis(b, true); SND.tip();
+      if (st.mistakes === 1) { fbSet(fb, "tip", "💡 Tip: " + (typeof tip === "function" ? tip(v) : tip)); spex && say(spex, "Hmm, not quite. Read my tip and try again!", "hmm", "tip"); }
+      else {
+        st.revealed = true;
+        btns.forEach((x) => correct.includes(x.dataset.v) && x.classList.add("right"));
+        fbSet(fb, "ans", "The answer: " + answer);
+        spex && say(spex, "Here is the answer – read why, and you'll get the next one!", "think", "ans");
+        finish();
+      }
+    }
+    return st;
+  }
+
+  /* drag, or tap then tap (as in the Salt naming simulation) */
+  let SEL = null;
+  function unselect() { if (SEL) SEL.classList.remove("sel"); SEL = null; }
+  function pickable(tile, slotSel, drop) {
+    tile.addEventListener("click", (e) => {
+      if (tile.dataset.dragged) { delete tile.dataset.dragged; e.stopPropagation(); return; }
+      if (tile.dataset.locked) return;
+      e.stopPropagation();
+      const same = SEL === tile; unselect();
+      if (!same) { SEL = tile; tile.classList.add("sel"); tile._drop = drop; }
+    });
+    tile.addEventListener("pointerdown", (e) => {
+      if (e.button > 0 || tile.dataset.locked) return;
+      const sx = e.clientX, sy = e.clientY;
+      let ghost = null, hot = null;
+      try { tile.setPointerCapture(e.pointerId); } catch (er) {}
+      const at = (x, y) => { const t = document.elementFromPoint(x, y); const s = t && t.closest(slotSel); return s && !s.classList.contains("full") ? s : null; };
+      const move = (ev) => {
+        if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) {
+          ghost = tile.cloneNode(true); ghost.classList.add("drag-ghost"); ghost.classList.remove("sel");
+          ghost.style.width = tile.offsetWidth + "px";
+          document.body.appendChild(ghost); tile.classList.add("lifting");
+        }
+        if (!ghost) return;
+        ghost.style.left = ev.clientX + "px"; ghost.style.top = ev.clientY + "px";
+        const s = at(ev.clientX, ev.clientY);
+        if (s !== hot) { hot && hot.classList.remove("hot"); hot = s; hot && hot.classList.add("hot"); }
+      };
+      const up = (ev) => {
+        tile.removeEventListener("pointermove", move); tile.removeEventListener("pointerup", up); tile.removeEventListener("pointercancel", up);
+        if (!ghost) return;
+        tile.dataset.dragged = "1"; setTimeout(() => delete tile.dataset.dragged, 0);
+        ghost.remove(); tile.classList.remove("lifting"); hot && hot.classList.remove("hot");
+        const s = ev.type === "pointerup" && at(ev.clientX, ev.clientY);
+        if (s) { unselect(); drop(tile, s); }
+      };
+      tile.addEventListener("pointermove", move); tile.addEventListener("pointerup", up); tile.addEventListener("pointercancel", up);
+    });
+  }
+  // a tapped slot receives the selected tile
+  document.addEventListener("click", (e) => {
+    const s = e.target.closest(".slot");
+    if (s && SEL && !s.classList.contains("full") && SEL._drop && SEL._slots && SEL._slots.includes(s)) { const t = SEL; unselect(); t._drop(t, s); }
+  });
+  const shakeEl = (e) => { e.classList.remove("shake", "bounce"); void e.offsetWidth; e.classList.add(e.classList.contains("tile") ? "bounce" : "shake"); setTimeout(() => e.classList.remove("shake", "bounce"), 450); };
+
+  /* a drop task: tiles go into slots.
+     fits(tile, slot) → true if right. mode "task": one tip for the whole task, the 2nd mistake fills everything in;
+     mode "tile": each tile has its own tip → answer (stars per tile). */
+  function dropTask({ tiles, slots, fits, home, place, tip, fb, spex, mode = "task", onTile, onDone }) {
+    const st = { mistakes: 0, revealed: false, done: false };
+    const left = new Set(tiles);
+    for (const t of tiles) {
+      t._st = { mistakes: 0, revealed: false };
+      t._slots = slots;
+      pickable(t, slots.map((s) => "#" + s.id).join(","), drop);
+    }
+    function lock(t, s, shown) {
+      t.dataset.locked = "1"; t.classList.remove("sel"); t.classList.add(shown ? "shown" : "locked");
+      place(t, s); left.delete(t);
+      if (onTile) onTile(t, s);
+      if (!left.size || ![...left].some((x) => home(x))) finishAll();
+    }
+    function finishAll() { if (st.done) return; st.done = true; onDone && onDone(st); }
+    function revealAll() { st.revealed = true; for (const t of [...left]) { const s = home(t); if (s) lock(t, s, true); } }
+    function drop(t, s) {
+      if (st.done || t.dataset.locked) return;
+      if (fits(t, s)) {
+        SND.pop(); lock(t, s, false);
+        if (mode === "task" && !st.done) fb && fbSet(fb, "good", "✔ Right!");
+        return;
+      }
+      SND.tip(); shakeEl(s); shakeEl(t);
+      if (mode === "tile") {
+        t._st.mistakes++;
+        if (t._st.mistakes === 1) { fbSet(fb, "tip", "💡 Tip: " + tip(t, s)); spex && say(spex, "Hmm, not quite. Read my tip and try again!", "hmm", "tip"); }
+        else { t._st.revealed = true; const hs = home(t); fbSet(fb, "ans", "The answer: " + tip(t, s, true)); spex && say(spex, "I've put that one in the right place for you.", "think", "ans"); lock(t, hs, true); }
+        return;
+      }
+      st.mistakes++;
+      if (st.mistakes === 1) { fbSet(fb, "tip", "💡 Tip: " + tip(t, s)); spex && say(spex, "Hmm, not quite. Read my tip and try again!", "hmm", "tip"); }
+      else { revealAll(); fbSet(fb, "ans", "The answer is shown: the blue cards were placed for you. Read them carefully!"); spex && say(spex, "Here is the answer – read it, and you'll get the next one!", "think", "ans"); }
+    }
+    return st;
+  }
+
+  /* a short quiz (Checks and Test yourself): one question at a time, tip → answer */
+  function quiz({ root, tab, list, prefix, spex, title, onEnd, again }) {
+    let qi = 0; const QR = [];
+    root.innerHTML = `<div class="qhead"><h2></h2><div class="dots"></div></div><div class="qbody"></div><div class="feedback" aria-live="polite"></div>
+      <div class="controls"><button class="btn primary" hidden>Next question →</button></div>`;
+    const [hd, dots, body, fb, next] = [root.querySelector("h2"), root.querySelector(".dots"), root.querySelector(".qbody"), root.querySelector(".feedback"), root.querySelector(".btn")];
+    const paint = () => { dots.innerHTML = list.map((_, k) => { const r = QR[k]; return `<span class="dot${k === qi ? " now" : ""}${r ? (r.n > 0 ? " done" : " zero") : ""}">${k + 1}</span>`; }).join(""); };
+    function loadQ() {
+      const q = list[qi];
+      hd.textContent = `${title} · question ${qi + 1} of ${list.length}`; paint();
+      fb.className = "feedback"; fb.innerHTML = ""; next.hidden = true; body.replaceChildren();
+      body.appendChild(h(`<div class="qpic"><div class="em">${q.em}</div><p class="qtext">${q.text}</p></div>`));
+      const box = h(`<div class="cats"></div>`); body.appendChild(box);
+      const right = q.opts.find(([v]) => v === q.ans)[1];
+      ask({ box, fb, spex, opts: shuffle(q.opts), correct: [q.ans], tip: q.tip, answer: `<b>${right}</b>. ${q.why}`, good: q.why,
+        onDone: (st) => { const n = starsOf(st); QR[qi] = { label: q.text, n }; paint();
+          if (prefix) addStars(tab, prefix + q.id, n);
+          next.hidden = false; next.textContent = qi < list.length - 1 ? "Next question →" : "See my result →"; next.focus({ preventScroll: true }); } });
+    }
+    next.addEventListener("click", () => { if (qi < list.length - 1) { qi++; loadQ(); } else end(); });
+    function end() {
+      const right = QR.filter((r) => r.n === 3).length, stars = QR.reduce((s, r) => s + r.n, 0), max = list.length * 3;
+      root.innerHTML = `<h2 style="color:var(--navy)">${title} · your result</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:end"><div><div class="score">${right}/${list.length}</div><div class="hint">right first time</div></div>
+        <div><div class="score" style="color:var(--star)">★ ${stars}</div><div class="hint">stars out of ${max}</div></div></div>
+        <p>${stars >= max * 0.9 ? "Outstanding! " + PRAISE : stars >= max * 0.66 ? "Well done! Look again at the questions without ★★★." : "Good try! Read Marie's guide (📖, top right), then play again."}</p>
+        <ul class="review">${QR.map((r, k) => `<li><span>${k + 1}. ${r.label}</span>${starsHTML(r.n)}</li>`).join("")}</ul>
+        <div class="controls"><button class="btn primary">${again}</button></div>`;
+      root.querySelector(".btn").addEventListener("click", () => onEnd(true));
+      onEnd(false, stars);
+    }
+    loadQ();
+  }
+  function runCheck(tab) {
+    const root = document.querySelector(`[data-check="${tab}"]`);
+    quiz({ root, tab, list: CHECKS[tab], prefix: "chk-", spex: tab, title: "Check", again: "↺ Try the Check again",
+      onEnd: (restart, stars) => { if (restart) runCheck(tab); else say(tab, `Check finished: <b>★ ${stars}</b> out of 9!`, "happy", "good"); } });
+  }
+
+
+  /* ============================ STEP PLAYER ============================ */
+  // every numbered-step animation: "👣 Step by step" (Next step ▶ · ↺ Replay step) or "▶ Play all" (slower, a 3 s stop after each step, ⏸ Pause)
+  const SLOW = 1.5, STOP_MS = 3000;
+  function stepper(o) {
+    // o: { host, list, steps: [async (ctx) => …], start: () => ctx, end(ctx), first, playLabel, nextLabel(i), onBusy(b), hold }
+    const host = $(o.host), n = o.steps.length;
+    host.innerHTML = `<div class="mini modesw" role="group" aria-label="How to watch"><button class="chip" data-m="step">👣 Step by step</button><button class="chip" data-m="play">▶ Play all</button></div>
+      <div class="controls"><button class="btn primary" data-b="go"></button><button class="btn" data-b="two"></button></div><div class="stepn" aria-live="polite"></div>`;
+    const go = host.querySelector('[data-b="go"]'), two = host.querySelector('[data-b="two"]'), num = host.querySelector(".stepn");
+    const S = { mode: "step", i: 0, ctx: null, busy: false, playing: false, stopReq: false, held: false };
+    const mark = (k) => { if (o.list) [...$(o.list).children].forEach((x, j) => { x.classList.toggle("on", j === k); x.classList.toggle("done", j < k); }); };
+    const busy = (b) => { S.busy = b; if (o.onBusy) o.onBusy(b); paint(); };
+    function paint() {
+      host.querySelectorAll(".modesw .chip").forEach((c) => { c.setAttribute("aria-pressed", c.dataset.m === S.mode); c.disabled = S.busy && c.dataset.m !== S.mode; });
+      if (S.mode === "step") {
+        go.textContent = S.i === 0 ? o.first : S.i >= n ? "↺ Start again" : (o.nextLabel && o.nextLabel(S.i)) || "Next step ▶";
+        go.disabled = S.busy; two.textContent = "↺ Replay step"; two.disabled = S.busy || S.i === 0;
+      } else if (!S.playing) {
+        go.textContent = S.i === 0 ? o.playLabel : S.i >= n ? "↺ Play again" : "▶ Go on"; go.disabled = false;
+        two.textContent = "⏸ Pause"; two.disabled = true;
+      } else {
+        go.textContent = S.held ? "▶ Go on" : o.playLabel; go.disabled = !S.held;
+        two.textContent = S.stopReq ? "⏸ Stopping after this step…" : "⏸ Pause"; two.disabled = S.held || S.stopReq;
+      }
+    }
+    function reset() {
+      if (S.ctx && S.ctx.stop) S.ctx.stop();
+      S.ctx = o.start(); S.i = 0; S.playing = S.stopReq = S.held = false; mark(-1); num.textContent = ""; paint();
+    }
+    async function run(k) {
+      mark(k); num.textContent = `Step ${k + 1} of ${n}`;
+      ANIM.k = SLOW;
+      try { await o.steps[k](S.ctx); } finally { ANIM.k = 1; }
+      S.i = k + 1;
+      if (S.i >= n) { mark(n); num.textContent = `✔ All ${n} steps`; o.end(S.ctx); }
+    }
+    async function next() {
+      if (S.busy) return;
+      if (S.i >= n) reset();
+      busy(true); await run(S.i); busy(false);
+    }
+    async function replay() {   // redraw, fast-forward the earlier steps, then play the last step again
+      if (S.busy || S.i === 0) return;
+      const k = S.i - 1; busy(true);
+      if (S.ctx && S.ctx.stop) S.ctx.stop();
+      S.ctx = o.start(); ANIM.k = 0;
+      try { for (let j = 0; j < k; j++) { mark(j); await o.steps[j](S.ctx); } } finally { ANIM.k = 1; }
+      await run(k); busy(false);
+    }
+    const hold = () => new Promise((r) => { const t0 = performance.now(); let held = 0, last = t0;
+      const tick = () => { const now = performance.now(); if (S.held) held += now - last; last = now;
+        if (S.stopReq || now - t0 - held >= STOP_MS) return r(); setTimeout(tick, 100); }; tick(); });
+    async function play() {
+      if (S.held) { S.held = false; if (S.ctx) S.ctx.hold = false; paint(); return; }
+      if (S.busy) return;
+      if (S.i >= n) reset();
+      S.playing = true; S.stopReq = false; busy(true);
+      while (S.i < n && !S.stopReq) { await run(S.i); if (S.i < n && !S.stopReq) await hold(); }
+      S.playing = S.stopReq = S.held = false; busy(false);
+    }
+    function pause() {
+      if (!S.playing) return;
+      if (o.hold) { S.held = true; S.ctx.hold = true; }   // stops at once (the day of glucose)
+      else S.stopReq = true;                              // stops at the end of this step
+      paint();
+    }
+    host.querySelectorAll(".modesw .chip").forEach((c) => c.addEventListener("click", () => { if (S.busy || S.mode === c.dataset.m) return; S.mode = c.dataset.m; reset(); }));
+    go.addEventListener("click", () => (S.mode === "step" ? next() : play()));
+    two.addEventListener("click", () => (S.mode === "step" ? replay() : pause()));
+    reset();
+    return { reset, S };
+  }
+
+  const hl = (on) => { document.querySelectorAll(".part-on").forEach((x) => x.classList.remove("part-on")); (Array.isArray(on) ? on : [on]).forEach((e) => e && e.classList.add("part-on")); };
+  // a dot (hormone, glucose…) moved along a polyline
+  async function travel(g, pts, ms, { r = 6, fill = "#E53935", stroke = "#fff", keep = false } = {}) {
+    const d = el("circle", { r, fill, stroke, "stroke-width": 1.5, cx: pts[0][0], cy: pts[0][1] }, g);
+    const p = el("path", { d: pathD(pts), fill: "none" }, g), L = p.getTotalLength();
+    await tween(ms, (t) => { const q = p.getPointAtLength(L * t); d.setAttribute("cx", q.x); d.setAttribute("cy", q.y); });
+    p.remove(); if (!keep) d.remove();
+    return d;
+  }
+  const label = (g, x, y, s, size = 15, fill = "#1F3A5F", extra = {}) => txt(g, x, y, s, { "text-anchor": "middle", "font-size": size, "font-weight": 700, fill, stroke: "#fff", "stroke-width": 4, "paint-order": "stroke", ...extra });
+  // a smooth closed (or open) curve through points (Catmull-Rom → Bézier)
+  function smooth(pts, closed = true) {
+    const n = pts.length, P = (i) => pts[(i + n) % n], f = (v) => v.toFixed(1);
+    let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
+      const p0 = closed ? P(i - 1) : pts[Math.max(0, i - 1)], p1 = P(i), p2 = P(i + 1), p3 = closed ? P(i + 2) : pts[Math.min(n - 1, i + 2)];
+      d += ` C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+    }
+    return d + (closed ? "Z" : "");
+  }
+
+  /* ============================ 5 WAVE DRAWING ============================ */
+    const growTo = (ms, f) => tween(ms, (t) => f(ease(t)));
+
+  // the standard animation view: steps, step player, one question at the end
+  function animSetup(A) {
+    const id = A.sub;
+    $(id + "Steps").innerHTML = A.steps.map((s) => `<li>${s}</li>`).join("");
+    stepper({ host: id + "Ctl", list: id + "Steps", first: A.first, playLabel: "▶ Play all",
+      start: () => { $(id + "Ask").hidden = true; asking(id, false); fbSet($(id + "Fb"), "", ""); return A.draw($(id + "Svg")); },
+      steps: A.run, end: (C) => {
+        if (A.endSay) say(A.tab, A.endSay, "happy");
+        if (A.end) A.end(C);
+        if (has(A.tab, A.star)) return;
+        $(id + "Q").innerHTML = A.q; $(id + "Ask").hidden = false; asking(id, true);
+        ask({ box: $(id + "Cats"), fb: $(id + "Fb"), spex: A.tab, opts: shuffle(A.opts.map((t, i) => [String.fromCharCode(97 + i), t])), correct: ["a"], tip: A.tip,
+          answer: `<b>${A.opts[0]}</b>. ${A.good}`, good: A.good, onDone: (st) => { addStars(A.tab, A.star, starsOf(st)); asking(id, false); } });
+      } });
+  }
+
+  const TAU = 2 * Math.PI;
+  const RED = "#E53935", ROPE = "#1565C0", EN = "#2E7D32", OSC = "#8E24AA", REST = "#90A4AE", COIL = "#546E7A";
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const f2 = (v) => (Math.round(v * 100) / 100).toString();
+  const fmt = (v) => String(+v.toPrecision(3));
+  // an arrow from (x1,y1) to (x2,y2); both = a head at each end
+  function arrow(g, x1, y1, x2, y2, col, { w = 4, head = 13, both = false, dash = null } = {}) {
+    const a = Math.atan2(y2 - y1, x2 - x1), c = Math.cos(a), s = Math.sin(a), k = head * 0.75;
+    const w0 = el("g", {}, g);
+    el("line", { x1: both ? x1 + k * c : x1, y1: both ? y1 + k * s : y1, x2: x2 - k * c, y2: y2 - k * s, stroke: col, "stroke-width": w, "stroke-linecap": "round", ...(dash ? { "stroke-dasharray": dash } : {}) }, w0);
+    const tri = (x, y, b) => el("path", { d: `M${x} ${y} L${x - head * Math.cos(b - 0.42)} ${y - head * Math.sin(b - 0.42)} L${x - head * Math.cos(b + 0.42)} ${y - head * Math.sin(b + 0.42)}Z`, fill: col }, w0);
+    tri(x2, y2, a); if (both) tri(x1, y1, a + Math.PI);
+    return w0;
+  }
+  const restLine = (g, x1, x2, y) => el("line", { x1, y1: y, x2, y2: y, stroke: REST, "stroke-width": 2, "stroke-dasharray": "8 6" }, g);
+  // a travelling wave that starts at time 0 at x = 0 and moves the source UP first. Returns the displacement.
+  const wv = (x, t, W) => { const tt = t - x / W.v; return tt <= 0 ? 0 : W.A * Math.sin(TAU * W.f * tt); };
+  const curve = (fy, x1, x2, step = 3) => { let d = ""; for (let x = x1; x <= x2 + 0.01; x += step) d += (d ? " L" : "M") + x.toFixed(1) + " " + fy(x).toFixed(1); return d; };
+  // a wave source with a memory, for the live labs (the frequency and amplitude can change while it runs)
+  function makeSrc(A, f) { return { t: 0, ph: 0, A, Ae: A, f, y: 0, h: [[0, 0]], manual: null }; }
+  function srcStep(S, dt, keep = 8) {
+    S.t += dt;
+    if (S.manual !== null) S.y = S.manual;
+    else { S.ph += TAU * S.f * dt; S.Ae += (S.A - S.Ae) * Math.min(1, dt * 4); S.y = S.Ae * Math.sin(S.ph); }
+    S.h.push([S.t, S.y]);
+    while (S.h.length > 2 && S.h[1][0] < S.t - keep) S.h.shift();
+  }
+  function srcAt(S, tq) {
+    const h = S.h; if (tq <= h[0][0]) return tq < 0 ? 0 : h[0][1];
+    if (tq >= h[h.length - 1][0]) return h[h.length - 1][1];
+    let lo = 0, hi = h.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (h[m][0] <= tq) lo = m; else hi = m; }
+    const [t0, y0] = h[lo], [t1, y1] = h[hi];
+    return y0 + ((y1 - y0) * (tq - t0)) / (t1 - t0 || 1);
+  }
+  // one animation loop for every live lab: it runs only while its card is on screen
+  const LOOPS = new Set();
+  let loopRaf = 0, loopLast = 0;
+  function loopTick(now) {
+    const dt = Math.min(0.05, (now - loopLast) / 1000); loopLast = now;
+    let any = false;
+    for (const L of LOOPS) if (L.box.getClientRects().length) { any = true; L.tick(dt); }
+    loopRaf = any ? requestAnimationFrame(loopTick) : 0;
+  }
+  function wakeLoops() { if (!loopRaf) { loopLast = performance.now(); loopRaf = requestAnimationFrame(loopTick); } }
+  function svgPoint(svg, e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+
+  // a rope with beads (transverse). fy(x) = displacement in px (up = +)
+  function makeRope(g, { x0, x1, y, n, red = -1, col = ROPE, beadR = 6 }) {
+    const path = el("path", { fill: "none", stroke: col, "stroke-width": 4, "stroke-linecap": "round" }, g);
+    const xs = [...Array(n)].map((_, i) => x0 + ((x1 - x0) * i) / (n - 1));
+    const beads = xs.map((x, i) => el("circle", { cx: x, cy: y, r: i === red ? beadR + 2 : beadR, fill: i === red ? RED : "#fff", stroke: i === red ? "#B71C1C" : col, "stroke-width": 2.5 }, g));
+    return { xs, beads, draw(fy) { path.setAttribute("d", curve((x) => y - fy(x), x0, x1, 4)); beads.forEach((b, i) => b.setAttribute("cy", (y - fy(xs[i])).toFixed(1))); } };
+  }
+  // a slinky drawn as coils. mode "T": coils move up/down; "L": coils move left/right. fd(x) = displacement in px
+  function makeCoils(g, { x0, x1, y, n, h = 34, red = -1, mode = "L" }) {
+    const xs = [...Array(n)].map((_, i) => x0 + ((x1 - x0) * i) / (n - 1));
+    const line = el("path", { fill: "none", stroke: "#B0BEC5", "stroke-width": 2 }, g);
+    const coils = xs.map((x, i) => el("ellipse", { cx: x, cy: y, rx: 4.5, ry: h, fill: "none", stroke: i === red ? RED : COIL, "stroke-width": i === red ? 4.5 : 3 }, g));
+    return { xs, coils, draw(fd) {
+      const P = xs.map((x) => (mode === "L" ? [x + fd(x), y] : [x, y - fd(x)]));
+      coils.forEach((c, i) => { c.setAttribute("cx", P[i][0].toFixed(1)); c.setAttribute("cy", P[i][1].toFixed(1)); });
+      line.setAttribute("d", "M" + P.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L"));
+    } };
+  }
+  // a hand holding the end of a rope or slinky
+  function hand(g) {
+    const w = el("g", {}, g);
+    el("path", { d: "M-46 -14 Q-60 -14 -62 0 Q-60 14 -46 14 L-14 14 Q-4 14 -4 6 L-4 -6 Q-4 -14 -14 -14Z", fill: "#F0CDB4", stroke: "#B98A70", "stroke-width": 2 }, w);
+    for (let i = 0; i < 3; i++) el("path", { d: `M-30 ${-9 + i * 9} h14`, stroke: "#B98A70", "stroke-width": 1.5 }, w);
+    el("rect", { x: -100, y: -12, width: 42, height: 24, rx: 6, fill: "#5C6BC0" }, w);
+    return { g: w, at: (x, y) => w.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`) };
+  }
+  // stick-figure students for the people model
+  function person(g, x, y, red) {
+    const w = el("g", {}, g), c = red ? RED : "#37474F";
+    el("circle", { cx: 0, cy: -58, r: 10, fill: red ? "#FFCDD2" : "#ECEFF1", stroke: c, "stroke-width": 3 }, w);
+    el("path", { d: "M0 -48 L0 -18 M0 -40 L-13 -26 M0 -40 L13 -26 M0 -18 L-10 0 M0 -18 L10 0", stroke: c, "stroke-width": 3.5, "stroke-linecap": "round", fill: "none" }, w);
+    return { g: w, x, y, at(dx, dy) { w.setAttribute("transform", `translate(${(x + dx).toFixed(1)} ${(y - dy).toFixed(1)})`); } };
+  }
+  // tap a dotted word → its meaning
+  document.addEventListener("click", (e) => {
+    const w = e.target.closest(".w"); if (!w) return;
+    const k = (w.dataset.w || w.textContent).trim().toLowerCase(), d = WORDS[k];
+    if (d) { toast(`📘 <b>${esc(w.dataset.w || w.textContent)}</b>: ${d}`); SND.pop(); }
+  });
+  const W = (word, key) => `<span class="w"${key ? ` data-w="${key}"` : ""}>${word}</span>`;
+
+  /* number answers: 1st wrong → a tip, 2nd wrong → the answer is shown */
+  const num = (s) => parseFloat(String(s).replace(",", ".").replace(/[^0-9.\-eE]/g, ""));
+  function numTask({ box, fb, fields, tip, answer, good, spex, onDone }) {
+    box.innerHTML = fields.map((f, i) => `<label class="numf">${f.label} <input class="word num" data-i="${i}" inputmode="decimal" autocomplete="off" aria-label="${f.aria || f.label}"> ${f.unit}</label>`).join("") + `<button class="btn primary">✔ Check</button>`;
+    const ins = [...box.querySelectorAll("input")], btn = box.querySelector("button");
+    const st = { mistakes: 0, revealed: false, done: false };
+    const finish = () => { st.done = true; ins.forEach((i) => (i.disabled = true)); btn.disabled = true; onDone && onDone(st); };
+    btn.onclick = () => {
+      if (st.done) return;
+      const vals = ins.map((i) => num(i.value));
+      if (vals.some((v) => isNaN(v))) { fbSet(fb, "info", "Type a number in every box first."); return; }
+      const ok = fields.map((f, i) => Math.abs(vals[i] - f.ans) <= f.tol);
+      ins.forEach((inp, i) => { inp.classList.toggle("okv", ok[i]); inp.classList.toggle("badv", !ok[i]); });
+      if (ok.every(Boolean)) {
+        SND.pop(); fbSet(fb, "good", "✔ " + good);
+        spex && say(spex, st.mistakes ? "Yes! You got it after the tip. ★★" : "Brilliant – right first time! ★★★", "happy", "good");
+        return finish();
+      }
+      st.mistakes++; SND.tip();
+      if (st.mistakes === 1) { fbSet(fb, "tip", "💡 Tip: " + tip(vals, ok)); spex && say(spex, "Hmm, not quite. Read my tip and try again!", "hmm", "tip"); }
+      else {
+        st.revealed = true;
+        ins.forEach((inp, i) => { inp.value = fields[i].show ?? fields[i].ans; inp.classList.remove("badv"); inp.classList.add("okv"); });
+        fbSet(fb, "ans", "The answer: " + answer);
+        spex && say(spex, "Here is the answer – read why, and you'll get the next one!", "think", "ans");
+        finish();
+      }
+    };
+    ins.forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); btn.click(); } }));
+    return st;
+  }
+  // a set of dots for a series of tasks
+  const dotsHTML = (list, cur, tab, pre) => list.map((w, k) => { const n = P.stars[tab][pre + w.id]; return `<span class="dot${k === cur ? " now" : ""}${n === undefined ? "" : n > 0 ? " done" : " zero"}">${k + 1}</span>`; }).join("");
+
+  /* ============================ 6 TAB 1 · WHAT IS A WAVE? ============================ */
+  // ▶ the duck on the pond (side view, cut through the water)
+  const POND = { A: 14, f: 0.8, v: 110 }, P_X0 = 90, P_Y = 220, DUCK_X = 420;
+  function pondDraw(svg) {
+    svg.replaceChildren();
+    el("rect", { x: 0, y: 0, width: 640, height: 400, fill: "#E3F2FD" }, svg);
+    el("path", { d: "M0 400 L0 330 Q160 300 320 335 Q480 365 640 330 L640 400Z", fill: "#A1887F" }, svg);
+    const C = { svg, t: 0, water: el("path", { fill: "#4FC3F7", "fill-opacity": 0.75, stroke: "#0277BD", "stroke-width": 3 }, svg), fx: el("g", {}, svg) };
+    C.rest = el("g", { opacity: 0 }, svg); restLine(C.rest, 0, 640, P_Y);
+    C.stone = el("g", {}, svg);
+    el("ellipse", { cx: 0, cy: 0, rx: 13, ry: 10, fill: "#78909C", stroke: "#455A64", "stroke-width": 2 }, C.stone);
+    C.stone.setAttribute("transform", `translate(${P_X0} 40)`);
+    // the duck
+    C.duck = el("g", {}, svg);
+    el("path", { d: "M-34 -6 Q-36 -30 -14 -26 L14 -24 Q30 -26 34 -12 Q36 6 14 8 L-22 8 Q-34 6 -34 -6Z", fill: "#FDD835", stroke: "#F9A825", "stroke-width": 2 }, C.duck);
+    el("circle", { cx: 20, cy: -36, r: 13, fill: "#FDD835", stroke: "#F9A825", "stroke-width": 2 }, C.duck);
+    el("path", { d: "M31 -38 L46 -34 L31 -30Z", fill: "#FB8C00" }, C.duck);
+    el("circle", { cx: 24, cy: -39, r: 2.6, fill: "#263238" }, C.duck);
+    el("path", { d: "M-12 -14 Q0 -22 12 -12", fill: "none", stroke: "#F9A825", "stroke-width": 2.5 }, C.duck);
+    C.mark = el("g", { opacity: 0 }, svg);
+    el("line", { x1: DUCK_X, y1: 120, x2: DUCK_X, y2: 300, stroke: OSC, "stroke-width": 2, "stroke-dasharray": "4 5" }, C.mark);
+    C.draw = () => {
+      const fy = (x) => P_Y - wv(Math.abs(x - P_X0), C.t, POND);
+      C.water.setAttribute("d", curve(fy, 0, 640, 4) + " L640 400 L0 400Z");
+      const y = fy(DUCK_X), s = (fy(DUCK_X + 4) - fy(DUCK_X - 4)) / 8;
+      C.duck.setAttribute("transform", `translate(${DUCK_X} ${(y + 2).toFixed(1)}) rotate(${((Math.atan(s) * 180) / Math.PI).toFixed(1)})`);
+    };
+    C.draw();
+    label(svg, 560, 40, "a pond (side view)", 15, "#0277BD");
+    return C;
+  }
+  const PD_RUN = [
+    async (C) => { label(C.fx, DUCK_X, 140, "a duck floats on the water", 16, "#6D4C41"); await wait(600); },
+    async (C) => { C.fx.replaceChildren(); await tween(700, (k) => C.stone.setAttribute("transform", `translate(${P_X0} ${40 + (P_Y - 40) * k * k})`)); SND.pop(); C.stone.setAttribute("opacity", 0);
+      label(C.fx, P_X0 + 10, 120, "splash!", 18, "#0277BD"); await tween(1400, (k) => { C.t = 1.4 * k; C.draw(); }); },
+    async (C) => { C.fx.replaceChildren(); const t0 = C.t; await tween(5200, (k) => { C.t = t0 + 5.2 * k; C.draw(); }); },
+    async (C) => { C.mark.setAttribute("opacity", 1); C.rest.setAttribute("opacity", 1);
+      const a = arrow(C.fx, DUCK_X - 60, 160, DUCK_X - 60, 280, OSC, { both: true }); label(C.fx, DUCK_X - 66, 140, "up and down", 15, OSC);
+      const t0 = C.t; await tween(3600, (k) => { C.t = t0 + 3.6 * k; C.draw(); }); a.setAttribute("opacity", 1);
+      label(C.fx, DUCK_X, 330, "the duck stays here", 16, OSC); },
+    async (C) => { arrow(C.fx, 150, 90, 600, 90, EN, { w: 6, head: 18 }); label(C.fx, 380, 74, "energy travels across the pond →", 17, EN);
+      label(C.fx, 380, 380, "Waves transfer energy, not matter", 19, "#1F3A5F"); SND.star();
+      const t0 = C.t; await tween(2400, (k) => { C.t = t0 + 2.4 * k; C.draw(); }); },
+  ];
+  function setupIntro() {
+    animSetup({ sub: "wIntro", tab: "what", star: "intro", first: "▶ Drop the stone", draw: pondDraw, run: PD_RUN,
+      steps: [`A calm pond. A duck floats on the water. The water is at its ${W("rest position")}.`,
+        `Drop a stone: it hits the water and makes it ${W("oscillate", "oscillates")} (move up and down).`,
+        "Ripples travel across the pond. Watch the duck!",
+        "The duck only goes up and down. It is <b>not</b> carried along: it stays in the same place.",
+        `The ripples carry ${W("energy")}, not water. <b>A wave transfers energy, not ${W("matter")}.</b>`],
+      endSay: "Waves carry <b>energy</b> from place to place. The water itself only moves up and down.",
+      q: "What does the wave carry across the pond?", opts: ["Energy, but not the water or the duck", "The water, from one side to the other", "The duck, to the other side", "Nothing at all"],
+      tip: "Did the duck travel to the other side of the pond?", good: "The duck and the water only <b>oscillate</b> (up and down). The <b>energy</b> travels across the pond." });
+  }
+
+  // 🃏 mechanical or electromagnetic?
+  const WS = [
+    { id: "s1", text: "🔊 Sound", k: "mech" }, { id: "s2", text: "🌊 Ripples on water", k: "mech" }, { id: "s3", text: "🌋 Earthquake (seismic) waves", k: "mech" }, { id: "s4", text: "🎸 A wave on a guitar string", k: "mech" },
+    { id: "s5", text: "💡 Light", k: "em" }, { id: "s6", text: "📻 Radio waves", k: "em" }, { id: "s7", text: "🍲 Microwaves", k: "em" }, { id: "s8", text: "🦴 X-rays", k: "em" },
+  ];
+  function setupWSort() {
+    $("wsBins").innerHTML = `<div class="slot multi mech" id="ws-mech" data-k="mech"><span class="sname">🧱 Mechanical: needs a medium</span></div>
+      <div class="slot multi em" id="ws-em" data-k="em"><span class="sname">⚡ Electromagnetic: can cross a vacuum</span></div>`;
+    $("wsBank").replaceChildren(); fbSet($("wsFb"), "", "");
+    const tiles = shuffle(WS).map((c) => { const t = h(`<div class="tile" data-k="${c.k}" data-id="${c.id}" role="button" tabindex="0">${c.text}</div>`); $("wsBank").appendChild(t); return t; });
+    const slots = [$("ws-mech"), $("ws-em")];
+    dropTask({ tiles, slots, spex: "what", fb: $("wsFb"), mode: "tile",
+      fits: (t, s) => t.dataset.k === s.dataset.k, home: (t) => $("ws-" + t.dataset.k), place: (t, s) => s.appendChild(t),
+      tip: (t, s, final) => { const c = WS.find((x) => x.id === t.dataset.id); return final ? `${c.text} is <b>${c.k === "mech" ? "mechanical: it is a vibration of a material" : "electromagnetic: part of the EM spectrum"}</b>.` : c.k === "mech" ? "Is something material vibrating here (air, water, rock, a string)?" : "Could this wave reach us through empty space, from the Sun or a satellite?"; },
+      onTile: (t) => { if (!t._st.revealed) fbSet($("wsFb"), "good", "✔ Right!"); },
+      onDone: () => {
+        const rev = tiles.filter((t) => t._st.revealed).length, mis = tiles.some((t) => t._st.mistakes);
+        addStars("what", "sort", rev ? (rev <= 2 ? 1 : 0) : mis ? 2 : 3);
+        fbSet($("wsFb"), "good", `✔ All 8 sorted! <b>Mechanical</b> waves are vibrations of a ${W("medium")}. <b>Electromagnetic</b> waves (light, radio, microwaves, X-rays…) can travel through a ${W("vacuum")}. <button class="btn small" id="wsAgain">↺ Again</button>`);
+        $("wsAgain").onclick = setupWSort;
+        say("what", "Two families of waves: mechanical and electromagnetic!", "happy", "good");
+      } });
+  }
+
+  // 🔔 bell in a jar
+  function jarDraw(svg) {
+    svg.replaceChildren();
+    el("rect", { x: 0, y: 0, width: 640, height: 400, fill: "#FAFAFA" }, svg);
+    el("rect", { x: 110, y: 330, width: 300, height: 18, rx: 4, fill: "#78909C" }, svg);
+    el("rect", { x: 120, y: 348, width: 280, height: 30, fill: "#90A4AE" }, svg);
+    const C = { svg, air: el("g", {}, svg), bell: el("g", {}, svg), sound: el("g", {}, svg), fx: el("g", {}, svg), dots: [] };
+    // air particles in the jar
+    for (let i = 0; i < 70; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()); const x = 260 + 120 * r * Math.cos(a), y = 215 + 105 * r * Math.sin(a); if (y > 322) continue; C.dots.push(el("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 4, fill: "#64B5F6" }, C.air)); }
+    // bell
+    el("line", { x1: 260, y1: 330, x2: 260, y2: 270, stroke: "#455A64", "stroke-width": 6 }, C.bell);
+    el("path", { d: "M228 268 Q228 220 260 214 Q292 220 292 268Z", fill: "#FBC02D", stroke: "#F57F17", "stroke-width": 3 }, C.bell);
+    el("circle", { cx: 260, cy: 270, r: 6, fill: "#F57F17" }, C.bell);
+    C.hammer = el("line", { x1: 300, y1: 300, x2: 290, y2: 250, stroke: "#37474F", "stroke-width": 4, "stroke-linecap": "round" }, C.bell);
+    // glass jar
+    el("path", { d: "M130 330 L130 160 Q130 90 260 90 Q390 90 390 160 L390 330", fill: "#B3E5FC", "fill-opacity": 0.18, stroke: "#4FC3F7", "stroke-width": 5 }, svg);
+    el("path", { d: "M150 300 L150 170 Q152 118 210 108", fill: "none", stroke: "#fff", "stroke-width": 5, opacity: 0.8 }, svg);
+    // pump
+    el("path", { d: "M400 360 L470 360 L470 300", fill: "none", stroke: "#607D8B", "stroke-width": 8 }, svg);
+    el("rect", { x: 440, y: 250, width: 70, height: 56, rx: 8, fill: "#546E7A" }, svg);
+    label(svg, 475, 240, "vacuum pump", 14, "#37474F");
+    C.pumpLbl = label(svg, 475, 284, "off", 15, "#fff", { stroke: "none" });
+    // the ear and the eye
+    txt(svg, 560, 150, "👂", { "font-size": 44, "text-anchor": "middle" });
+    txt(svg, 560, 285, "👁️", { "font-size": 40, "text-anchor": "middle" });
+    C.earLbl = label(svg, 560, 196, "", 16, EN); C.eyeLbl = label(svg, 560, 324, "", 16, "#F57F17");
+    C.air0 = 1;
+    C.ring = async (ms, airK) => {
+      const arcs = [];
+      await tween(ms, (k) => {
+        const ph = k * ms / 120;
+        C.hammer.setAttribute("x2", (290 + 5 * Math.sin(ph * 3)).toFixed(1));
+        C.bell.setAttribute("transform", `translate(${(1.5 * Math.sin(ph * 5)).toFixed(1)} 0)`);
+        const a = airK ? airK(k) : C.air0;
+        C.sound.replaceChildren();
+        for (let j = 0; j < 4; j++) { const r = 30 + (((ph * 14) + j * 40) % 160); if (a < 0.05) break;
+          el("path", { d: `M${390 + r * 0.6} ${150 - 40} Q${410 + r * 0.8} 150 ${390 + r * 0.6} ${150 + 40}`, fill: "none", stroke: EN, "stroke-width": 4, opacity: (a * (1 - r / 200)).toFixed(2) }, C.sound); }
+      });
+      C.sound.replaceChildren(); C.bell.removeAttribute("transform");
+    };
+    return C;
+  }
+  const JAR_RUN = [
+    async (C) => { label(C.fx, 260, 80, "an electric bell in a glass jar full of air", 16, "#1F3A5F"); await C.ring(2200); },
+    async (C) => { C.fx.replaceChildren(); C.earLbl.textContent = "🔊 you hear it"; C.eyeLbl.textContent = "you see it"; el("line", { x1: 292, y1: 240, x2: 530, y2: 272, stroke: "#FFD600", "stroke-width": 4, "stroke-dasharray": "10 6" }, C.fx); await C.ring(2600); },
+    async (C) => { C.pumpLbl.textContent = "ON"; label(C.fx, 260, 70, "the pump takes the air out…", 16, "#37474F");
+      const n = C.dots.length; await C.ring(4200, (k) => { C.dots.forEach((d, i) => d.setAttribute("opacity", i / n < 1 - k ? 1 : 0)); C.earLbl.textContent = k < 0.4 ? "🔉 quieter…" : k < 0.85 ? "🔈 very quiet…" : "🔇"; return 1 - k; }); C.air0 = 0; },
+    async (C) => { C.fx.replaceChildren(); el("line", { x1: 292, y1: 240, x2: 530, y2: 272, stroke: "#FFD600", "stroke-width": 4, "stroke-dasharray": "10 6" }, C.fx);
+      label(C.fx, 260, 140, "a vacuum: no particles", 17, "#C62828"); C.earLbl.textContent = "🔇 no sound"; C.eyeLbl.textContent = "👁 still seen"; await C.ring(2600, () => 0); },
+    async (C) => { label(C.fx, 320, 24, "Sound is mechanical: it needs a medium.", 17, EN); label(C.fx, 320, 48, "Light is electromagnetic: it crosses a vacuum.", 17, "#F57F17"); SND.star(); await wait(500); },
+  ];
+  function setupSpace() {
+    animSetup({ sub: "wSpace", tab: "what", star: "space", first: "▶ Ring the bell", draw: jarDraw, run: JAR_RUN,
+      steps: ["An electric bell rings inside a glass jar full of air.",
+        "The bell makes the air vibrate. The vibrations pass through the air and the glass to your ear: you <b>hear</b> it. Light from the bell reaches your eye: you <b>see</b> it.",
+        "Switch on the vacuum pump. It takes the air out of the jar…",
+        `Now there is a ${W("vacuum")}. The bell still rings – you can see the hammer – but you <b>can't hear</b> it.`,
+        `Sound is a ${W("mechanical")} wave: it needs a ${W("medium")}. Light is an ${W("electromagnetic")} wave: it can travel through a vacuum.`],
+      endSay: "That is why space is silent: there is no air to carry sound. But we can see the stars!",
+      q: "In space, astronauts can see an explosion far away but can't hear it. Why?", opts: ["Sound needs a medium; light can travel through a vacuum", "Light needs air; sound does not", "Space is too cold for sound", "Explosions in space make no light"],
+      tip: "Space is a vacuum. Which wave needs particles?", good: "Sound is a <b>mechanical</b> wave: no particles, no sound. Light is <b>electromagnetic</b>: it crosses the vacuum of space." });
+  }
+
+  /* ============================ 7 TAB 2 · WAVE ON A ROPE ============================ */
+  // the rope: 180 cm long, 3 px per cm; on this rope waves always travel at 50 cm/s (so λ = 50 cm/s ÷ f)
+  const RL = { A: 10, f: 1, paused: false, slow: false, ruler: false, rest: true, mi: 0, A0: 10, f0: 1, ready: false };
+  const R_X0 = 80, R_X1 = 620, R_Y = 190, PX = 3, R_V = 50, RED_I = 6;
+  function setupRope() {
+    const svg = $("rlSvg"); svg.replaceChildren();
+    el("rect", { x: 0, y: 0, width: 700, height: 380, fill: "#FAFBFD" }, svg);
+    RL.grid = el("g", {}, svg); RL.restG = el("g", {}, svg); restLine(RL.restG, R_X0 - 10, R_X1 + 20, R_Y);
+    // the oscillator (a motor box and a slider on a rail)
+    el("rect", { x: 14, y: 300, width: 76, height: 50, rx: 8, fill: "#455A64" }, svg);
+    label(svg, 52, 330, "oscillator", 13, "#fff", { stroke: "none" });
+    el("line", { x1: 66, y1: 90, x2: 66, y2: 300, stroke: "#90A4AE", "stroke-width": 6 }, svg);
+    RL.slider = el("rect", { x: 54, y: R_Y - 10, width: 24, height: 20, rx: 4, fill: "#FF7043", stroke: "#BF360C", "stroke-width": 2 }, svg);
+    el("line", { x1: 78, y1: R_Y, x2: R_X0, y2: R_Y, stroke: ROPE, "stroke-width": 4 }, svg);
+    // the far end: the wave runs on (nothing comes back)
+    el("rect", { x: R_X1 + 6, y: 120, width: 14, height: 140, rx: 4, fill: "#CFD8DC" }, svg);
+    label(svg, R_X1 + 13, 280, "end", 13, "#78909C");
+    const g = el("g", {}, svg);
+    RL.rope = makeRope(g, { x0: R_X0, x1: R_X1, y: R_Y, n: 37, red: RED_I });
+    RL.labels = el("g", {}, svg);   // peak, trough, λ and A: only while paused (teacher, 26 Nov 2026)
+    RL.info = label(svg, 350, 24, "", 15, "#1F3A5F");
+    RL.src = makeSrc(RL.A, RL.f);
+    drawGrid();
+    const sA = $("rlA"), sF = $("rlF");
+    const show = () => { $("rlAv").textContent = RL.A + " cm"; $("rlFv").textContent = f2(RL.f) + " Hz"; };
+    sA.oninput = () => { RL.A = +sA.value; RL.src.A = RL.A; show(); };
+    sF.oninput = () => { RL.f = +sF.value; RL.src.f = RL.f; show(); };
+    show();
+    const tog = (id, key, on, off) => { const b = $(id); b.onclick = () => { RL[key] = !RL[key]; b.setAttribute("aria-pressed", key === "paused" ? RL.paused : RL[key]); if (on) b.textContent = RL[key] ? on : off; if (key === "ruler") drawGrid(); if (key === "paused") ropeLabels(); RL.restG.setAttribute("opacity", RL.rest ? 1 : 0); }; };
+    tog("rlPlay", "paused", "▶ Play", "⏸ Pause"); tog("rlSlow", "slow"); tog("rlRuler", "ruler"); tog("rlRest", "rest");
+    $("rlReset").onclick = () => { RL.src = makeSrc(RL.A, RL.f); ropeLabels(); };
+    LOOPS.add({ box: svg, tick: ropeTick });
+    RL.mi = RM.findIndex((m) => !has("rope", m.id)); if (RL.mi < 0) RL.mi = 0;
+    loadMission();
+  }
+  function drawGrid() {
+    RL.grid.replaceChildren(); if (!RL.ruler) return;
+    for (let c = 0; c <= 180; c += 10) {
+      const x = R_X0 + c * PX;
+      el("line", { x1: x, y1: 70, x2: x, y2: 312, stroke: c % 50 === 0 ? "#B0BEC5" : "#E0E6EB", "stroke-width": c % 50 === 0 ? 1.6 : 1.2 }, RL.grid);
+      if (c % 20 === 0) txt(RL.grid, x, 334, c + (c === 180 ? " cm" : ""), { "text-anchor": "middle", "font-size": 13, fill: "#546E7A", "font-weight": 600 });
+    }
+    for (let c = -30; c <= 30; c += 10) {
+      const y = R_Y - c * PX;
+      el("line", { x1: R_X0, y1: y, x2: R_X1, y2: y, stroke: "#E0E6EB", "stroke-width": 1 }, RL.grid);
+      if (c) txt(RL.grid, R_X1 + 28, y + 5, (c > 0 ? "+" : "") + c, { "font-size": 13, fill: "#546E7A", "font-weight": 600 });
+    }
+    txt(RL.grid, R_X1 + 28, 72, "cm", { "font-size": 13, fill: "#546E7A", "font-weight": 600 });
+    el("path", { d: `M${R_X0} 316 L${R_X1} 316`, stroke: "#546E7A", "stroke-width": 2 }, RL.grid);
+  }
+  // the parts of the wave on the paused rope: names only (no numbers), so Mission 4 is still measured with the ruler
+  const ropeFy = () => { const S = RL.src; return (x) => PX * srcAt(S, S.t - (x - R_X0) / PX / R_V); };
+  function ropeLabels() {
+    const g = RL.labels; g.replaceChildren();
+    if (!RL.paused) return;
+    const fy = ropeFy(), xs = [], ys = [];
+    for (let x = R_X0 + 4; x <= R_X1 - 4; x += 2) { xs.push(x); ys.push(fy(x)); }
+    const big = Math.max(...ys.map(Math.abs)); if (big < 6) return;
+    const pk = [], tr = [];
+    for (let i = 1; i < ys.length - 1; i++) {
+      if (ys[i] > 0.6 * big && ys[i] >= ys[i - 1] && ys[i] > ys[i + 1]) pk.push([xs[i], ys[i]]);
+      if (ys[i] < -0.6 * big && ys[i] <= ys[i - 1] && ys[i] < ys[i + 1]) tr.push([xs[i], ys[i]]);
+    }
+    const Y = (d) => R_Y - d, TEAL = "#00897B";
+    // λ: from one peak to the next peak
+    if (pk.length >= 2) {
+      const [[a, ya], [b, yb]] = pk, top = Math.min(Y(ya), Y(yb)) - 40;
+      for (const [x, y] of [[a, ya], [b, yb]]) el("line", { x1: x, y1: top, x2: x, y2: Y(y) - 8, stroke: TEAL, "stroke-width": 1.8, "stroke-dasharray": "4 4" }, g);
+      arrow(g, a, top, b, top, TEAL, { both: true, w: 3, head: 11 });
+      label(g, (a + b) / 2, top - 9, "λ wavelength", 15, TEAL);
+    }
+    // peak (crest) and A on a peak that the λ arrow does not use, if there is one
+    const P = pk.length >= 3 ? pk[2] : pk.length ? pk[pk.length - 1] : null;
+    if (P) {
+      const [x, d] = P, free = pk.length >= 3 || pk.length === 1;
+      el("circle", { cx: x, cy: Y(d), r: 4, fill: "#263238" }, g);
+      label(g, x, Y(d) - (free ? 16 : 58), "peak (crest)", 15, "#263238");
+      const len = d - 6; arrow(g, x, R_Y, x, Y(d) + 6, OSC, { both: true, w: 3, head: Math.min(10, len / 2.4) });
+      if (len >= 45) { const right = x < R_X1 - 110; label(g, x + (right ? 10 : -10), (R_Y + Y(d)) / 2 + 5, "A amplitude", 15, OSC, { "text-anchor": right ? "start" : "end" }); }
+      else {   // small amplitude: the name goes below the rope, with a dotted line up to the arrow
+        const ly = R_Y + big + 50;
+        el("line", { x1: x, y1: R_Y + 3, x2: x, y2: ly - 16, stroke: OSC, "stroke-width": 1.6, "stroke-dasharray": "3 4" }, g);
+        label(g, x, ly, "A amplitude", 15, OSC);
+      }
+    }
+    // trough: the first one after the first peak (or the first one)
+    const T = tr.find((t) => pk.length && t[0] > pk[0][0]) || tr[0];
+    if (T) { el("circle", { cx: T[0], cy: Y(T[1]), r: 4, fill: "#263238" }, g); label(g, T[0], Y(T[1]) + 26, "trough", 15, "#263238"); }
+  }
+  function ropeTick(dt) {
+    if (!RL.paused) srcStep(RL.src, dt * (RL.slow ? 0.25 : 1));
+    const S = RL.src, fy = ropeFy();
+    RL.rope.draw(fy);
+    RL.slider.setAttribute("y", (R_Y - PX * S.y - 10).toFixed(1));
+    RL.info.textContent = RL.paused ? "⏸ paused" : RL.slow ? "🐢 slow motion (¼ speed)" : "";
+    const m = RM[RL.mi];
+    if (RL.waiting && m.need()) { RL.waiting = false; showMission(); }
+  }
+  const RM = [
+    { id: "m1", text: "Watch the <b>red bead</b>. Use 🐢 Slow motion. How does it move?", need: () => true,
+      opts: ["Up and down, in the same place", "Along the rope, with the wave", "Round in circles", "It does not move"],
+      tip: "Follow only the red bead. Does it ever reach the end of the rope?", good: `The bead only moves <b>up and down</b> about its rest position. The wave moves along; the bead stays. A wave transfers <b>energy</b>, not ${W("matter")}.` },
+    { id: "m2", text: "Make the <b>amplitude</b> bigger. What changes?", need: () => RL.A >= RL.A0 + 5, needTxt: "👉 First move the <b>Amplitude</b> slider up.",
+      opts: ["The beads move further up and down: higher peaks, deeper troughs", "The waves get longer", "The waves move faster along the rope", "More waves are made every second"],
+      tip: "Look at how high the beads go, not at how long the waves are.", good: `A bigger ${W("amplitude")} = a bigger up-and-down movement. The wavelength and the speed don't change.` },
+    { id: "m3", text: "Turn the <b>frequency</b> up. What happens to the wavelength (the length of one wave)?", need: () => RL.f >= RL.f0 + 0.5, needTxt: "👉 First move the <b>Frequency</b> slider up (at least 0.5 Hz more).",
+      opts: ["It gets shorter: the waves are closer together", "It gets longer", "It stays the same", "The wave disappears"],
+      tip: "More waves every second have to fit on the same rope.", good: `A higher ${W("frequency")} makes more waves every second. They travel at the same speed, so they are <b>closer together</b>: a shorter ${W("wavelength")}.` },
+    { id: "m4", type: "num", text: "Set the frequency to <b>1.25 Hz</b>. Turn on 📏 Ruler and press ⏸ Pause. Measure the <b>wavelength</b>: from one peak to the next peak.", need: () => Math.abs(RL.f - 1.25) < 0.01, needTxt: "👉 First set the <b>Frequency</b> slider to 1.25 Hz.",
+      ans: 40, tol: 4, tip: (v) => (Math.abs(v - 20) < 4 ? "That's from a peak to a trough: only half a wave! Go on to the <b>next peak</b>." : "Find two peaks next to each other. Count the 10 cm squares between them."), good: "λ = <b>40 cm</b>: 4 squares of 10 cm from peak to peak." },
+  ];
+  function loadMission() {
+    const m = RM[RL.mi]; RL.A0 = RL.A; RL.f0 = RL.f; fbSet($("rlFb"), "", "");
+    $("rlMission").innerHTML = `<div class="mh">Mission ${RL.mi + 1} of ${RM.length} <span class="dots" style="display:inline-flex;vertical-align:middle;margin-left:8px">${dotsHTML(RM, RL.mi, "rope", "")}</span></div><div>${m.text}</div><div id="rlNeed" class="need"></div><div id="rlAns"></div>`;
+    if (m.need()) showMission(); else { RL.waiting = true; $("rlNeed").innerHTML = m.needTxt; }
+  }
+  function showMission() {
+    const m = RM[RL.mi]; $("rlNeed").innerHTML = "";
+    const next = () => { const b = h(`<button class="btn primary" style="margin-top:6px">${RL.mi < RM.length - 1 ? "Next mission →" : "↺ Back to mission 1"}</button>`); $("rlAns").appendChild(b); b.onclick = () => { RL.mi = (RL.mi + 1) % RM.length; loadMission(); }; };
+    const done = (st) => { addStars("rope", m.id, starsOf(st)); next(); $("rlMission").querySelector(".dots").innerHTML = dotsHTML(RM, RL.mi, "rope", ""); };
+    if (m.type === "num") {
+      const box = h(`<div class="numrow"></div>`); $("rlAns").appendChild(box);
+      numTask({ box, fb: $("rlFb"), spex: "rope", fields: [{ label: "λ =", ans: m.ans, tol: m.tol, unit: "cm", aria: "wavelength in cm" }], tip: ([v]) => m.tip(v), answer: m.good, good: m.good, onDone: done });
+    } else {
+      const box = h(`<div class="cats one"></div>`); $("rlAns").appendChild(box);
+      ask({ box, fb: $("rlFb"), spex: "rope", opts: shuffle(m.opts.map((t, i) => [String.fromCharCode(97 + i), t])), correct: ["a"], tip: m.tip, answer: `<b>${m.opts[0]}</b>. ${m.good}`, good: m.good, onDone: done });
+    }
+  }
+
+  /* ============================ 8 TAB 3 · PARTS OF A WAVE ============================ */
+  // the wave: rest line y = 230, amplitude 100, wavelength 280, from x = 40 to 740
+  const AW = { y: 230, A: 100, L: 280, x0: 40, x1: 740 };
+  const awY = (x) => AW.y - AW.A * Math.sin((TAU * (x - AW.x0)) / AW.L);
+  const LBL = [
+    { k: "one", t: "One complete wave", x: 165, y: 34, pt: [165, 86], def: "one complete wave: from a point to the same point on the next wave" },
+    { k: "peak", t: "Peak (crest)", x: 370, y: 34, pt: [388, 126], def: "the highest point of the wave" },
+    { k: "wl", t: "Wavelength", x: 610, y: 34, pt: [610, 98], def: "the length of one complete wave: peak to the next peak (λ, in m)" },
+    { k: "rest", t: "Rest position", x: 100, y: 446, pt: [64, 230], def: "where the rope is when there is no wave: the middle line" },
+    { k: "trough", t: "Trough", x: 250, y: 446, pt: [250, 334], def: "the lowest point of the wave" },
+    { k: "amp", t: "Amplitude", x: 450, y: 446, pt: [527, 284], def: "the maximum displacement from the rest position: middle line to peak (or to trough)" },
+  ];
+  function setupLabel() {
+    const svg = $("alSvg"); svg.replaceChildren();
+    el("rect", { x: 0, y: 0, width: 800, height: 480, fill: "#fff" }, svg);
+    restLine(svg, 20, 770, AW.y);
+    el("path", { d: curve(awY, AW.x0, AW.x1, 3), fill: "none", stroke: ROPE, "stroke-width": 5, "stroke-linecap": "round" }, svg);
+    // one complete wave bracket (above the first wave)
+    el("path", { d: `M40 98 L40 86 L320 86 L320 98`, fill: "none", stroke: "#F57F17", "stroke-width": 3 }, svg);
+    // wavelength: peak to peak
+    for (const x of [390, 670]) el("line", { x1: x, y1: 98, x2: x, y2: 128, stroke: "#78909C", "stroke-width": 2, "stroke-dasharray": "4 4" }, svg);
+    arrow(svg, 390, 98, 670, 98, "#00897B", { both: true, w: 3.5 });
+    // amplitude: rest line to trough
+    arrow(svg, 530, AW.y, 530, AW.y + AW.A, OSC, { both: true, w: 3.5 });
+    // leader lines
+    for (const L of LBL) { const up = L.y < 240; el("line", { x1: L.x, y1: L.y + (up ? 24 : -24), x2: L.pt[0], y2: L.pt[1], stroke: "#90A4AE", "stroke-width": 2 }, svg); el("circle", { cx: L.pt[0], cy: L.pt[1], r: 4.5, fill: "#455A64" }, svg); }
+    const wrap = $("alWrap"); wrap.querySelectorAll(".slot").forEach((s) => s.remove());
+    const slots = LBL.map((L) => { const s = h(`<div class="slot" id="al-${L.k}" data-k="${L.k}" style="left:${(L.x / 8).toFixed(2)}%;top:${(L.y / 4.8).toFixed(2)}%${L.k === "one" ? ";width:27%" : ""}"></div>`); wrap.appendChild(s); return s; });
+    $("alBank").replaceChildren(); fbSet($("alFb"), "", "");
+    const tiles = shuffle(LBL).map((L) => { const t = h(`<div class="tile" data-k="${L.k}" role="button" tabindex="0">${L.t}</div>`); $("alBank").appendChild(t); return t; });
+    dropTask({ tiles, slots, spex: "anat", fb: $("alFb"), mode: "tile",
+      fits: (t, s) => t.dataset.k === s.dataset.k, home: (t) => $("al-" + t.dataset.k), place: (t, s) => { s.appendChild(t); s.classList.add("full"); },
+      tip: (t, s, final) => { const L = LBL.find((x) => x.k === t.dataset.k); return final ? `<b>${L.t}</b>: ${L.def}.` : { amp: "Amplitude starts at the middle (rest) line.", wl: "The wavelength is the length of one whole wave: peak to the next peak.", one: "Look for a bracket over a whole wave: up, down and back to the start.", rest: "The dashed middle line.", peak: "The highest point.", trough: "The lowest point." }[L.k]; },
+      onTile: (t) => { const L = LBL.find((x) => x.k === t.dataset.k); if (!t._st.revealed) fbSet($("alFb"), "good", `✔ <b>${L.t}</b>: ${L.def}.`); },
+      onDone: () => {
+        const rev = tiles.filter((t) => t._st.revealed).length, mis = tiles.some((t) => t._st.mistakes);
+        addStars("anat", "label", rev ? (rev <= 2 ? 1 : 0) : mis ? 2 : 3);
+        fbSet($("alFb"), "good", `✔ All 6 labels placed. Remember: ${W("amplitude")} is from the <b>rest line</b>, ${W("wavelength")} is <b>one whole wave</b>. <button class="btn small" id="alAgain">↺ Again</button>`);
+        $("alAgain").onclick = setupLabel;
+        say("anat", "You can label a wave like a scientist!", "happy", "good");
+      } });
+  }
+
+  // 🔍 spot the mistake: rest y = 115, A = 70, λ = 160, peaks at x = 60, 220, 380; troughs at 140, 300
+  const MK = [
+    { id: "a", ok: false, lab: "amplitude", ar: [[220, 185], [220, 45]], why: "This arrow goes from a trough to a peak: that is <b>2 × the amplitude</b>. Amplitude starts at the rest line." },
+    { id: "b", ok: true, lab: "wavelength", ar: [[60, 26], [220, 26]], why: "Peak to the next peak = one <b>wavelength</b>. Correct!" },
+    { id: "c", ok: false, lab: "wavelength", ar: [[60, 214], [140, 214]], why: "Peak to trough is only <b>half</b> a wave. The wavelength is peak to the <b>next peak</b>." },
+    { id: "d", ok: true, lab: "amplitude", ar: [[140, 115], [140, 185]], why: "Rest line to the bottom of a trough is also the <b>amplitude</b>. Correct!" },
+    { id: "e", ok: true, lab: "wavelength", ar: [[140, 214], [300, 214]], why: "Trough to the next trough is also one <b>wavelength</b>. Correct!" },
+    { id: "f", ok: false, lab: "wavelength", ar: [[380, 115], [380, 45]], why: "Rest line to a peak is the <b>amplitude</b>, not the wavelength." },
+  ];
+  let mkI = 0;
+  function mkDraw(m) {
+    const svg = $("amSvg"); svg.replaceChildren();
+    el("rect", { x: 0, y: 0, width: 420, height: 230, fill: "#fff" }, svg);
+    restLine(svg, 10, 410, 115);
+    el("path", { d: curve((x) => 115 - 70 * Math.sin((TAU * (x - 20)) / 160), 20, 400, 3), fill: "none", stroke: ROPE, "stroke-width": 4 }, svg);
+    const [[x1, y1], [x2, y2]] = m.ar;
+    arrow(svg, x1, y1, x2, y2, "#D81B60", { both: true, w: 3.5, head: 11 });
+    const vert = x1 === x2;
+    label(svg, vert ? x1 + 12 : (x1 + x2) / 2, vert ? (y1 + y2) / 2 + 5 : y1 - 8, m.lab, 16, "#D81B60", vert ? { "text-anchor": "start" } : {});
+  }
+  function setupMistake() { mkI = MK.findIndex((m) => !has("anat", "mk-" + m.id)); if (mkI < 0) mkI = 0; mkLoad(); }
+  function mkLoad() {
+    const m = MK[mkI]; mkDraw(m);
+    $("amText").innerHTML = `Is the arrow labelled <b>“${m.lab}”</b> drawn correctly?`; $("amNext").hidden = true; fbSet($("amFb"), "", ""); $("amDots").innerHTML = dotsHTML(MK, mkI, "anat", "mk-");
+    const O = [["y", "✔ Correct"], ["n", "✘ Wrong"]];
+    ask({ box: $("amCats"), fb: $("amFb"), spex: "anat", opts: O, correct: [m.ok ? "y" : "n"], tip: m.lab === "amplitude" ? "Where must an amplitude arrow start?" : "How long is one complete wave?",
+      answer: `<b>${m.ok ? "✔ Correct" : "✘ Wrong"}</b>. ${m.why}`, good: m.why,
+      onDone: (st) => { addStars("anat", "mk-" + m.id, starsOf(st)); $("amDots").innerHTML = dotsHTML(MK, mkI, "anat", "mk-"); $("amNext").hidden = false; $("amNext").textContent = mkI < MK.length - 1 ? "Next →" : "↺ Start again"; } });
+  }
+  $("amNext").addEventListener("click", () => { mkI = mkI < MK.length - 1 ? mkI + 1 : 0; mkLoad(); });
+
+  // 📏 measure it: three graphs (as in the unit slides 10-11)
+  const MS = [
+    { id: "a", xmax: 8, ymax: 0.6, lam: 4, A: 0.5, ylab: 0.2 },
+    { id: "b", xmax: 6, ymax: 0.5, lam: 2, A: 0.4, ylab: 0.1 },
+    { id: "c", xmax: 9, ymax: 0.4, lam: 3, A: 0.3, ylab: 0.1 },
+  ];
+  let msI = 0;
+  // a graph: plot area x 80..570, y 30..290
+  function graph(svg, { xmax, xstep = 1, ymax, ystep = 0.1, ylab, xname, yname, fn, xlab = 1, unitx = "m" }) {
+    svg.replaceChildren();
+    const X0 = 80, X1 = 570, Y0 = 30, Y1 = 290, YM = (Y0 + Y1) / 2;
+    const sx = (x) => X0 + ((X1 - X0) * x) / xmax, sy = (y) => YM - ((Y1 - Y0) / 2) * (y / ymax);
+    el("rect", { x: 0, y: 0, width: 600, height: 340, fill: "#fff" }, svg);
+    for (let i = 0; i <= Math.round(xmax / xstep); i++) { const x = i * xstep; el("line", { x1: sx(x), y1: Y0, x2: sx(x), y2: Y1, stroke: "#E0E6EB", "stroke-width": 1.2 }, svg);
+      if (Math.abs(x / xlab - Math.round(x / xlab)) < 1e-6) txt(svg, sx(x), Y1 + 20, fmt(x), { "text-anchor": "middle", "font-size": 13, fill: "#455A64", "font-weight": 600 }); }
+    const ny = Math.round(ymax / ystep);
+    for (let i = -ny; i <= ny; i++) { const y = i * ystep; el("line", { x1: X0, y1: sy(y), x2: X1, y2: sy(y), stroke: i ? "#E0E6EB" : "#455A64", "stroke-width": i ? 1.2 : 2 }, svg);
+      if (Math.abs(y / ylab - Math.round(y / ylab)) < 1e-6) txt(svg, X0 - 8, sy(y) + 5, fmt(y), { "text-anchor": "end", "font-size": 13, fill: "#455A64", "font-weight": 600 }); }
+    el("line", { x1: X0, y1: Y0 - 6, x2: X0, y2: Y1 + 6, stroke: "#455A64", "stroke-width": 2 }, svg);
+    txt(svg, (X0 + X1) / 2, 333, xname, { "text-anchor": "middle", "font-size": 15, fill: "#1F3A5F", "font-weight": 700 });
+    const yl = txt(svg, 20, YM, yname, { "text-anchor": "middle", "font-size": 15, fill: "#1F3A5F", "font-weight": 700 }); yl.setAttribute("transform", `rotate(-90 20 ${YM})`);
+    el("path", { d: curve((px) => sy(fn(((px - X0) / (X1 - X0)) * xmax)), X0, X1, 2), fill: "none", stroke: ROPE, "stroke-width": 3.5 }, svg);
+    return { sx, sy };
+  }
+  function setupMeasure() { msI = MS.findIndex((m) => !has("anat", "ms-" + m.id)); if (msI < 0) msI = 0; msLoad(); }
+  function msLoad() {
+    const m = MS[msI];
+    graph($("amsSvg"), { xmax: m.xmax, ymax: m.ymax, ylab: m.ylab, xname: "distance / m", yname: "displacement / m", fn: (x) => m.A * Math.sin((TAU * x) / m.lam) });
+    $("amsRead").innerHTML = `Graph ${msI + 1}: read the <b>wavelength</b> and the <b>amplitude</b> of this wave from the grid.`;
+    $("amsNext").hidden = true; fbSet($("amsFb"), "", ""); $("amsDots").innerHTML = dotsHTML(MS, msI, "anat", "ms-");
+    numTask({ box: $("amsBox"), fb: $("amsFb"), spex: "anat",
+      fields: [{ label: "Wavelength λ =", ans: m.lam, tol: 0.05, unit: "m" }, { label: "Amplitude =", ans: m.A, tol: 0.015, unit: "m" }],
+      tip: (v, ok) => !ok[1] && Math.abs(v[1] - 2 * m.A) < 0.02 ? "Your amplitude is from a trough to a peak. Start at the <b>0</b> line!" : !ok[0] && Math.abs(v[0] - m.lam / 2) < 0.05 ? "Your wavelength is only half a wave. Go from one peak to the <b>next peak</b>." : !ok[0] ? "Wavelength: find two peaks next to each other and read the distance between them on the bottom axis." : "Amplitude: read how high a peak is above the 0 line on the side axis.",
+      answer: `λ = <b>${m.lam} m</b> (peak to the next peak), amplitude = <b>${m.A} m</b> (0 line to a peak).`, good: `λ = ${m.lam} m and amplitude = ${m.A} m.`,
+      onDone: (st) => { addStars("anat", "ms-" + m.id, starsOf(st)); $("amsDots").innerHTML = dotsHTML(MS, msI, "anat", "ms-"); $("amsNext").hidden = false; $("amsNext").textContent = msI < MS.length - 1 ? "Next graph →" : "↺ Start again"; } });
+  }
+  $("amsNext").addEventListener("click", () => { msI = msI < MS.length - 1 ? msI + 1 : 0; msLoad(); });
+
+  /* ============================ 9 TAB 4 · TRANSVERSE ============================ */
+  const TS = { A: 50, f: 0.7, v: 160 }, S_X0 = 110, S_X1 = 600, S_Y = 200, S_RED = 9;
+  function tsDraw(svg) {
+    svg.replaceChildren();
+    el("rect", { x: 0, y: 0, width: 640, height: 400, fill: "#FAFBFD" }, svg);
+    const C = { svg, t: 0, rest: el("g", {}, svg), fx: el("g", {}, svg) };
+    restLine(C.rest, S_X0 - 10, S_X1 + 10, S_Y);
+    const g = el("g", {}, svg);
+    C.sl = makeCoils(g, { x0: S_X0, x1: S_X1, y: S_Y, n: 34, h: 22, red: S_RED, mode: "T" });
+    C.hand = hand(svg);
+    C.fx2 = el("g", {}, svg);
+    C.draw = () => { C.sl.draw((x) => wv(x - S_X0, C.t, TS)); C.hand.at(S_X0 - 4, S_Y - wv(0, C.t, TS)); };
+    C.draw();
+    return C;
+  }
+  // x positions of the peaks / troughs at time t (inside the part of the slinky the wave has reached)
+  const crests = (t, W, x0, x1, which = 0.25) => { const lam = W.v / W.f, out = []; for (let k = -2; k < 40; k++) { const x = lam * (W.f * t - which - k); if (x >= 6 && x <= Math.min(x1 - x0, W.v * t) - 4) out.push(x0 + x); } return out; };
+  // run on to a whole number of periods, so the frozen picture is always the same
+  async function freezeAtNice(C, W) { const T = 1 / W.f, t0 = C.t, t2 = Math.ceil((t0 + 0.01) / T) * T; await tween((t2 - t0) * 1000, (q) => { C.t = t0 + (t2 - t0) * q; C.draw(); }); }
+  const TS_RUN = [
+    async (C) => { label(C.fx, 360, 120, "a slinky (a long spring) on a table", 16, "#455A64"); await wait(600); },
+    async (C) => { C.fx.replaceChildren(); const t0 = C.t; await tween(4000, (k) => { C.t = t0 + 4 * k; C.draw(); }); },
+    async (C) => { const x = C.sl.xs[S_RED]; const a = arrow(C.fx, x - 26, S_Y - 62, x - 26, S_Y + 62, OSC, { both: true }); label(C.fx, x - 30, S_Y + 92, "the red coil: up and down", 15, OSC);
+      const t0 = C.t; await tween(3000, (k) => { C.t = t0 + 3 * k; C.draw(); }); void a; },
+    async (C) => { await freezeAtNice(C, TS); C.fx.replaceChildren();
+      const x = 56, y = 345; arrow(C.fx, x, y, 560, y, EN, { w: 6, head: 18 }); label(C.fx, 330, 380, "energy travels along the slinky", 16, EN);
+      arrow(C.fx, x, 285, x, 395, OSC, { both: true, w: 4 }); el("path", { d: `M${x} ${y - 18} L${x + 18} ${y - 18} L${x + 18} ${y}`, fill: "none", stroke: "#263238", "stroke-width": 2 }, C.fx);
+      label(C.fx, x + 44, y - 24, "90°", 16, "#263238"); label(C.fx, 360, 40, "oscillations ⟂ energy: at 90° (perpendicular)", 17, OSC); await wait(900); },
+    async (C) => { crests(C.t, TS, S_X0, S_X1, 0.25).forEach((x) => label(C.fx2, x, S_Y - TS.A - 32, "peak", 15, "#00897B"));
+      crests(C.t, TS, S_X0, S_X1, 0.75).forEach((x) => label(C.fx2, x, S_Y + TS.A + 42, "trough", 15, "#00897B")); SND.star(); await wait(600); },
+  ];
+  function setupTSlinky() {
+    animSetup({ sub: "tSlinky", tab: "trans", star: "slinky", first: "▶ Start", draw: tsDraw, run: TS_RUN,
+      steps: ["A slinky (a long spring) lies on a table. The dashed line is its rest position.",
+        "Move one end <b>side to side</b> (here: up and down). A wave travels along the slinky.",
+        `Follow the <b>red coil</b>: it ${W("oscillates")} up and down. It does not travel along.`,
+        `The ${W("oscillations")} are at <b>90°</b> (${W("perpendicular")}) to the direction the energy travels: a <b>${W("transverse")} wave</b>.`,
+        `Transverse waves have ${W("peaks")} (crests) and ${W("troughs")}. Examples: light and all electromagnetic waves, ripples on water, waves on strings.`],
+      endSay: "Transverse: the coils move at 90° to the energy. Peaks and troughs!",
+      q: "In a transverse wave, the oscillations are… to the direction the energy travels.", opts: ["perpendicular (at 90°)", "parallel (along the same line)", "opposite", "not related"],
+      tip: "Compare the purple and the green arrows.", good: "Transverse: oscillations <b>perpendicular</b> (90°) to the direction of energy transfer." });
+  }
+  WORDS.peaks = WORDS.peak; WORDS.troughs = WORDS.trough;
+
+  // ✋ make your own wave (drag the handle)
+  const TH = { peaks: 0, armed: true, drag: false, asked: false };
+  function setupHand() {
+    const svg = $("thSvg"); svg.replaceChildren(); svg.style.touchAction = "none";
+    el("rect", { x: 0, y: 0, width: 700, height: 380, fill: "#FAFBFD" }, svg);
+    restLine(svg, R_X0 - 10, R_X1 + 20, R_Y);
+    el("line", { x1: 66, y1: 50, x2: 66, y2: 330, stroke: "#90A4AE", "stroke-width": 6 }, svg);
+    el("line", { x1: 78, y1: R_Y, x2: R_X0, y2: R_Y, stroke: ROPE, "stroke-width": 4 }, svg);
+    TH.rope = makeRope(el("g", {}, svg), { x0: R_X0, x1: R_X1, y: R_Y, n: 37, red: RED_I });
+    TH.peakLine = el("line", { x1: 40, y1: R_Y - 70, x2: 100, y2: R_Y - 70, stroke: "#00897B", "stroke-width": 2, "stroke-dasharray": "5 4" }, svg);
+    label(svg, 150, R_Y - 64, "peak line", 13, "#00897B");
+    TH.knob = el("g", { class: "dragme" }, svg);
+    el("circle", { cx: 66, cy: 0, r: 22, fill: "#FFD54F", stroke: "#F57F17", "stroke-width": 3 }, TH.knob);
+    txt(TH.knob, 66, 7, "✋", { "text-anchor": "middle", "font-size": 22 });
+    TH.src = makeSrc(0, 0); TH.src.manual = 0;
+    const toY = (e) => { const v = clamp(R_Y - svgPoint(svg, e).y, -130, 130) / PX; thPeak(v); return v; };
+    // drag anywhere near the handle (the left strip of the picture)
+    svg.addEventListener("pointerdown", (e) => { if (svgPoint(svg, e).x > 170 && !e.target.closest(".dragme")) return; TH.drag = true; TH.src.manual = toY(e); try { svg.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); });
+    svg.addEventListener("pointermove", (e) => { if (TH.drag) TH.src.manual = toY(e); });
+    const up = () => { TH.drag = false; };
+    svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up); svg.addEventListener("lostpointercapture", up);
+    $("thClear").onclick = () => { TH.src = makeSrc(0, 0); TH.src.manual = 0; };
+    LOOPS.add({ box: svg, tick: handTick });
+    if (has("trans", "hand")) { TH.peaks = 3; TH.asked = true; }
+    $("thCount").textContent = `Peaks made: ${Math.min(TH.peaks, 3)} of 3`;
+  }
+  function handTick(dt) {
+    const S = TH.src;
+    if (!TH.drag) S.manual *= Math.max(0, 1 - dt * 3);   // the handle slowly returns to the rest position
+    srcStep(S, dt);
+    TH.rope.draw((x) => PX * srcAt(S, S.t - (x - R_X0) / PX / R_V));
+    TH.knob.setAttribute("transform", `translate(0 ${(R_Y - PX * S.y).toFixed(1)})`);
+    if (TH.peaks >= 3 && !TH.asked) { TH.asked = true; handAsk(); }
+  }
+  // count big peaks (checked at every pointer move): up above the peak line, then back below the rest line
+  function thPeak(v) {
+    if (TH.armed && v * PX > 70) { TH.armed = false; TH.peaks++; SND.pop(); $("thCount").textContent = `Peaks made: ${Math.min(TH.peaks, 3)} of 3`; }
+    if (!TH.armed && v < 0) TH.armed = true;
+  }
+  function handAsk() {
+    $("thAsk").hidden = false; $("thQ").innerHTML = "Your hand moved <b>up and down</b>. Which way did the wave travel?";
+    const O = ["Along the rope, at 90° to my hand's movement", "Up and down, the same way as my hand", "It did not travel", "Back towards my hand"];
+    ask({ box: $("thCats"), fb: $("thFb"), spex: "trans", opts: shuffle(O.map((t, i) => [String.fromCharCode(97 + i), t])), correct: ["a"], tip: "Watch where the peaks go after you make them.",
+      answer: `<b>${O[0]}</b>. You made a <b>transverse</b> wave.`, good: "Your hand oscillated up and down; the energy travelled <b>along</b> the rope, at 90°: a <b>transverse</b> wave. Fast wiggles make short waves, slow ones long waves.",
+      onDone: (st) => addStars("trans", "hand", starsOf(st)) });
+  }
+
+  /* ============================ 10 TAB 5 · LONGITUDINAL ============================ */
+  const LS = { A: 14, f: 0.6, v: 130 };
+  function lsDraw(svg) {
+    svg.replaceChildren();
+    el("rect", { x: 0, y: 0, width: 640, height: 400, fill: "#FAFBFD" }, svg);
+    const C = { svg, t: 0, fx: el("g", {}, svg) };
+    const g = el("g", {}, svg);
+    C.sl = makeCoils(g, { x0: S_X0, x1: S_X1, y: S_Y, n: 44, h: 36, red: 12, mode: "L" });
+    C.hand = hand(svg);
+    C.fx2 = el("g", {}, svg);
+    C.draw = () => { C.sl.draw((x) => wv(x - S_X0, C.t, LS)); C.hand.at(S_X0 - 4 + wv(0, C.t, LS), S_Y); };
+    C.draw();
+    return C;
+  }
+  const LS_RUN = [
+    async (C) => { label(C.fx, 360, 110, "the same slinky", 16, "#455A64"); await wait(600); },
+    async (C) => { C.fx.replaceChildren(); const t0 = C.t; await tween(5200, (k) => { C.t = t0 + 5.2 * k; C.draw(); }); },
+    async (C) => { const x = C.sl.xs[12]; arrow(C.fx, x - 40, S_Y - 70, x + 40, S_Y - 70, OSC, { both: true }); label(C.fx, x, S_Y - 86, "the red coil: back and forth", 15, OSC);
+      const t0 = C.t; await tween(3400, (k) => { C.t = t0 + 3.4 * k; C.draw(); }); },
+    async (C) => { await freezeAtNice(C, LS); C.fx.replaceChildren();
+      arrow(C.fx, 200, 330, 560, 330, EN, { w: 6, head: 18 }); label(C.fx, 380, 366, "energy travels along the slinky", 16, EN);
+      arrow(C.fx, 150, 290, 230, 290, OSC, { both: true }); label(C.fx, 190, 274, "oscillation", 14, OSC);
+      label(C.fx, 360, 40, "oscillations ∥ energy: parallel (same line)", 17, OSC); await wait(900); },
+    async (C) => { const comp = crests(C.t, LS, S_X0, S_X1, 0), rare = crests(C.t, LS, S_X0, S_X1, 0.5);
+      comp.forEach((x) => label(C.fx2, x, S_Y - 50, "C", 20, "#C62828")); rare.forEach((x) => label(C.fx2, x, S_Y - 50, "R", 20, "#1565C0"));
+      if (comp.length > 1) { const [a, b] = comp.slice(-2); arrow(C.fx2, a, S_Y + 58, b, S_Y + 58, "#00897B", { both: true, w: 3 }); label(C.fx2, (a + b) / 2, S_Y + 82, "one wavelength", 14, "#00897B"); }
+      label(C.fx2, 200, 100, "C = compression: squashed", 15, "#C62828", { "text-anchor": "start" }); label(C.fx2, 200, 124, "R = rarefaction: spread out", 15, "#1565C0", { "text-anchor": "start" }); SND.star(); await wait(600); },
+  ];
+  function setupLSlinky() {
+    animSetup({ sub: "lSlinky", tab: "long", star: "slinky", first: "▶ Start", draw: lsDraw, run: LS_RUN,
+      steps: ["The same slinky. This time the hand will <b>push and pull</b> the end.",
+        "Push, pull, push, pull… Bunches of coils travel along the slinky.",
+        `Follow the <b>red coil</b>: it ${W("oscillates")} back and forth, along the slinky. It does not travel to the end.`,
+        `The oscillations are ${W("parallel")} to the direction the energy travels: a <b>${W("longitudinal")} wave</b>.`,
+        `Squashed coils = a ${W("compression")} (C). Spread-out coils = a ${W("rarefaction")} (R, also called an expansion). One wavelength = compression to the next compression.`],
+      endSay: "Longitudinal: the coils move along the same line as the energy. Compressions and rarefactions!",
+      q: "In a longitudinal wave, the oscillations are… to the direction the energy travels.", opts: ["parallel (along the same line)", "perpendicular (at 90°)", "always up and down", "not related"],
+      tip: "Compare the purple and the green arrows.", good: "Longitudinal: oscillations <b>parallel</b> to the direction of energy transfer." });
+  }
+
+  // 🔊 sound: a loudspeaker and the air particles
+  const SD = { A: 9, f: 0.7, v: 120 };
+  function sdDraw(svg) {
+    svg.replaceChildren();
+    el("rect", { x: 0, y: 0, width: 640, height: 400, fill: "#FAFBFD" }, svg);
+    const C = { svg, t: 0, fx: el("g", {}, svg), parts: [] };
+    // loudspeaker
+    el("rect", { x: 14, y: 70, width: 40, height: 180, rx: 6, fill: "#37474F" }, svg);
+    C.cone = el("path", { d: "", fill: "#90A4AE", stroke: "#455A64", "stroke-width": 3 }, svg);
+    const pg = el("g", {}, svg);
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 46; c++) {
+      const x0 = 100 + c * 11.5 + (Math.random() - 0.5) * 6, y0 = 82 + r * 19 + (Math.random() - 0.5) * 8;
+      const red = r === 4 && c === 14;
+      C.parts.push({ x0, y0, e: el("circle", { cx: x0, cy: y0, r: red ? 6.5 : 4.2, fill: red ? RED : "#64B5F6" }, pg) });
+    }
+    C.scope = el("g", { opacity: 0 }, svg);
+    el("rect", { x: 92, y: 272, width: 540, height: 112, rx: 10, fill: "#102027" }, C.scope);
+    restLine(C.scope, 100, 625, 328);
+    C.trace = el("path", { fill: "none", stroke: "#76FF03", "stroke-width": 3 }, C.scope);
+    C.draw = () => {
+      const s = wv(0, C.t, SD);
+      C.cone.setAttribute("d", `M${54 + s} 120 L${80 + s} 92 L${80 + s} 228 L${54 + s} 200Z`);
+      for (const p of C.parts) p.e.setAttribute("cx", (p.x0 + wv(p.x0 - 80, C.t, SD)).toFixed(1));
+      // pressure is high at compressions: p ∝ cos(phase) where the wave has arrived
+      C.trace.setAttribute("d", curve((x) => { const tt = C.t - (x - 80) / SD.v; return 328 - (tt > 0 ? 44 * Math.cos(TAU * SD.f * tt) : 0); }, 100, 625, 3));
+    };
+    C.draw();
+    label(svg, 34, 60, "speaker", 14, "#37474F");
+    return C;
+  }
+  const SD_RUN = [
+    async (C) => { label(C.fx, 360, 40, "air particles (much bigger than real!)", 15, "#1565C0"); await wait(600); },
+    async (C) => { C.fx.replaceChildren(); const t0 = C.t; await tween(5600, (k) => { C.t = t0 + 5.6 * k; C.draw(); }); },
+    async (C) => { const p = C.parts.find((q) => q.e.getAttribute("fill") === RED); arrow(C.fx, p.x0 - 22, p.y0 - 24, p.x0 + 22, p.y0 - 24, OSC, { both: true, w: 3, head: 10 });
+      const t0 = C.t; await tween(3600, (k) => { C.t = t0 + 3.6 * k; C.draw(); }); },
+    async (C) => { await freezeAtNice(C, SD); C.fx.replaceChildren();
+      crests(C.t, SD, 80, 640, 0).filter((x) => x > 100).forEach((x) => label(C.fx, x, 70, "C", 19, "#C62828"));
+      crests(C.t, SD, 80, 640, 0.5).filter((x) => x > 100).forEach((x) => label(C.fx, x, 70, "R", 19, "#1565C0"));
+      await wait(800); },
+    async (C) => { C.scope.setAttribute("opacity", 1); label(C.fx, 360, 262, "a graph of the air pressure (like an oscilloscope)", 14, "#2E7D32"); SND.star(); await wait(700); },
+  ];
+  function setupSound() {
+    animSetup({ sub: "lSound", tab: "long", star: "sound", first: "▶ Switch on the speaker", draw: sdDraw, run: SD_RUN,
+      steps: ["A loudspeaker and the air in front of it. Each dot is an air particle.",
+        "The speaker cone moves out and in. It pushes and pulls the air particles. A sound wave travels away.",
+        "Follow the <b>red particle</b>: it only moves back and forth. The sound's energy travels on to your ear.",
+        `Sound is <b>longitudinal</b>: ${W("compressions")} (C, particles close together) and ${W("rarefactions")} (R, spread out).`,
+        "A microphone and an oscilloscope draw sound as a wavy line. It is only a <b>graph</b> (of the pressure): the real sound wave is longitudinal!"],
+      endSay: "Sound needs particles to push and pull: that's why it can't cross a vacuum.",
+      q: "An oscilloscope shows a sound as a wavy line. So is sound a transverse wave?", opts: ["No: sound is longitudinal; the screen only draws a graph of it", "Yes: the line goes up and down", "Yes: all waves are transverse", "No: sound is not a wave"],
+      tip: "How did the air particles move?", good: "The air particles move <b>back and forth</b>, parallel to the energy: sound is <b>longitudinal</b>. The wavy line is a graph." });
+  }
+
+  // 🧍 model it with people (slide 12: "model this with ourselves")
+  const PM = { A: 26, f: 0.55, v: 150 };
+  function pmDraw(svg) {
+    svg.replaceChildren();
+    el("rect", { x: 0, y: 0, width: 640, height: 400, fill: "#FFF8E1" }, svg);
+    el("rect", { x: 0, y: 300, width: 640, height: 100, fill: "#D7CCC8" }, svg);
+    const C = { svg, t: 0, mode: "T", fx: el("g", {}, svg), ppl: [] };
+    const g = el("g", {}, svg);
+    for (let i = 0; i < 12; i++) C.ppl.push(person(g, 60 + i * 47, 300, i === 4));
+    C.draw = () => C.ppl.forEach((p) => { const d = wv(p.x - 60, C.t, PM); if (C.mode === "T") p.at(0, Math.max(0, d) * 1.6 - Math.max(0, -d) * 0.9); else p.at(d * 0.9, 0); });
+    C.draw();
+    return C;
+  }
+  const PM_RUN = [
+    async (C) => { label(C.fx, 320, 120, "12 students in a row: the rest position", 16, "#5D4037"); await wait(600); },
+    async (C) => { C.fx.replaceChildren(); label(C.fx, 320, 60, "Transverse: jump up and down, one after the other", 17, OSC); const t0 = C.t; await tween(5200, (k) => { C.t = t0 + 5.2 * k; C.draw(); }); },
+    async (C) => { const p = C.ppl[4]; arrow(C.fx, p.x - 28, 200, p.x - 28, 300, OSC, { both: true }); arrow(C.fx, 120, 100, 560, 100, EN, { w: 5, head: 16 }); label(C.fx, 340, 90, "the wave travels →", 15, EN);
+      const t0 = C.t; await tween(3600, (k) => { C.t = t0 + 3.6 * k; C.draw(); }); },
+    async (C) => { C.fx.replaceChildren(); C.mode = "L"; C.t = 0; C.draw(); label(C.fx, 320, 60, "Longitudinal: step sideways and back, one after the other", 17, OSC);
+      const t0 = C.t; await tween(6400, (k) => { C.t = t0 + 6.4 * k; C.draw(); }); },
+    async (C) => { const xs = C.ppl.map((p) => p.x + wv(p.x - 60, C.t, PM) * 0.9);
+      const gap = xs.map((x, i) => (i && i < xs.length - 1 ? xs[i + 1] - xs[i - 1] : 94));
+      for (let i = 2; i < xs.length - 2; i++) { if (gap[i] < 82 && gap[i] <= gap[i - 1] && gap[i] < gap[i + 1]) label(C.fx, xs[i], 200, "bunched up", 15, "#C62828"); else if (gap[i] > 106 && gap[i] >= gap[i - 1] && gap[i] > gap[i + 1]) label(C.fx, xs[i], 200, "spread out", 15, "#1565C0"); }
+      SND.star(); await wait(700); },
+  ];
+  function setupModel() {
+    animSetup({ sub: "lModel", tab: "long", star: "model", first: "▶ Start the model", draw: pmDraw, run: PM_RUN,
+      steps: ["A row of students. Each student is a particle of the medium.",
+        "<b>Transverse model</b>: each student jumps up and down, just after the one before. (A “Mexican wave”.)",
+        "Follow the student in <b>red</b>: up and down, but always in the same place. The wave travels along the row.",
+        "<b>Longitudinal model</b>: each student steps sideways and back, just after the one before.",
+        "Bunched up = a compression; spread out = a rarefaction. <b>Models</b> help us see waves that are too small, too fast or invisible."],
+      endSay: "Your class can be a wave! Try it in the lesson.",
+      q: "Why do scientists use models like a slinky or a row of students?", opts: ["To see how something works that is hard to see directly", "Because real waves are not real", "To make real waves go faster", "To measure the exact speed of light"],
+      tip: "Can you see air particles in a sound wave?", good: "A <b>model</b> shows how something works when the real thing is too small, too fast or invisible (like air particles in sound)." });
+  }
+
+  // ⚖️ compare & sort
+  const LC = { f: 1, ready: false };
+  const LCW = [
+    { id: "a", text: "💡 Light", k: "tr" }, { id: "b", text: "🌊 Ripples on water", k: "tr" }, { id: "c", text: "🎸 A wave on a guitar string", k: "tr" }, { id: "d", text: "📻 Radio waves", k: "tr" },
+    { id: "e", text: "🔊 Sound", k: "lo" }, { id: "f", text: "🩺 Ultrasound", k: "lo" }, { id: "g", text: "🌍 Seismic P-waves", k: "lo" }, { id: "h", text: "🌀 A slinky pushed and pulled", k: "lo" },
+  ];
+  function setupCompare() {
+    const svg = $("lcSvg"); svg.replaceChildren();
+    el("rect", { x: 0, y: 0, width: 640, height: 330, fill: "#FAFBFD" }, svg);
+    label(svg, 16, 26, "Transverse (rope)", 15, "#1565C0", { "text-anchor": "start" });
+    label(svg, 16, 186, "Longitudinal (slinky)", 15, "#2E7D32", { "text-anchor": "start" });
+    restLine(svg, 50, 620, 95);
+    LC.rope = makeRope(el("g", {}, svg), { x0: 60, x1: 610, y: 95, n: 30, red: 8 });
+    LC.coils = makeCoils(el("g", {}, svg), { x0: 60, x1: 610, y: 260, n: 44, h: 30, red: 11, mode: "L" });
+    arrow(svg, 380, 318, 600, 318, EN, { w: 4, head: 13 }); label(svg, 300, 324, "energy →", 14, EN);
+    LC.src = makeSrc(1, LC.f);
+    const s = $("lcF"); const show = () => ($("lcFv").textContent = f2(LC.f) + " Hz"); s.oninput = () => { LC.f = +s.value; LC.src.f = LC.f; show(); }; show();
+    LOOPS.add({ box: svg, tick: (dt) => { srcStep(LC.src, dt); const S = LC.src, d = (x) => srcAt(S, S.t - (x - 60) / 140);
+      LC.rope.draw((x) => 44 * d(x)); LC.coils.draw((x) => 9 * d(x)); } });
+    // the sort
+    $("lcBins").innerHTML = `<div class="slot multi tr" id="lc-tr" data-k="tr"><span class="sname">↕️ Transverse: at 90°</span></div>
+      <div class="slot multi lo" id="lc-lo" data-k="lo"><span class="sname">↔️ Longitudinal: parallel</span></div>`;
+    $("lcBank").replaceChildren(); fbSet($("lcFb"), "", "");
+    const tiles = shuffle(LCW).map((c) => { const t = h(`<div class="tile" data-k="${c.k}" data-id="${c.id}" role="button" tabindex="0">${c.text}</div>`); $("lcBank").appendChild(t); return t; });
+    dropTask({ tiles, slots: [$("lc-tr"), $("lc-lo")], spex: "long", fb: $("lcFb"), mode: "tile",
+      fits: (t, s) => t.dataset.k === s.dataset.k, home: (t) => $("lc-" + t.dataset.k), place: (t, s) => s.appendChild(t),
+      tip: (t, s, final) => { const c = LCW.find((x) => x.id === t.dataset.id); return final ? `${c.text} is <b>${c.k === "tr" ? "transverse" : "longitudinal"}</b>.` : c.k === "tr" ? "Electromagnetic waves, water ripples and strings: which type?" : "Sound-type waves push and pull. Which type?"; },
+      onTile: (t) => { if (!t._st.revealed) fbSet($("lcFb"), "good", "✔ Right!"); },
+      onDone: () => {
+        const rev = tiles.filter((t) => t._st.revealed).length, mis = tiles.some((t) => t._st.mistakes);
+        addStars("long", "sort", rev ? (rev <= 2 ? 1 : 0) : mis ? 2 : 3);
+        fbSet($("lcFb"), "good", `✔ All sorted! All <b>electromagnetic</b> waves are transverse. <b>Sound</b> (and ultrasound) is longitudinal. <button class="btn small" id="lcAgain">↺ Again</button>`);
+        $("lcAgain").onclick = () => { LOOPS.forEach((L) => L.box === svg && LOOPS.delete(L)); setupCompare(); wakeLoops(); };
+        say("long", "Transverse or longitudinal: you can tell them apart!", "happy", "good");
+      } });
+  }
+
+  /* ============================ 11 TAB 6 · PERIOD & FREQUENCY ============================ */
+  // ⏱ count the waves: 3 mystery waves, 10 s on the stopwatch
+  const FC = [{ id: "A", f: 0.5 }, { id: "B", f: 1.5 }, { id: "C", f: 0.8 }];
+  const FCS = { i: 0, run: false, t: 0, n: 0, last: null, src: null };
+  const FC_FLAG = 420, FC_Y = 170, FC_V = 160;
+  function setupCount() {
+    const svg = $("fcSvg"); svg.replaceChildren();
+    el("rect", { x: 0, y: 0, width: 700, height: 360, fill: "#FAFBFD" }, svg);
+    restLine(svg, 70, 660, FC_Y);
+    el("line", { x1: FC_FLAG, y1: 60, x2: FC_FLAG, y2: 290, stroke: "#F57F17", "stroke-width": 3, "stroke-dasharray": "6 5" }, svg);
+    FCS.flag = el("path", { d: `M${FC_FLAG} 40 L${FC_FLAG + 40} 52 L${FC_FLAG} 64Z`, fill: "#FB8C00" }, svg);
+    el("line", { x1: FC_FLAG, y1: 36, x2: FC_FLAG, y2: 64, stroke: "#6D4C41", "stroke-width": 3 }, svg);
+    label(svg, FC_FLAG, 310, "flag: count the peaks that pass here", 14, "#E65100");
+    FCS.note = label(svg, 600, 24, "", 15, "#1F3A5F");
+    speedChips(FCS, "fcPause", "fcSlow", () => FCS.note);
+    FCS.rope = makeRope(el("g", {}, svg), { x0: 70, x1: 660, y: FC_Y, n: 41 });
+    // stopwatch
+    el("circle", { cx: 120, cy: 290, r: 40, fill: "#fff", stroke: "#37474F", "stroke-width": 5 }, svg);
+    el("rect", { x: 112, y: 240, width: 16, height: 10, rx: 2, fill: "#37474F" }, svg);
+    FCS.hand = el("line", { x1: 120, y1: 290, x2: 120, y2: 258, stroke: "#C62828", "stroke-width": 3, "stroke-linecap": "round" }, svg);
+    for (let k = 0; k < 10; k++) { const a = (k / 10) * TAU; el("line", { x1: 120 + 33 * Math.sin(a), y1: 290 - 33 * Math.cos(a), x2: 120 + 38 * Math.sin(a), y2: 290 - 38 * Math.cos(a), stroke: "#37474F", "stroke-width": 2 }, svg); }
+    $("fcPick").innerHTML = FC.map((m, k) => `<button class="chip" data-k="${k}" aria-pressed="${k === 0}">Mystery wave ${m.id} <span class="st" data-fcs="${m.id}"></span></button>`).join("");
+    $("fcPick").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { if (FCS.run) return; fcLoad(+b.dataset.k); }));
+    $("fcGo").onclick = fcStart;
+    LOOPS.add({ box: svg, tick: fcTick });
+    fcLoad(Math.max(0, FC.findIndex((m) => !has("freq", "c-" + m.id))));
+  }
+  function fcMarks() { FC.forEach((m) => { const s = document.querySelector(`[data-fcs="${m.id}"]`); const n = P.stars.freq["c-" + m.id]; if (s) s.textContent = n === undefined ? "" : "★" + n; }); }
+  function fcLoad(i) {
+    FCS.i = i; FCS.run = false; FCS.t = 0; FCS.n = 0; FCS.src = makeSrc(1, FC[i].f);
+    // let the wave fill the rope first, ending just after a peak passed the flag (so no peak is exactly on 0 s)
+    const tau = (FC_FLAG - 70) / FC_V, T = 1 / FC[i].f; let t = 6; const ph = FC[i].f * (t - tau); t += (Math.ceil(ph - 0.25) + 0.25 - ph + 0.1) * T;
+    while (FCS.src.t < t) srcStep(FCS.src, 1 / 60);
+    $("fcPick").querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.k === i));
+    $("fcTime").textContent = "⏱ 0.0 s"; $("fcN").textContent = "Waves passed the flag: 0"; $("fcAsk").hidden = true; fbSet($("fcFb"), "", ""); $("fcGo").disabled = false;
+    FCS.hand.setAttribute("transform", "");
+    fcMarks();
+  }
+  function fcStart() {
+    if (FCS.run) return; const i = FCS.i; fcLoad(i);
+    FCS.run = true; FCS.t = 0; FCS.n = 0; FCS.last = null; $("fcGo").disabled = true; $("fcAsk").hidden = true; fbSet($("fcFb"), "", "");
+    say("freq", "Watch the flag. Each peak that passes it is one wave!");
+  }
+  // ⏸ Pause and 🐢 Slow motion (as in the Rope lab), for the counting and the wave pen; the stopwatch shows the wave's own
+  // time, so in slow motion it runs slowly too and the count in 10 s stays right
+  function speedChips(st, pId, sId, note) {
+    const pb = $(pId), sb = $(sId);
+    const paint = () => { pb.setAttribute("aria-pressed", st.paused); pb.textContent = st.paused ? "▶ Play" : "⏸ Pause"; sb.setAttribute("aria-pressed", st.slow); if (note()) note().textContent = st.paused ? "⏸ paused" : st.slow ? "🐢 slow motion (¼ speed)" : ""; };
+    pb.onclick = () => { st.paused = !st.paused; paint(); }; sb.onclick = () => { st.slow = !st.slow; paint(); }; paint();
+  }
+  const speed = (st, dt) => (st.paused ? 0 : st.slow ? dt / 4 : dt);
+  function fcTick(dt) {
+    dt = speed(FCS, dt); if (!dt) return;
+    const S = FCS.src; srcStep(S, dt);
+    const fy = (x) => 60 * srcAt(S, S.t - (x - 70) / FC_V);
+    FCS.rope.draw(fy);
+    if (!FCS.run) return;
+    FCS.t += dt;
+    // a peak passes the flag when the displacement there stops rising
+    const y = fy(FC_FLAG), prev = FCS.last; FCS.last = y;
+    if (prev !== null && FCS.rising && y < prev && prev > 40) { FCS.n++; SND.pop(); FCS.flag.setAttribute("fill", "#43A047"); setTimeout(() => FCS.flag.setAttribute("fill", "#FB8C00"), 250); }
+    FCS.rising = prev !== null && y > prev;
+    const tt = Math.min(10, FCS.t);
+    FCS.hand.setAttribute("transform", `rotate(${(tt * 36).toFixed(1)} 120 290)`);
+    $("fcTime").textContent = `⏱ ${tt.toFixed(1)} s`; $("fcN").textContent = `Waves passed the flag: ${FCS.n}`;
+    if (FCS.t >= 10) { FCS.run = false; $("fcGo").disabled = false; $("fcGo").textContent = "↺ Count again (10 s)"; fcAsk(); }
+  }
+  function fcAsk() {
+    const m = FC[FCS.i], n = Math.round(m.f * 10), T = 1 / m.f;
+    $("fcAsk").hidden = false;
+    $("fcRead").innerHTML = `<b>${n} waves</b> passed the flag in <b>10 s</b>. Work out the ${W("frequency")} f (waves per second) and the ${W("time period")} T (seconds for one wave).`;
+    numTask({ box: $("fcBox"), fb: $("fcFb"), spex: "freq",
+      fields: [{ label: "f =", ans: m.f, tol: 0.011, unit: "Hz" }, { label: "T =", ans: T, tol: Math.max(0.011, T * 0.02), unit: "s", show: fmt(T) }],
+      tip: (v, ok) => !ok[0] ? `f = number of waves ÷ time = ${n} ÷ 10 s.` : `T = 1 / f = 1 ÷ ${m.f}.`,
+      answer: `f = ${n} ÷ 10 s = <b>${m.f} Hz</b>; T = 1 / f = 1 ÷ ${m.f} Hz = <b>${fmt(T)} s</b>.`, good: `f = ${m.f} Hz and T = ${fmt(T)} s. Check: f × T = 1 ✔`,
+      onDone: (st) => { addStars("freq", "c-" + m.id, starsOf(st)); fcMarks(); } });
+  }
+
+  // 📈 the wave pen (displacement–time graph)
+  const FGS = { f: 1, mode: "live", i: 0, src: null, peaks: [] };
+  const FG = [{ id: "a", T: 0.5 }, { id: "b", T: 2 }, { id: "c", T: 0.25 }];
+  const PEN_X = 560, PEN_Y = 170, PX_S = 120;   // 120 px per second, the pen writes at x = 560
+  function setupGraph() {
+    const svg = $("fgSvg");
+    FGS.src = makeSrc(1, FGS.f);
+    const s = $("fgF"); const show = () => { $("fgFv").textContent = f2(FGS.f) + " Hz"; $("fgT").innerHTML = `f = ${f2(FGS.f)} Hz → T = 1 / f = <b>${fmt(1 / FGS.f)} s</b>`; };
+    s.oninput = () => { FGS.f = +s.value; FGS.src.f = FGS.f; show(); }; show();
+    $("fgMode").querySelectorAll(".chip").forEach((b) => (b.onclick = () => fgMode(b.dataset.m)));
+    LOOPS.add({ box: svg, tick: fgTick });
+    fgMode("live");
+  }
+  function fgLiveDraw() {
+    const svg = $("fgSvg"); svg.replaceChildren();
+    el("rect", { x: 0, y: 0, width: 640, height: 360, fill: "#FFFDF5" }, svg);
+    for (let x = PEN_X; x > 40; x -= PX_S / 4) el("line", { x1: x, y1: 50, x2: x, y2: 290, stroke: (PEN_X - x) % PX_S === 0 ? "#D7CCC8" : "#EFEBE9", "stroke-width": 1.2 }, svg);
+    restLine(svg, 40, PEN_X, PEN_Y);
+    for (let k = 0; k <= 4; k++) txt(svg, PEN_X - k * PX_S, 312, k ? `${k} s ago` : "now", { "text-anchor": "middle", "font-size": 13, fill: "#6D4C41", "font-weight": 600 });
+    FGS.trace = el("path", { fill: "none", stroke: ROPE, "stroke-width": 3.5 }, svg);
+    FGS.tmark = el("g", {}, svg);
+    el("line", { x1: PEN_X + 40, y1: 40, x2: PEN_X + 40, y2: 300, stroke: "#90A4AE", "stroke-width": 6 }, svg);
+    FGS.bead = el("circle", { cx: PEN_X + 40, cy: PEN_Y, r: 12, fill: RED, stroke: "#B71C1C", "stroke-width": 2 }, svg);
+    FGS.arm = el("line", { x1: PEN_X, y1: PEN_Y, x2: PEN_X + 40, y2: PEN_Y, stroke: "#455A64", "stroke-width": 3 }, svg);
+    label(svg, 300, 30, "displacement–time graph", 16, "#1F3A5F");
+    FGS.note = label(svg, 300, 340, "", 15, "#1F3A5F");
+    speedChips(FGS, "fgPause", "fgSlow", () => FGS.note);
+    label(svg, PEN_X + 40, 330, "bead", 14, RED);
+  }
+  function fgTick(dt) {
+    if (FGS.mode !== "live") return;
+    dt = speed(FGS, dt); if (!dt) return;
+    const S = FGS.src, prev = S.y; srcStep(S, dt, 5);
+    const y = PEN_Y - 90 * S.y;
+    FGS.bead.setAttribute("cy", y.toFixed(1)); FGS.arm.setAttribute("y1", y.toFixed(1)); FGS.arm.setAttribute("y2", y.toFixed(1));
+    let d = ""; for (let i = S.h.length - 1; i >= 0; i -= 1) { const [t, v] = S.h[i]; const x = PEN_X - (S.t - t) * PX_S; if (x < 40) break; d += (d ? " L" : "M") + x.toFixed(1) + " " + (PEN_Y - 90 * v).toFixed(1); }
+    FGS.trace.setAttribute("d", d);
+    // the last two peaks → T
+    if (FGS.rise && S.y < prev && prev > 0.9) FGS.peaks.push(S.t - dt / 2);
+    FGS.rise = S.y > prev;
+    FGS.peaks = FGS.peaks.filter((t) => S.t - t < 4.3);
+    FGS.tmark.replaceChildren();
+    if (FGS.peaks.length >= 2) {
+      const [a, b] = FGS.peaks.slice(-2), xa = PEN_X - (S.t - a) * PX_S, xb = PEN_X - (S.t - b) * PX_S;
+      if (xa > 44) { arrow(FGS.tmark, xa, 62, xb, 62, "#00897B", { both: true, w: 3, head: 10 }); label(FGS.tmark, (xa + xb) / 2, 54, `T = ${fmt(1 / FGS.f)} s`, 15, "#00897B");
+        [xa, xb].forEach((x) => el("line", { x1: x, y1: 62, x2: x, y2: PEN_Y - 90, stroke: "#00897B", "stroke-width": 1.5, "stroke-dasharray": "4 4" }, FGS.tmark)); }
+    }
+  }
+  function fgMode(m) {
+    FGS.mode = m;
+    $("fgMode").querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m));
+    $("fgLive").hidden = m !== "live"; $("fgRead").hidden = m !== "read";
+    if (m === "live") { fgLiveDraw(); FGS.src = makeSrc(1, FGS.f); FGS.peaks = []; wakeLoops(); say("freq", "The bead moves up and down; the pen draws its <b>displacement–time graph</b>. Move the frequency slider!"); }
+    else { FGS.i = Math.max(0, FG.findIndex((q) => !has("freq", "g-" + q.id))); fgLoad(); say("freq", "Read the <b>time period</b> from the graph, then work out the frequency."); }
+  }
+  function fgLoad() {
+    const q = FG[FGS.i];
+    graph($("fgSvg"), { xmax: 4, xstep: 0.25, xlab: 0.5, ymax: 3, ystep: 1, ylab: 1, xname: "time / s", yname: "displacement / cm", fn: (t) => 2.5 * Math.sin((TAU * t) / q.T) });
+    $("fgQ").innerHTML = `Graph ${FGS.i + 1}: this graph shows how one particle moves. Read the <b>time period T</b> (peak to the next peak), then calculate the <b>frequency</b>.`;
+    $("fgNext").hidden = true; fbSet($("fgFb"), "", ""); $("fgDots").innerHTML = dotsHTML(FG, FGS.i, "freq", "g-");
+    const f = 1 / q.T;
+    numTask({ box: $("fgBox"), fb: $("fgFb"), spex: "freq",
+      fields: [{ label: "T =", ans: q.T, tol: 0.03, unit: "s" }, { label: "f =", ans: f, tol: f * 0.03, unit: "Hz" }],
+      tip: (v, ok) => !ok[0] ? (Math.abs(v[0] - q.T / 2) < 0.03 ? "That is peak to trough: half a wave. Go to the <b>next peak</b>." : "Find two peaks next to each other and read the time between them on the bottom axis. Or: count the waves in 4 s and divide.") : "f = 1 / T",
+      answer: `T = <b>${q.T} s</b> (peak to the next peak). f = 1 / T = 1 ÷ ${q.T} s = <b>${fmt(f)} Hz</b>.`, good: `T = ${q.T} s and f = ${fmt(f)} Hz: ${fmt(f * 4)} waves in 4 s.`,
+      onDone: (st) => { addStars("freq", "g-" + q.id, starsOf(st)); $("fgDots").innerHTML = dotsHTML(FG, FGS.i, "freq", "g-"); $("fgNext").hidden = false; $("fgNext").textContent = FGS.i < FG.length - 1 ? "Next graph →" : "↺ Start again"; } });
+  }
+  $("fgNext").addEventListener("click", () => { FGS.i = FGS.i < FG.length - 1 ? FGS.i + 1 : 0; fgLoad(); });
+
+  // 🧮 calculate (the workbook's questions, p. 10, and a few unit traps) – 5-part worked solution
+  const CALC = [
+    { id: "1", q: "A wave has a time period of <b>4 s</b>. What is its frequency?", lab: "f =", unit: "Hz", ans: 0.25, tol: 0.005,
+      given: "T = 4 s · Find: f (in Hz)", idea: "Frequency is how many waves pass each second. One wave takes 4 s, so only a quarter of a wave passes each second.", eq: "f = 1 / T", work: "f = 1 / 4 s", res: "f = 0.25 Hz", check: "0.25 waves each second × 4 s = 1 wave ✔", tip: "Use f = 1 / T." },
+    { id: "2", q: "A wave has a frequency of <b>40 Hz</b>. What is its time period?", lab: "T =", unit: "s", ans: 0.025, tol: 0.0005,
+      given: "f = 40 Hz · Find: T (in s)", idea: "40 waves pass every second, so one wave takes a very short time: 1/40 of a second.", eq: "T = 1 / f", work: "T = 1 / 40 Hz", res: "T = 0.025 s", check: "40 waves × 0.025 s = 1 s ✔", tip: "Use T = 1 / f." },
+    { id: "3", q: "A wave has a time period of <b>0.5 minutes</b>. What is its frequency?", lab: "f =", unit: "Hz", ans: 1 / 30, tol: 0.0006, show: "0.033",
+      given: "T = 0.5 min = 0.5 × 60 s = 30 s · Find: f (in Hz)", idea: "Hertz means waves per <b>second</b>, so the time must be in seconds first.", eq: "f = 1 / T", work: "f = 1 / 30 s = 0.0333…", res: "f = 0.033 Hz (2 s.f.)", check: "0.033 × 30 s ≈ 1 wave ✔",
+      tip: "Change minutes into seconds first: 1 min = 60 s.", trap: (v) => Math.abs(v - 2) < 0.01 && "1 ÷ 0.5 uses minutes. Change 0.5 min into <b>seconds</b> first!" },
+    { id: "4", q: "A wave has a frequency of <b>350 Hz</b>. What is its time period?", lab: "T =", unit: "s", ans: 1 / 350, tol: 0.00005, show: "0.0029",
+      given: "f = 350 Hz · Find: T (in s)", idea: "350 waves every second: each one takes a tiny fraction of a second.", eq: "T = 1 / f", work: "T = 1 / 350 Hz = 0.002857…", res: "T = 0.0029 s (2 s.f.)", check: "350 × 0.0029 s ≈ 1 s ✔", tip: "Use T = 1 / f. The answer is a very small number of seconds." },
+    { id: "5", q: "<b>7 waves</b> pass a point in <b>5 s</b>. What is the frequency?", lab: "f =", unit: "Hz", ans: 1.4, tol: 0.01,
+      given: "7 waves in 5 s · Find: f (in Hz)", idea: "Frequency = waves per second, so share the waves out over the seconds.", eq: "f = number of waves ÷ time", work: "f = 7 ÷ 5 s", res: "f = 1.4 Hz", check: "1.4 waves each second × 5 s = 7 waves ✔",
+      tip: "Frequency = number of waves ÷ time.", trap: (v) => Math.abs(v - 5 / 7) < 0.01 && "You divided time by waves: that gives the time period T. Frequency = waves ÷ time." },
+    { id: "6", q: "A sound has a frequency of <b>2 kHz</b>. What is its time period?", lab: "T =", unit: "s", ans: 0.0005, tol: 0.00001,
+      given: "f = 2 kHz = 2000 Hz · Find: T (in s)", idea: "“kilo” means 1000: 2 kHz is 2000 waves every second.", eq: "T = 1 / f", work: "T = 1 / 2000 Hz", res: "T = 0.0005 s (= 0.5 ms)", check: "2000 × 0.0005 s = 1 s ✔",
+      tip: "Change kHz into Hz first: 1 kHz = 1000 Hz.", trap: (v) => Math.abs(v - 0.5) < 0.01 && "1 ÷ 2 uses kHz. Change 2 kHz into <b>2000 Hz</b> first!" },
+    { id: "7", q: "A vibration has a time period of <b>20 ms</b> (milliseconds). What is its frequency?", lab: "f =", unit: "Hz", ans: 50, tol: 0.5,
+      given: "T = 20 ms = 20 ÷ 1000 s = 0.020 s · Find: f (in Hz)", idea: "“milli” means one thousandth: 1 ms = 0.001 s.", eq: "f = 1 / T", work: "f = 1 / 0.020 s", res: "f = 50 Hz", check: "50 × 0.020 s = 1 s ✔",
+      tip: "Change ms into seconds first: 1 ms = 0.001 s.", trap: (v) => Math.abs(v - 0.05) < 0.002 && "1 ÷ 20 uses milliseconds. Change 20 ms into <b>0.020 s</b> first!" },
+    { id: "8", q: "Sitting on a dock, you see that a wave crest passes the front of the dock every <b>8 s</b>. What is the frequency of the waves?", lab: "f =", unit: "Hz", ans: 0.125, tol: 0.006, show: "0.125",
+      given: "T = 8 s (one crest every 8 s) · Find: f (in Hz)", idea: "The time from one crest to the next is the time period.", eq: "f = 1 / T", work: "f = 1 / 8 s", res: "f = 0.125 Hz (≈ 0.13 Hz)", check: "0.125 × 8 s = 1 wave ✔", tip: "The time between two crests is the time period T." },
+  ];
+  let kI = 0;
+  function setupCalc() { kI = Math.max(0, CALC.findIndex((c) => !has("freq", "k-" + c.id))); kLoad(); }
+  const fiveHTML = (c) => `<div class="five"><div><b>1 Given / Find</b><span>${c.given}</span></div><div><b>2 Science idea</b><span>${c.idea}</span></div>
+    <div><b>3 Equation</b><span class="eq">${c.eq}</span></div><div><b>4 Working</b><span>${c.work}</span></div><div><b>5 Answer</b><span><b>${c.res}</b> · Check: ${c.check}</span></div></div>`;
+  function kLoad() {
+    const c = CALC[kI];
+    $("fkHead").textContent = `Calculate · question ${kI + 1} of ${CALC.length}`; $("fkDots").innerHTML = dotsHTML(CALC, kI, "freq", "k-");
+    $("fkQ").innerHTML = c.q; $("fkFive").innerHTML = ""; $("fkNext").hidden = true; fbSet($("fkFb"), "", "");
+    numTask({ box: $("fkBox"), fb: $("fkFb"), spex: "freq", fields: [{ label: c.lab, ans: c.ans, tol: c.tol, unit: c.unit, show: c.show }],
+      tip: ([v]) => (c.trap && c.trap(v)) || c.tip, answer: `<b>${c.res}</b>. Read the worked solution below.`, good: `${c.res}.`,
+      onDone: (st) => { addStars("freq", "k-" + c.id, starsOf(st)); $("fkFive").innerHTML = fiveHTML(c); $("fkDots").innerHTML = dotsHTML(CALC, kI, "freq", "k-"); $("fkNext").hidden = false; $("fkNext").textContent = kI < CALC.length - 1 ? "Next question →" : "↺ Start again"; } });
+  }
+  $("fkNext").addEventListener("click", () => { kI = kI < CALC.length - 1 ? kI + 1 : 0; kLoad(); });
+
+  /* ============================ 12 UI ============================ */
+  // every view fits on one screen: --avail = the height left for the activity; pictures shrink to it
+  function asking(id, on) { const f = $(id) && $(id).querySelector(".fit"); if (f) f.classList.toggle("asking", on); }
+  const boardZoom = () => (innerWidth >= 1500 ? 1.3 : 1);   // bigger pictures on the board
+  function fitHeight() {
+    const wide = innerWidth >= 900;
+    document.body.classList.toggle("fitmode", wide && !["test", "cert"].includes(curTab));
+    const card = [...document.querySelectorAll(".fitcard")].find((c) => c.offsetParent);
+    if (!card) return;
+    const ft = document.querySelector("footer"), below = parseFloat(getComputedStyle(document.querySelector("main")).paddingBottom) + (ft.offsetParent ? ft.offsetHeight : 0);
+    const avail = Math.max(180, Math.floor(innerHeight - (card.getBoundingClientRect().top + scrollY) - below - 26));
+    document.documentElement.style.setProperty("--avail", avail + "px");
+    card.querySelectorAll(".fitsvg").forEach((s) => {
+      if (!wide) { s.style.width = s.style.height = ""; return; }
+      const [, , vw, vh] = s.getAttribute("viewBox").split(" ").map(Number);
+      const extra = [...s.parentNode.children].filter((x) => x !== s).reduce((n, x) => { const hh = x.getBoundingClientRect().height; return n + (hh ? hh + 8 : 0); }, 0);
+      const hh = Math.max(120, Math.min(avail - (+s.dataset.reserve || extra), (+s.dataset.maxw * boardZoom() * vh) / vw, (innerWidth * 0.56 * vh) / vw));
+      s.style.height = hh + "px"; s.style.width = (hh * vw) / vh + "px";
+    });
+    card.querySelectorAll(".fitlab").forEach((w) => {
+      if (!wide) { w.style.width = ""; return; }
+      const [, , vw, vh] = w.querySelector("svg").getAttribute("viewBox").split(" ").map(Number);
+      w.style.width = Math.min(+w.dataset.maxw * boardZoom(), (avail * vw) / vh, innerWidth * 0.56) + "px";
+    });
+  }
+  addEventListener("resize", fitHeight);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => fitHeight()); document.querySelectorAll("header, .spexbar, .subsw, .tabs").forEach((e) => ro.observe(e)); }
+  const TABS = ["what", "rope", "anat", "trans", "long", "freq", "test", "cert"];
+  const SUBS = {}; document.querySelectorAll("[data-subs]").forEach((w) => (SUBS[w.dataset.subs] = [...w.querySelectorAll("[data-sub]")].map((b) => b.dataset.sub)));
+  const curSub = { what: "wIntro", rope: "rLab", anat: "aLabel", trans: "tSlinky", long: "lSlinky", freq: "fCount" };
+  const ready = {};
+  const SUB_SAY = {
+    wIntro: ["what", "What is a wave? Press <b>▶ Drop the stone</b>. Read each step, then press <b>Next step ▶</b>."],
+    wSort: ["what", "Some waves need a material to travel through, some don't. Sort them!"],
+    wSpace: ["what", "Can sound travel through empty space? Press <b>▶ Ring the bell</b>."],
+    rLab: ["rope", "This is your rope. Play with the sliders, then do the <b>4 missions</b>!"],
+    aLabel: ["anat", "Every wave has the same parts. Put the labels on the wave."],
+    aMistake: ["anat", "Many people get these wrong! Is each arrow drawn correctly?"],
+    aMeasure: ["anat", "Measure the waves on the graphs, like in the lesson."],
+    tSlinky: ["trans", "Let's make a wave with a slinky. Press <b>▶ Start</b>."],
+    tHand: ["trans", "Now you are the oscillator! <b>Drag the yellow handle</b> up and down."],
+    lSlinky: ["long", "The same slinky, but now we push and pull. Press <b>▶ Start</b>."],
+    lSound: ["long", "What does sound look like? Press <b>▶ Switch on the speaker</b>."],
+    lModel: ["long", "We can model waves with ourselves! Press <b>▶ Start the model</b>."],
+    lCompare: ["long", "Both types side by side. Then sort the waves."],
+    fCount: ["freq", "Choose a mystery wave, start the stopwatch and count the waves!"],
+    fCalc: ["freq", "Calculation time. Use <b>f = 1 / T</b> and <b>T = 1 / f</b>. Watch the units!"],
+  };
+  const INIT = {
+    wIntro: setupIntro, wSort: setupWSort, wSpace: setupSpace, rLab: setupRope, aLabel: setupLabel, aMistake: setupMistake, aMeasure: setupMeasure,
+    tSlinky: setupTSlinky, tHand: setupHand, lSlinky: setupLSlinky, lSound: setupSound, lModel: setupModel, lCompare: setupCompare,
+    fCount: setupCount, fGraph: setupGraph, fCalc: setupCalc,
+    wCheck: () => runCheck("what"), rCheck: () => runCheck("rope"), aCheck: () => runCheck("anat"), tCheck: () => runCheck("trans"), lCheck: () => runCheck("long"), fCheck: () => runCheck("freq"),
+  };
+  function showSub(tab, sub) {
+    unselect();
+    curSub[tab] = sub;
+    if (curTab !== tab) return showTab(tab);
+    for (const s of SUBS[tab]) $(s).hidden = s !== sub;
+    document.querySelectorAll(`[data-subs="${tab}"] [data-sub]`).forEach((b) => b.setAttribute("aria-pressed", b.dataset.sub === sub));
+    if (SUB_SAY[sub]) say(...SUB_SAY[sub]);
+    else if (sub.endsWith("Check")) say(tab, "Three quick questions. Tip first, then the answer.");
+    fitHeight();
+    if (!ready[sub] && INIT[sub]) { ready[sub] = 1; INIT[sub](); fitHeight(); }
+    else if (sub === "fGraph" && FGS.mode === "live") say("freq", "The bead moves up and down; the pen draws its <b>displacement–time graph</b>. Move the frequency slider!");
+    wakeLoops();
+  }
+  document.querySelectorAll("[data-subs] [data-sub]").forEach((b) => b.addEventListener("click", () => showSub(b.closest("[data-subs]").dataset.subs, b.dataset.sub)));
+  let testReady = false;
+  function showTab(which) {
+    curTab = which; unselect();
+    for (const t of TABS) { $("tab-" + t).setAttribute("aria-selected", t === which); $(t).hidden = t !== which; }
+    if (curSub[which]) showSub(which, curSub[which]);
+    fitHeight();
+    if (which === "test" && !testReady) { testReady = true; newRound(); }
+    if (which === "cert") renderCert();
+  }
+  for (const t of TABS) $("tab-" + t).addEventListener("click", () => showTab(t));
+
+  // Test yourself
+  let roundNo = 0;
+  function newRound() {
+    roundNo++;
+    const list = roundNo === 1 ? FIRST_ROUND.map((id) => QBANK.find((q) => q.id === id)) : shuffle(QBANK).slice(0, 12);
+    quiz({ root: $("testBox"), tab: "test", list, prefix: null, spex: "test", title: "Test yourself", again: "Play again (new questions)",
+      onEnd: (restart, stars) => {
+        if (restart) return newRound();
+        P.testRounds++; addStars("test", "best", stars);
+        say("test", `Round finished: <b>★ ${stars}</b> out of 36! ${stars >= 32 ? "Outstanding!" : "Look at the questions without ★★★ again."}`, "happy", "good");
+      } });
+    say("test", "12 questions about waves. A tip first, then the answer. Good luck!");
+  }
+
+  // overlays
+  function closeOv(id) { $(id).classList.remove("on"); if (id === "present" && !P.seenIntro) { P.seenIntro = true; save(); } }
+  document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeOv(b.dataset.close)));
+  document.querySelectorAll(".overlay").forEach((o) => o.addEventListener("click", (e) => { if (e.target === o) closeOv(o.id); }));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".overlay.on").forEach((o) => closeOv(o.id)); });
+  $("helpBtn").addEventListener("click", () => $("help").classList.add("on"));
+  $("soundBtn").addEventListener("click", () => { P.sound = !P.sound; save(); markSound(); if (P.sound) SND.star(); });
+  const markSound = () => { $("soundBtn").setAttribute("aria-pressed", P.sound); $("soundBtn").textContent = P.sound ? "🔊 Sound" : "🔇 Sound"; };
+
+  // Marie's guide: 6 cards
+  const SLIDES = [
+    { say: "Hi, I'm <b>Marie</b>! Waves are everywhere: light, sound, ripples, radio…",
+      html: `<h3>1 · What is a wave?</h3><div class="kw">
+        <div><b>Wave</b>Transfers <strong>energy</strong> from one place to another, but <strong>not matter</strong>.</div>
+        <div><b>Oscillation</b>A movement back and forth (or up and down) about the rest position. Waves pass energy on by oscillations.</div>
+        <div><b>The duck</b>A duck on a pond bobs up and down as ripples pass. It is not carried along.</div>
+        <div><b>Medium</b>The material a wave travels through: air, water, rock, a rope…</div></div>` },
+    { say: "Two families of waves.",
+      html: `<h3>2 · Mechanical and electromagnetic waves</h3><div class="kw">
+        <div><b>Mechanical waves</b>Vibrations of a material: they <strong>need a medium</strong>. Sound, water waves, seismic waves, waves on strings.</div>
+        <div><b>Electromagnetic waves</b>Vibrating electric and magnetic fields: they can travel through a <strong>vacuum</strong>. Light, radio, microwaves, X-rays…</div>
+        <div><b>Bell in a jar</b>Pump the air out: you can still see the bell, but you can't hear it.</div>
+        <div><b>Space</b>Space is silent (no air), but light from the stars reaches us.</div></div>` },
+    { say: "Every wave has the same parts.",
+      html: `<h3>3 · Parts of a wave</h3><div class="kw">
+        <div><b>Peak (crest) · Trough</b>The highest point · the lowest point.</div>
+        <div><b>Rest position</b>The middle line: where the medium is with no wave.</div>
+        <div><b>Amplitude</b>Maximum displacement from the <strong>rest position</strong>: middle line to peak. NOT trough to peak!</div>
+        <div><b>Wavelength λ</b>The length of <strong>one complete wave</strong>: peak to the next peak. Unit: m.</div></div>` },
+    { say: "Transverse waves: side to side.",
+      html: `<h3>4 · Transverse waves</h3><div class="kw">
+        <div><b>Transverse</b>Oscillations <strong>perpendicular</strong> (at 90°) to the direction the energy travels.</div>
+        <div><b>Shape</b>Peaks (crests) and troughs.</div>
+        <div><b>Examples</b>Light and all EM waves, ripples on water, waves on strings, a slinky moved side to side.</div>
+        <div><b>Model</b>A “Mexican wave”: each person stands up and sits down in turn.</div></div>` },
+    { say: "Longitudinal waves: push and pull.",
+      html: `<h3>5 · Longitudinal waves</h3><div class="kw">
+        <div><b>Longitudinal</b>Oscillations <strong>parallel</strong> to the direction the energy travels.</div>
+        <div><b>Compression · Rarefaction</b>Particles squashed together · particles spread out (also called an expansion).</div>
+        <div><b>Examples</b>Sound, ultrasound, seismic P-waves, a slinky pushed and pulled.</div>
+        <div><b>Oscilloscope</b>Shows sound as a wavy line: that is only a graph. Sound is longitudinal.</div></div>` },
+    { say: "Counting waves: period and frequency.",
+      html: `<h3>6 · Period and frequency</h3><div class="kw">
+        <div><b>Frequency f</b>The number of waves passing a point <strong>each second</strong>. Unit: <strong>hertz (Hz)</strong>. 1 Hz = 1 wave per second.</div>
+        <div><b>Time period T</b>The time for <strong>one complete wave</strong>. Unit: second (s).</div>
+        <div><b>Equations</b><strong>f = 1 / T</strong> and <strong>T = 1 / f</strong>. Also f = number of waves ÷ time.</div>
+        <div><b>Units first!</b>min → s (× 60) · ms → s (÷ 1000) · kHz → Hz (× 1000).</div></div>` },
+  ];
+  let pi = 0;
+  function showPresent(i) {
+    pi = Math.max(0, Math.min(SLIDES.length - 1, i));
+    $("presentSlide").innerHTML = `<div class="slide">${SLIDES[pi].html}</div>`;
+    say("present", SLIDES[pi].say, pi === 0 ? "happy" : "talk");
+    $("pPg").textContent = `${pi + 1} / ${SLIDES.length}`; $("pPrev").disabled = pi === 0;
+    $("pNext").textContent = pi === SLIDES.length - 1 ? "Let's start! ✓" : "Next →";
+  }
+  $("pPrev").addEventListener("click", () => showPresent(pi - 1));
+  $("pNext").addEventListener("click", () => pi === SLIDES.length - 1 ? closeOv("present") : showPresent(pi + 1));
+  function openPresent(i = 0) { $("present").classList.add("on"); showPresent(i); }
+  $("guideBtn").addEventListener("click", () => openPresent(0));
+
+  // Certificate
+  function certHTML() {
+    const total = Object.keys(P.stars).reduce((s, t) => s + tabStars(t), 0);
+    const won = BADGES.filter((b) => P.badges[b.id]).length;
+    return `<div class="seal">★ ${total}</div>
+      <div class="marie">${SPEX.replace('data-mood="talk"', 'data-mood="happy"').replace('class="spex"', 'class="spex" style="width:100%;height:auto"')}</div>
+      <div class="t1">Certificate · What are waves?</div>
+      <div class="t2">Wave Explorer</div>
+      <div><div class="for">This certificate is awarded to</div><div class="who">${esc(P.name) || "&nbsp;"}</div>
+        <div class="for" style="margin-top:.6%">for exploring waves with Marie: ${won} of ${BADGES.length} badges · ★ ${total} stars</div></div>
+      <div class="badges">${BADGES.map((b) => `<div class="badge${P.badges[b.id] ? " on" : ""}"><span class="em">${b.em}</span><b>${b.name}</b><span class="how">${P.badges[b.id] ? "✓ " + new Date(P.badges[b.id]).toLocaleDateString() : "to earn: " + b.how}</span></div>`).join("")}</div>
+      <div class="foot"><span>Grade 8 · Physics · Unit 2 Waves · ${new Date().toLocaleDateString()}</span><span class="sig">Biljana Taneska · Science teacher</span></div>`;
+  }
+  function renderCert() {
+    $("certName").value = P.name || "";
+    $("certSheet").innerHTML = certHTML();
+    const won = BADGES.filter((b) => P.badges[b.id]).length;
+    say("cert", !P.name ? "Type your <b>name</b>, then print your certificate!" : won === BADGES.length ? `All ${BADGES.length} badges: you are a wave explorer! 🎉 Print your certificate.` : `You have <b>${won} of ${BADGES.length}</b> badges. Grey badges are still to earn – or print it now!`, won === BADGES.length ? "happy" : "talk", won === BADGES.length ? "good" : "");
+  }
+  $("certName").addEventListener("input", (e) => { P.name = e.target.value.slice(0, 40); save(); $("certSheet").innerHTML = certHTML(); });
+  $("certPrint").addEventListener("click", () => { $("printArea").innerHTML = `<div class="sheet">${certHTML()}</div>`; window.print(); });
+  $("resetAll").addEventListener("click", () => {
+    if (!confirm("Delete all your stars and badges in this browser?")) return;
+    try { localStorage.removeItem(STORE); } catch (e) {}
+    location.reload();
+  });
+
+  // start
+  load(); markSound();
+  TABS.forEach((t) => spexBar(t)); spexBar("present");
+  if (TEACHER) document.querySelector("main").insertAdjacentHTML("beforebegin", `<div class="tbanner">👩‍🏫 Teacher preview: all tabs are open; the intro guide does not open by itself. Students don't see this.</div>`);
+  refreshStars();
+  showTab("what");
+  say("what", "Hi, I'm <b>Marie</b>! What is a wave? Let's find out with a duck on a pond. Press <b>▶ Drop the stone</b>!", "happy");
+  if (!P.seenIntro && !TEACHER) openPresent(0);
+
+  // for the automatic tests only
+  window.__WAVES = { P, showTab, showSub, CHECKS, QBANK, BADGES, RL, RM, TH, FCS, FGS, CALC, MK, MS, FC, FG, LOOPS };
+})();
+</script>
+<script data-goatcounter="https://physics-taneska.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
