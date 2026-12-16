@@ -594,7 +594,8 @@ function newSample(){
   const r1 = (lo, hi, step) => Math.round((lo + R() * (hi - lo)) / step) * step;
   const d = JSON.parse(JSON.stringify(DEFAULT));
   const M = pick(MATERIALS);
-  d.block = {l: r1(40, 70, 0.1), w: r1(20, 38, 0.1), h: r1(10, 24.5, 0.1), mat: M.mat, rhoAcc: M.rho};
+  const r05 = (lo, hi) => Math.round(r1(lo, hi, 0.05) * 100) / 100;   // vernier reads to 0.05 mm
+  d.block = {l: r05(40, 70), w: r05(20, 38), h: r05(10, 24.5), mat: M.mat, rhoAcc: M.rho};
   d.block.m = Math.round(M.rho * d.block.l * d.block.w * d.block.h / 1000 * (1 + gauss(R) * 0.003) * 100) / 100;
   const sv = r1(12, 30, 0.5);
   d.stone = {V1: r1(40, 60, 1), m: Math.round(sv * (2.55 + R() * 0.25) * 100) / 100};
@@ -638,11 +639,12 @@ function mvPoints(tared){
 /* ==== CALIPER: realistic steel vernier caliper (22 Nov 2026), shared by station 1 and the ▶ Learn it animation ====
    drawCaliper(ctx, {x0, yb, s, R, block, highlight, beamEnd})
      x0 = canvas x of the 0 mm mark · yb = top of the beam · s = px per mm · R = jaw opening in mm (reading)
-     block = {label} draws a block between the outside jaws · highlight = k (0–10) of the matching vernier line
+     block = {label} draws a block between the outside jaws · highlight = k (0–20) of the matching vernier line
+     vernier (16 Dec 2026): 20 divisions over 39 mm (line k at R + 1.95 k), labels 0–10 on every 2nd line → reads to 0.05 mm
    returns {X(mm), jaw: x of the sliding jaw face, v0: x of vernier 0, match: x of the highlighted line, yScale: y of the scale edge} */
 function drawCaliper(ctx, o){
   const s = o.s, x0 = o.x0, yb = o.yb, R = Math.max(0, o.R), X = mm => x0 + mm * s;
-  const bh = 14 * s, yS = yb + bh, end = o.beamEnd ?? 110, FONT = '"Segoe UI",Calibri,Carlito,Arial,sans-serif';
+  const bh = 14 * s, yS = yb + bh, end = o.beamEnd ?? 150, FONT = '"Segoe UI",Calibri,Carlito,Arial,sans-serif';
   const steel = (y0, y1, a = "#F4F6F8", b = "#B9C2CA", c = "#8E98A2") => { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(.45, b); g.addColorStop(1, c); return g; };
   const shape = (pts, fill, stroke = "#56626C", w = Math.max(1, s * .18)) => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = w; ctx.stroke(); };
   ctx.save(); ctx.lineJoin = "round";
@@ -657,7 +659,7 @@ function drawCaliper(ctx, o){
   // block between the outside jaws
   if (o.block){ const by = yS + 9 * s + (o.blockDy || 0), bH = 22 * s, bx = X(0) + (o.blockShift || 0);
     ctx.fillStyle = steel(by, by + bH, "#DDE3E8", "#B0BEC5", "#90A4AE"); ctx.fillRect(bx, by, R * s, bH); ctx.strokeStyle = "#546E7A"; ctx.lineWidth = Math.max(1, s * .25); ctx.strokeRect(bx, by, R * s, bH);
-    if (o.block.label && R * s > 80){ ctx.fillStyle = "#37474F"; ctx.font = `600 ${Math.max(11, s * 2.6)}px ${FONT}`; ctx.textAlign = "center"; ctx.fillText(o.block.label, bx + R * s / 2, by + bH / 2 + s); } }
+    if (o.block.label && R * s > 80 && !o.block.noLabel){ ctx.fillStyle = "#37474F"; ctx.font = `600 ${Math.max(11, s * 2.6)}px ${FONT}`; ctx.textAlign = "center"; ctx.fillText(o.block.label, bx + R * s / 2, by + bH / 2 + s); } }
   // main scale: engraved mm lines going up from the lower edge of the beam
   ctx.strokeStyle = "#1B1F23"; ctx.fillStyle = "#1B1F23"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
   for (let mm = 0; mm <= end - 4; mm++){
@@ -666,9 +668,9 @@ function drawCaliper(ctx, o){
     if (mm % 10 === 0){ ctx.font = `700 ${Math.max(10, s * 3.2)}px ${FONT}`; ctx.fillText(String(mm / 10), X(mm), yS - 7.6 * s); }
   }
   ctx.font = `600 ${Math.max(8, s * 1.9)}px ${FONT}`; ctx.textAlign = "left"; ctx.fillText("cm", X(1.2), yS - 8.4 * s);
-  ctx.fillStyle = "#4A5560"; ctx.font = `italic ${Math.max(8, s * 1.8)}px ${FONT}`; ctx.fillText("0–150 mm   0.1 mm   STAINLESS", R > 40 ? X(4) : X(R + 22), yb + 2.6 * s);
+  ctx.fillStyle = "#4A5560"; ctx.font = `italic ${Math.max(8, s * 1.8)}px ${FONT}`; ctx.fillText("0–150 mm   0.05 mm   STAINLESS", R > 40 ? X(4) : X(R + 48), yb + 2.6 * s);
   // sliding jaw assembly at R
-  const sx0 = X(R - 4), sx1 = X(R + 17);
+  const sx0 = X(R - 4), sx1 = X(R + 44);
   shape([[sx0, yb - 4 * s], [sx1, yb - 4 * s], [sx1, yb + 3.2 * s], [sx0, yb + 3.2 * s]], steel(yb - 4 * s, yb + 3.2 * s));                    // top band
   shape([[sx0 - 1.5 * s, yS - .3 * s], [sx1, yS - .3 * s], [sx1, yS + 12 * s], [X(R + 6), yS + 12 * s], [X(R), yS + 9 * s], [sx0 - 1.5 * s, yS + 9 * s]], steel(yS, yS + 12 * s, "#EEF1F3", "#C3CBD2", "#9AA4AD"));   // vernier plate
   shape([[X(R), yS + 9 * s], [X(R + 9), yS + 12 * s], [X(R + 9), yS + 30 * s], [X(R + 2.5), yS + 42 * s], [X(R), yS + 38 * s]], steel(yS, yS + 42 * s, "#E9EDF0", "#AEB8C0", "#7F8A94")); // outside jaw
@@ -681,18 +683,18 @@ function drawCaliper(ctx, o){
   ctx.beginPath(); ctx.arc(wx, wy, wr, 0, 7); ctx.fillStyle = steel(wy - wr, wy + wr, "#D5DBE0", "#9AA4AD", "#6E7A84"); ctx.fill(); ctx.strokeStyle = "#56626C"; ctx.stroke();
   ctx.strokeStyle = "rgba(40,48,56,.55)"; ctx.lineWidth = Math.max(.6, s * .12);
   for (let k = -5; k <= 5; k++){ const xx = wx + k * wr / 6; ctx.beginPath(); ctx.moveTo(xx, wy - Math.sqrt(Math.max(0, wr * wr - (xx - wx) ** 2))); ctx.lineTo(xx, wy + Math.sqrt(Math.max(0, wr * wr - (xx - wx) ** 2))); ctx.stroke(); }
-  // vernier scale: 10 divisions over 9 mm, lines going down from the scale edge
+  // vernier scale: 20 divisions over 39 mm (1.95 mm apart), lines going down from the scale edge; labels 0–10 = tenths of a mm
   let match = null;
-  for (let k = 0; k <= 10; k++){
-    const x = X(R + 0.9 * k), on = o.highlight === k;
-    ctx.strokeStyle = on ? "#2E7D32" : "#1B1F23"; ctx.lineWidth = on ? Math.max(2, s * .45) : Math.max(.8, s * .16);
-    ctx.beginPath(); ctx.moveTo(x, yS); ctx.lineTo(x, yS + (k % 5 === 0 ? 5.2 : 3.4) * s); ctx.stroke();
-    if (k % 5 === 0){ ctx.fillStyle = "#1B1F23"; ctx.font = `700 ${Math.max(8, s * 2.2)}px ${FONT}`; ctx.textAlign = "center"; ctx.fillText(String(k), x, yS + 8 * s); }
+  for (let k = 0; k <= 20; k++){
+    const x = X(R + 1.95 * k), on = o.highlight === k;
+    ctx.strokeStyle = on ? "#2E7D32" : "#1B1F23"; ctx.lineWidth = on ? Math.max(2, s * .4) : Math.max(.8, s * .15);
+    ctx.beginPath(); ctx.moveTo(x, yS); ctx.lineTo(x, yS + (k % 10 === 0 ? 6 : k % 2 === 0 ? 4.8 : 3.3) * s); ctx.stroke();
+    if (k % 2 === 0){ ctx.fillStyle = "#1B1F23"; ctx.font = `700 ${Math.max(9, s * 2.4)}px ${FONT}`; ctx.textAlign = "center"; ctx.fillText(String(k / 2), x, yS + 8.6 * s); }
     if (on) match = x;
   }
-  if (o.highlight != null){ const mm = Math.round(R + 0.9 * o.highlight); ctx.strokeStyle = "#2E7D32"; ctx.lineWidth = Math.max(2, s * .45);
+  if (o.highlight != null){ const mm = Math.round(R + 1.95 * o.highlight); ctx.strokeStyle = "#2E7D32"; ctx.lineWidth = Math.max(2, s * .4);
     ctx.beginPath(); ctx.moveTo(X(mm), yS); ctx.lineTo(X(mm), yS - 5 * s); ctx.stroke(); }
-  ctx.fillStyle = "#4A5560"; ctx.font = `${Math.max(7, s * 1.5)}px ${FONT}`; ctx.textAlign = "left"; ctx.fillText("1/10 mm", X(R + 10.5), yS + 8 * s);
+  ctx.fillStyle = "#4A5560"; ctx.font = `italic 600 ${Math.max(8, s * 1.6)}px ${FONT}`; ctx.textAlign = "center"; ctx.fillText("0.05 mm", X(R + 27), yS + 11.2 * s);
   ctx.restore();
   return {X, jaw: X(R), v0: X(R), match, yScale: yS};
 }
@@ -706,10 +708,12 @@ const S1 = (() => {
      alt: {0.5: "± 0.5 mm is the uncertainty of <b>one</b> reading. A length is the difference of two readings (end − start), so add them: ± 1 mm."},
      tip: "The block starts at the 10 mm mark. Read the end, then subtract 10 mm."},
     {id: "vernier", name: "Vernier caliper", icon: "🔧", kind: "analogue", unit: "mm", opts: ["l", "w", "h"],
-     q: o => `block ${DIM[o]}`, exp: o => DATA.block[o], tol: 0.051, unc: 0.05, dp: 2,
-     rule: `Main scale in mm + a ${gl("vernier scale")} of 10 divisions → reads to 0.1 mm. Uncertainty ± half of 0.1 mm = <b>± 0.05 mm</b> (the jaws close on both ends, so there is only one reading).`,
-     alt: {0.1: "± 0.1 mm (one vernier division) is also quoted by some books and mark schemes, but in this course use ± 0.05 mm — half the smallest division."},
-     tip: "Whole millimetres: read the main scale just left of the vernier 0. Tenths: find the vernier line that lines up exactly with a main-scale line."},
+     q: o => `block ${DIM[o]}`, exp: o => DATA.block[o], tol: 0.026, unc: 0.05, dp: 2,
+     rule: `Main scale in mm + a ${gl("vernier scale")} of 20 divisions over 39 mm → each vernier line = 0.05 mm, so the caliper reads to 0.05 mm. Uncertainty = one vernier division = <b>± 0.05 mm</b> (the jaws close on both ends, so there is only one reading).`,
+     alt: {0.025: "± 0.025 mm (half of 0.05 mm) is smaller than the caliper can really show: you can only tell which line lines up best. Use ± 0.05 mm, one vernier division.",
+           0.03: "± 0.03 mm is half of 0.05 mm rounded — but you can only tell which line lines up best. Use ± 0.05 mm, one vernier division.",
+           0.1: "± 0.1 mm belongs to an older caliper with 10 vernier divisions. This one has 20 divisions: ± 0.05 mm."},
+     tip: "Whole millimetres: read the main scale just left of the vernier 0. Then find the vernier line that lines up exactly with a main-scale line: each line is 0.05 mm, and the numbers 0–10 are tenths (the line labelled 4 = 0.40 mm, the line just after it = 0.45 mm). Write the reading with two decimals, e.g. 50.40 mm."},
     {id: "micro", name: "Micrometer", icon: "🔩", kind: "analogue", unit: "mm", opts: ["h"],
      q: () => "block height", exp: () => DATA.block.h, tol: 0.011, unc: 0.01, dp: 2,
      rule: `Sleeve: mm above the line, half-mm below. Thimble: 50 divisions = 0.50 mm, so one division = 0.01 mm. Use <b>± 0.01 mm</b>.`,
@@ -766,9 +770,15 @@ const S1 = (() => {
     return {lx: X(10 + d), ly: y0 + 6};
   }
   function scVernier(ctx, W, H){
-    const R = DATA.block[opt.vernier], s = Math.min((W - 20) / 140, (H - 16) / 78), x0 = 10 + 16 * s, yb = 8 + 17 * s;
-    const c = drawCaliper(ctx, {x0, yb, s, R, block: {label: `block ${DIM[opt.vernier]}`}});
-    return {lx: c.X(R + 4.5), ly: c.yScale};
+    // zoomed in on the scales (teacher, 16 Dec 2026: bigger vernier): about 54 mm of the caliper around the vernier, block end on the left
+    const R = DATA.block[opt.vernier], s = Math.min(W / 54, (H - 10) / 34), x0 = W / 2 - (R + 19) * s, yb = 6 + 5 * s;
+    const c = drawCaliper(ctx, {x0, yb, s, R, block: {label: "x", noLabel: true}});
+    const by = c.yScale + 9 * s, lx = Math.max(8, c.jaw - 7 * s - 120);
+    if (c.jaw > 90){ ctx.fillStyle = "#37474F"; ctx.font = `600 ${Math.max(12, Math.min(18, s * 1.6))}px Segoe UI, Arial`; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      ctx.fillText(`block ${DIM[opt.vernier]}`, Math.max(8, c.jaw - Math.max(12, Math.min(18, s * 1.6)) * 7.5), Math.min(H - 8, by + 4 * s)); }
+    ctx.fillStyle = "#546E7A"; ctx.font = "italic 12px Segoe UI, Arial"; ctx.textAlign = "right"; ctx.textBaseline = "alphabetic";
+    ctx.fillText("zoomed in on the scales", W - 8, H - 8);
+    return {lx: c.X(R + 2), ly: c.yScale};
   }
   function scMicro(ctx, W, H){
     const R = DATA.block.h, a = Math.max(0, Math.floor(R) - 7);
@@ -890,7 +900,7 @@ const S1 = (() => {
 
   function draw(now = performance.now()){
     const cv = $("s1cv"); if (!cv.offsetParent) return;
-    const {ctx, w, h} = prepCanvas(cv, cur === "stop" ? 0.48 : cur === "vernier" ? 0.56 : 0.46, 230, 470);
+    const {ctx, w, h} = prepCanvas(cv, cur === "stop" ? 0.48 : cur === "vernier" ? 0.62 : 0.46, 230, 470);
     ctx.fillStyle = "#F7F9FC"; ctx.fillRect(0, 0, w, h);
     const p = SCENES[cur](ctx, w, h, now) || {lx: w / 2, ly: h / 2};
     if (lens.x === null){ lens.x = p.lx; lens.y = p.ly; }
@@ -2146,7 +2156,7 @@ LEARN[1] = (() => {
     [7, 14, "Analogue scale: the end falls between two marks. Read the nearest mark,", "uncertainty = ± half the smallest division = ± 0.5 mm."],
     [14, 21, "A length needs TWO readings: the start (10 mm) and the end (60 mm).", "Each is ± 0.5 mm, so the length 50 mm is ± 1 mm."],
     [21, 27, "Digital display: uncertainty = ± one unit in the last digit.", "81.12 g → ± 0.01 g. Copy all the digits, including zeros."],
-    [27, 37, "Vernier caliper: check the zero first, then close the jaws on the block. Whole mm from the main scale,", "tenths from the vernier line that lines up exactly: 50 mm + 0.4 mm = 50.4 mm, ± 0.05 mm."],
+    [27, 37, "Vernier caliper: check the zero first, then close the jaws on the block. Whole mm from the main scale,", "then the vernier line that lines up exactly (each line 0.05 mm): 50 mm + 8 × 0.05 mm = 50.40 mm, ± 0.05 mm."],
     [37, 45, "Measuring cylinder: read the bottom of the meniscus with your eye level.", "From above you read too high (parallax). 68.0 ± 0.5 mL."],
     [45, 54, "A stopwatch shows 0.01 s, but your reaction time is about 0.2 s.", "So repeat: mean ± half the range, and time 10 swings."],
     [54, 66, "Summary: analogue ± ½ division · digital ± last digit · repeats: half-range.", "Pause here and copy the rules."]];
@@ -2215,18 +2225,18 @@ LEARN[1] = (() => {
     const aV = fade(t, 27.2, 28, 36.4, 37.2);
     if (aV > 0){
       let R = 0; if (t > 29.5) R = 70 * prog(t, 29.5, 30.3); if (t > 30.9) R = 70 - (70 - 50.4) * prog(t, 30.9, 31.5);
-      const bin = prog(t, 30.3, 30.9), pz = prog(t, 31.6, 33), z = 1 + 2 * pz, s0 = 6.5, x0 = 112, yb = 175;
-      const Fx = x0 + 54.9 * s0, Fy = yb + 14 * s0, Tx = 390, Ty = 340, cx = Fx + (Tx - Fx) * pz, cy = Fy + (Ty - Fy) * pz;
+      const bin = prog(t, 30.3, 30.9), pz = prog(t, 31.6, 33), ZM = 19.5 / 5.5, z = 1 + (ZM - 1) * pz, s0 = 5.5, x0 = 100, yb = 175;   // whole caliper (to 114 mm) fits the 780 px stage
+      const Fx = x0 + 58.2 * s0, Fy = yb + 14 * s0, Tx = 390, Ty = 340, cx = Fx + (Tx - Fx) * pz, cy = Fy + (Ty - Fy) * pz;
       ctx.save(); ctx.globalAlpha = aV; ctx.translate(cx, cy); ctx.scale(z, z); ctx.translate(-Fx, -Fy);
-      drawCaliper(ctx, {x0, yb, s: s0, R, block: bin > 0 ? {label: "aluminium block"} : null, blockDy: (1 - bin) * 320, highlight: t > 34.2 ? 4 : null});
+      drawCaliper(ctx, {x0, yb, s: s0, R, block: bin > 0 ? {label: "aluminium block"} : null, blockDy: (1 - bin) * 320, highlight: t > 34.2 ? 8 : null});
       ctx.restore();
-      label("jaws closed: it reads 0.0 mm → no zero error ✔", 390, 590, C.N, fade(t, 27.8, 28.6, 29.2, 29.6) * aV, 22);
+      label("jaws closed: it reads 0.00 mm → no zero error ✔", 390, 590, C.N, fade(t, 27.8, 28.6, 29.2, 29.6) * aV, 22);
       label("close the jaws gently on the block", 390, 590, C.navy, fade(t, 30.9, 31.2, 31.4, 31.7) * aV, 22);
-      const zf = fade(t, 33.2, 34) * aV, sv = Tx + (50.4 - 54.9) * s0 * 3;
-      if (zf > 0){ arrow(200, 432, sv - 208, -20, C.A, zf, 4); label("vernier 0 → past 50 mm", 100, 440, C.A, zf, 19); }
-      const mf = fade(t, 34.3, 35) * aV, sm = Tx + (54 - 54.9) * s0 * 3;
-      if (mf > 0){ arrow(sm + 170, 112, -160, 128, "#2E7D32", mf, 4); label("vernier line 4 lines up exactly!", sm + 230, 100, "#2E7D32", mf, 20); }
-      label("50 + 4 × 0.1 = 50.4 mm  (± 0.05 mm)", 330, 596, C.V, fade(t, 35.1, 35.8) * aV, 26);
+      const zf = fade(t, 33.2, 34) * aV, sv = Tx + (50.4 - 58.2) * s0 * ZM;
+      if (zf > 0){ arrow(150, 540, sv - 156, -96, C.A, zf, 4); label("vernier 0 → past 50 mm", 150, 560, C.A, zf, 19); }
+      const mf = fade(t, 34.3, 35) * aV, sm = Tx + (66 - 58.2) * s0 * ZM;
+      if (mf > 0){ arrow(sm + 50, 115, -42, 120, "#2E7D32", mf, 4); label("the line labelled 4 lines up exactly!", 560, 100, "#2E7D32", mf, 20); }
+      label("50 + 0.40 = 50.40 mm  (± 0.05 mm)", 390, 596, C.V, fade(t, 35.1, 35.8) * aV, 26);
     }
     // step 6: measuring cylinder
     const aC = fade(t, 37.2, 38, 44.4, 45.2);
@@ -2268,7 +2278,7 @@ LEARN[1] = (() => {
   const rows = () => [
     [2, "reading = value ± uncertainty", C0.muted, 19],
     [9, "analogue: ± ½ × 1 mm = ± 0.5 mm", C0.A], [16, "l = 60 − 10 = 50 mm", C0.V], [17.5, "Δl = 0.5 + 0.5 = 1 mm", C0.V],
-    [23, "digital: 81.12 g ± 0.01 g", C0.P], [35.8, "vernier: 50.4 ± 0.05 mm", C0.N], [42.5, "V₂ = 68.0 ± 0.5 mL", C0.W],
+    [23, "digital: 81.12 g ± 0.01 g", C0.P], [35.8, "vernier: 50.40 ± 0.05 mm", C0.N], [42.5, "V₂ = 68.0 ± 0.5 mL", C0.W],
     [50.5, "t_{10} = 13.47 s (mean of 5)", C0.ink], [51.5, "Δt_{10} = ½(13.58 − 13.37) = 0.1 s", C0.ink], [52.8, "T = 1.35 ± 0.01 s", C0.A]];
   const C0 = {muted: "#606A72", A: "#E65100", V: "#1565C0", P: "#6A1B9A", N: "#2E7D32", W: "#2A5D8A", ink: "#263238"};
   return {title: "reading instruments", panelTitle: "The readings", T_END, CH, CAP, scene, rows,
@@ -2286,7 +2296,7 @@ LEARN[1] = (() => {
         <div class="eqline">l = 60 − 10 = 50 mm, &nbsp; Δl = 0.5 + 0.5 = ± 1 mm</div><div class="oops">⚠ <b>Common mistake:</b> writing ± 0.5 mm for a length. That is the uncertainty of <i>one</i> reading.</div>`},
       {h: "Digital: the last digit", body: `<p>A digital display rounds to its last digit, so the uncertainty is <b>± one unit of the last digit</b>.</p>
         <div class="eqline">81.12 g → ± 0.01 g</div><div class="oops">⚠ <b>Common mistake:</b> dropping zeros — 81.10 g is not the same as 81.1 g (± 0.1 g).</div>`},
-      {h: "Vernier caliper", body: `<p>Parts: the <b>main scale</b> on the beam (mm), the sliding jaw with the <b>vernier scale</b> (10 divisions over 9 mm), outside jaws for lengths, inside jaws for holes, a depth rod, a thumb wheel and a locking screw.</p><ol><li><b>Zero check:</b> close the jaws — it must read 0.0 mm.</li><li>Close the jaws gently on the block.</li><li>Whole millimetres: the main-scale mark just <b>left</b> of the vernier 0 → 50 mm.</li><li>Tenths: the vernier line that lines up exactly with a main-scale line → line 4 → 0.4 mm.</li></ol>
+      {h: "Vernier caliper", body: `<p>Parts: the <b>main scale</b> on the beam (mm), the sliding jaw with the <b>vernier scale</b> (20 divisions over 39 mm, each line 0.05 mm), outside jaws for lengths, inside jaws for holes, a depth rod, a thumb wheel and a locking screw.</p><ol><li><b>Zero check:</b> close the jaws — it must read 0.00 mm.</li><li>Close the jaws gently on the block.</li><li>Whole millimetres: the main-scale mark just <b>left</b> of the vernier 0 → 50 mm.</li><li>The vernier line that lines up exactly with a main-scale line → the line labelled 4 (the 8th line) → 8 × 0.05 = 0.40 mm.</li></ol>
         <div class="eqline">50 + 0.4 = 50.4 mm, &nbsp; ± 0.05 mm (write 50.40 ± 0.05 mm)</div><div class="think">🤔 <b>Think:</b> if the closed jaws read 0.2 mm, that is a zero error — subtract 0.2 mm from every reading.</div>`},
       {h: "Measuring cylinder: eye level", body: `<p>Water curves up at the glass (the <b>meniscus</b>). Read the <b>bottom</b> of the curve, with your eye at the same height.</p>
         <p>From above, the line of sight hits the scale too high: a <b>parallax error</b>.</p><div class="eqline">V₂ = 68.0 ± 0.5 mL &nbsp; (1 mL marks)</div>`},
@@ -2931,7 +2941,7 @@ const GLOSS = [
   ["resolution", "The smallest change an instrument can show (one scale division or one last digit).", "How finely it can read.", "balance 0.01 g"],
   ["analogue instrument", "A scale with a pointer or marks. Uncertainty ± half the smallest division.", "You read a scale with your eye.", "ruler ± 0.5 mm"],
   ["digital instrument", "Shows digits. Uncertainty ± one unit in the last digit.", "You copy a number.", "balance ± 0.01 g"],
-  ["vernier scale", "A small sliding scale that lets you read between the main-scale marks (to 0.1 mm or better).", "A helper scale for tenths of a millimetre.", "caliper 50.4 mm"],
+  ["vernier scale", "A small sliding scale that lets you read between the main-scale marks (here to 0.05 mm).", "A helper scale for small parts of a millimetre.", "caliper 50.40 mm"],
   ["micrometer", "Screw gauge for small lengths: sleeve (0.5 mm) + thimble (0.01 mm).", "Measures thin things very precisely.", "wire diameter 0.52 mm"],
   ["meniscus", "The curved surface of a liquid in a tube. For water read the bottom of the curve.", "The curve at the top of the water.", ""],
   ["mean", "Sum of the readings ÷ number of readings.", "The average.", ""],
@@ -2983,7 +2993,7 @@ const ANS = {
 const TASKS = [
  {id: "pre", title: "1 · Pre-lab: measure and sort", time: "≈ 20 min", steps: [
   {type: "num", setup: {s: 1, inst: "ruler", opt: "l"}, text: "Q1 · Metre ruler: measure the length of the block (both ends!).", answer: () => rulerReading(DATA.block.l), abs: 0.6, unit: "mm", hint: "The block starts at the 10 mm mark: length = end reading − 10 mm. Uncertainty ± 1 mm (two readings of ± 0.5 mm)."},
-  {type: "num", setup: {s: 1, inst: "vernier", opt: "h"}, text: "Q2 · Vernier caliper: measure the height of the block.", answer: () => DATA.block.h, abs: 0.06, unit: "mm", hint: "Main scale left of the vernier 0, then the vernier line that lines up × 0.1 mm."},
+  {type: "num", setup: {s: 1, inst: "vernier", opt: "h"}, text: "Q2 · Vernier caliper: measure the height of the block.", answer: () => DATA.block.h, abs: 0.03, unit: "mm", hint: "Main scale left of the vernier 0, then the vernier line that lines up: each line = 0.05 mm (label 4 = 0.40 mm)."},
   {type: "num", setup: {s: 1, inst: "micro", opt: "h"}, text: "Q2 · Micrometer: measure the same height.", answer: () => DATA.block.h, abs: 0.011, unit: "mm", hint: "Sleeve reading (is a half-mm mark showing?) + thimble × 0.01 mm."},
   {type: "num", setup: {s: 1, inst: "balance", opt: "block"}, text: "Q3 · Digital balance: mass of the block.", answer: () => DATA.block.m, abs: 0.006, unit: "g"},
   {type: "num", setup: {s: 1, inst: "cyl", opt: "V2"}, text: "Q3 · Measuring cylinder: water level with the stone in it (set the eye level first!).", answer: () => DATA.stone.V2, abs: 0.51, unit: "mL"},
