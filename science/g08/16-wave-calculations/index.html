@@ -1,0 +1,1853 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wave Calculations Simulation</title>
+<!--
+  IB MYP 3 Sciences · Grade 8 · Physics Unit 2 Waves · Simulation 06
+  Wave calculations: the equations f = 1/T, v = f λ and speed = distance ÷ time; rearranging with formula triangles;
+  choosing the right equation; unit conversions (kHz, MHz, cm, km, min, ms, standard form); practice from the Waves
+  workbook sections 6, 7, 8, 9 and 23 with typed answers and 5-part worked solutions; noughts and crosses
+  (against Marie or 2 players).
+  Requested by the teacher (27 Nov 2026): "calculations like speed, wavelength, period, frequency; check the workbook".
+  Self-contained: no internet, no external libraries or fonts. Open in any modern browser.
+  The guide is Marie, as in the other Grade 7-8 simulations. No read aloud (teacher, 27 Oct 2026).
+
+  Teacher notes (not shown to students):
+    · Workbook p. 14 (section 9), question 3 is misprinted: "An electromagnetic wave moving through free space at 3 ms-1
+      has a frequency of 4.62 Hz" (the powers of ten are missing). Used here, corrected with the teacher's agreement
+      (27 Nov 2026): v = 3 × 10^8 m/s, f = 4.62 × 10^8 Hz → λ = 0.649 m ≈ 0.65 m.
+    · Speed of sound questions Q7-Q11 (workbook p. 43) use 342 m/s, the value given in Q6 (air at 20 °C).
+      Q11 (jet): the sound takes 10 000 m ÷ 342 m/s = 29.2 s; the jet moves 250 m/s × 29.2 s ≈ 7310 m.
+    · Answers are accepted within about 1 %, or to the number of significant figures given in the question.
+      Typed numbers may use a comma, spaces, "2.45e9" or "2.45 × 10^9".
+
+  File sections: 1 STYLE · 2 MARKUP (8 tabs) · 3 CONFIG · 4 ENGINE · 5 HELPERS · 6-11 TABS 1-6 · 12 UI
+-->
+<style>
+/* ============================ 1 STYLE ============================ */
+:root{
+  --navy:#1F3A5F; --accent:#E65100; --ink:#263238; --muted:#606A72;
+  --bg:#F2F5F9; --card:#FFFFFF; --line:#DDE6F0; --sunk:#EEF2F7; --soft-blue:#E3F2FD;
+  --star:#F9A825; --ok:#2E7D32; --bad:#C62828; --focus:#1565C0;
+  --sen:#1E88E5; --rel:#8E24AA; --mot:#E53935; --nt:#43A047; --cns:#F9A825;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;font-size:18px}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:1rem/1.45 "Segoe UI",Calibri,"Helvetica Neue",Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;min-height:100dvh}
+h2,h3{margin:0}
+p{margin:0}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* header (as in every simulation) */
+header{background:var(--navy);color:#fff;border-bottom:4px solid var(--accent);
+  display:flex;align-items:center;gap:12px;padding:8px 16px;flex-wrap:wrap;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header h1{font-size:1.25rem;margin:0;font-weight:600}
+header .sub{font-size:.85rem;opacity:.85}
+.sub a.home{color:#fff;font-weight:700;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.55);white-space:nowrap}
+header .grow{flex:1}
+.hbtns{display:flex;gap:6px;flex-wrap:wrap}
+.credit{text-align:right;font-size:.74rem;line-height:1.3;opacity:.92;white-space:nowrap}
+.credit a{color:#fff;text-decoration:underline}
+.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;
+  min-height:44px;padding:6px 14px;cursor:pointer;touch-action:manipulation}
+.btn:hover{border-color:var(--navy)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.small{min-height:36px;padding:4px 10px;font-size:.9rem}
+header .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.5);white-space:nowrap}
+header .btn[aria-pressed="true"]{background:rgba(255,255,255,.18)}
+.tbanner{background:#FFF8E1;border-bottom:2px solid #F9A825;padding:6px 16px;font-size:17px;font-weight:600}
+
+/* key bar */
+.keybar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:6px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.keybar .k{display:flex;align-items:center;gap:6px}
+.keybar .k i{display:inline-block;width:22px;height:6px;border-radius:3px}
+.keybar .k i.dot{width:12px;height:12px;border-radius:50%}
+.keybar .tools{margin-left:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.keybar .sum{font-weight:700;color:var(--navy);white-space:nowrap}
+
+/* tabs + panels */
+main{flex:1;display:flex;flex-direction:column;gap:10px;padding:10px 16px 16px;min-height:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+/* main tabs: big coloured buttons (teacher, 27 Oct 2026) */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px}
+.tab{font:inherit;font-size:19px;font-weight:700;border:2px solid var(--navy);border-radius:14px;background:#fff;color:var(--navy);
+  padding:8px 9px;min-height:54px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;
+  box-shadow:0 3px 0 #C5D0DC;transition:background .15s,transform .1s}
+.tab:hover{background:#FFF3E0}
+.tab:active{transform:translateY(2px)}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 3px 0 #BF360C}
+.tab .ic{font-size:23px;line-height:1}
+.tab .tstar{font-size:15px;color:var(--star);margin-left:2px}
+.tab[aria-selected="true"] .tstar{color:#FFE082}
+@media (max-width:1499px){ .tab .tstar{display:none} }   /* 7 tabs: per-tab stars only on big screens; the total ★ stays top right */
+@media (min-width:1500px){ .tabs{gap:10px} .tab{font-size:24px;padding:8px 14px} .tab .ic{font-size:28px} .tab .tstar{font-size:17px} }
+.panel{display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.card > h2{padding:6px 12px;background:#F7F9FC;border-bottom:1px solid var(--line);color:var(--navy);font-weight:600}
+.cb{padding:10px 12px;display:grid;gap:10px;align-content:start;min-height:0}
+.label{font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.hint{color:var(--muted)}
+.grid2{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px){ .grid2{grid-template-columns:minmax(230px,280px) minmax(0,1fr)} }
+.split{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:980px){ .split{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)} }
+.subsw{display:flex;gap:8px;flex-wrap:wrap}
+.subsw .chip{min-height:46px;padding:6px 16px;font-weight:600}
+.chip{font:inherit;border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 11px;
+  min-height:38px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;line-height:1.2}
+.chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip .st{color:var(--star);font-size:15px}
+.chip[aria-pressed="true"] .st{color:#FFE082}
+
+/* Marie, the guide */
+.spexbar{display:flex;align-items:center;gap:10px;min-height:76px}
+.spex{width:72px;height:72px;flex:none}
+.bubble{position:relative;background:#fff;border:2px solid var(--navy);border-radius:14px;padding:8px 12px;line-height:1.4;flex:1;min-width:0}
+.bubble::before{content:"";position:absolute;left:-11px;top:24px;border:10px solid transparent;border-right-color:var(--navy);border-left:0}
+.bubble::after{content:"";position:absolute;left:-7px;top:26px;border:8px solid transparent;border-right-color:#fff;border-left:0}
+.bubble.tip{background:#FFF8E1} .bubble.tip::after{border-right-color:#FFF8E1}
+.bubble.good{background:#E8F5E9} .bubble.good::after{border-right-color:#E8F5E9}
+.bubble.ans{background:var(--soft-blue)} .bubble.ans::after{border-right-color:var(--soft-blue)}
+.spex .lens{fill:#FFE0C2;fill-opacity:.45}
+.spex .m{display:none} .spex[data-mood="talk"] .m-talk,.spex[data-mood="happy"] .m-happy,.spex[data-mood="think"] .m-think,
+.spex[data-mood="wow"] .m-wow,.spex[data-mood="hmm"] .m-hmm{display:inline}
+.spex[data-mood="hmm"] .brow{transform:translateY(-2px)}
+
+/* lists to choose from */
+.obj{font:inherit;display:flex;align-items:center;gap:8px;text-align:left;border:1px solid var(--line);background:#fff;
+  border-radius:10px;padding:6px 10px;min-height:54px;cursor:pointer;line-height:1.2;width:100%}
+.obj .em{font-size:1.6rem;width:34px;text-align:center;flex:none}
+.obj .st{margin-left:auto;color:var(--star);font-size:15px;white-space:nowrap}
+.obj[aria-pressed="true"]{border:2px solid var(--accent);background:#FFF3E0}
+.cardlist{display:grid;gap:6px}
+@media (max-width:859px){ .cardlist{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))} }
+
+/* answers */
+.cats{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.cat{font:inherit;border:1px solid #B0BEC5;background:#fff;border-radius:10px;padding:8px 12px;min-height:52px;cursor:pointer;font-weight:600;line-height:1.25;text-align:left}
+.cat.right{background:#E8F5E9;border:2px solid var(--ok)}
+.cat.wrong{background:#FFEBEE;border-color:var(--bad)}
+.cat:disabled{cursor:default}
+.cats.one{grid-template-columns:minmax(0,1fr)}
+.feedback{min-height:2.4em;border-radius:10px;padding:8px 12px;background:var(--sunk)}
+.feedback:empty{display:none}
+.feedback.tip{background:#FFF8E1;border-left:4px solid #F9A825}
+.feedback.ans{background:var(--soft-blue);border-left:4px solid var(--focus)}
+.feedback.good{background:#E8F5E9;border-left:4px solid var(--ok)}
+.feedback.info{background:var(--sunk);border-left:4px solid #90A4AE}
+.feedback.stop{background:#FFEBEE;border-left:4px solid var(--bad)}
+.didyou{background:#F3E5F5;border-left:4px solid #8E24AA;border-radius:8px;padding:6px 10px}
+.stars{color:var(--star);font-size:1.2rem;letter-spacing:2px}
+.stars .off{color:var(--line)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+/* step player: 👣 Step by step | ▶ Play all */
+.player{display:grid;gap:6px}
+.modesw{justify-content:center}
+.modesw .chip{min-height:38px}
+.stepn{text-align:center;color:var(--muted);font-weight:600;font-size:15px}
+.stepn:empty{display:none}
+.read{background:var(--soft-blue);border-left:5px solid var(--navy);border-radius:10px;padding:8px 12px}
+.qlabel{font-weight:700;color:var(--navy)}
+
+/* drag or tap */
+.tile{font:inherit;border:1px solid #B0BEC5;background:#fff;border-radius:10px;padding:8px 12px;min-height:48px;text-align:left;
+  font-weight:600;line-height:1.25;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 2px 0 var(--line)}
+.tile .em{margin-right:6px}
+.tile.sel{border-color:var(--focus);box-shadow:0 0 0 3px #BBDEFB}
+.tile.lifting{opacity:.3}
+.tile.locked{cursor:default;box-shadow:none;border:2px solid var(--ok);background:#E8F5E9;touch-action:auto}
+.tile.shown{border:2px solid var(--focus);background:var(--soft-blue)}
+.tile.bounce{animation:shake .4s}
+.drag-ghost{position:fixed;z-index:80;pointer-events:none;transform:translate(-50%,-60%) rotate(-3deg);box-shadow:0 10px 24px rgba(0,0,0,.25);max-width:280px}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px;border-radius:12px;background:var(--sunk);min-height:66px}
+.bank:empty::after{content:"✔ All placed";color:var(--muted);align-self:center}
+.slot{border:2px dashed #90A4AE;border-radius:12px;background:#fff;min-height:64px;padding:6px;display:grid;gap:4px;align-content:start;cursor:pointer}
+.slot.hot{border:2px solid var(--focus);background:var(--soft-blue)}
+.slot.shake{animation:shake .4s;border-color:var(--bad)}
+.slot.full{border-style:solid;border-color:var(--ok);cursor:default}
+.slot .sname{font-size:15px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+/* tab 2: neurones */
+.nSvg{width:100%;max-width:760px;display:block;margin:0 auto}
+.labwrap{position:relative;width:100%;max-width:820px;margin:0 auto}
+.labwrap svg{width:100%;display:block}
+.labwrap .slot{position:absolute;transform:translate(-50%,-50%);width:19%;min-height:44px;padding:3px;align-content:center;text-align:center;font-size:17px}
+.labwrap .slot .tile{width:100%;padding:4px 6px;min-height:36px;text-align:center;font-size:16px}
+.labwrap .slot.full{background:#E8F5E9}
+.labwrap .slot.info{cursor:pointer}
+.labwrap .slot.info:hover{box-shadow:0 0 0 3px #BBDEFB}
+.part-on{filter:drop-shadow(0 0 6px #FFB300)}
+.race{display:grid;gap:4px}
+.stop{font-size:15px}
+
+/* quizzes */
+.qhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.qhead h2{color:var(--navy)}
+.qbody{display:grid;gap:12px;max-width:1000px;width:100%;margin:0 auto}
+.qtext{font-weight:600;text-align:center}
+.qpic{display:grid;justify-items:center;gap:6px}
+.qpic .em{font-size:3.4rem;line-height:1.1}
+.qbody .cats{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:.78rem;font-weight:600;color:var(--muted);background:#fff}
+.dot.now{border-color:var(--navy);color:var(--navy)}
+.dot.done{background:var(--star);border-color:var(--star);color:#3E2A00}
+.dot.zero{background:#CFD8DC;border-color:#CFD8DC;color:#37474F}
+.review{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.review li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:7px 12px;border:1px solid var(--line);border-radius:10px}
+.score{font-size:2.6rem;font-weight:700;line-height:1;color:var(--navy)}
+
+/* guide cards */
+.slide{display:grid;gap:10px}
+.slide h3{color:var(--navy)}
+.slide ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.slide .pic{display:grid;justify-items:center}
+.slide .pic svg{width:100%;max-width:560px}
+.slidenav{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.slidenav .pg{color:var(--muted)}
+.kw{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.kw div{border-radius:10px;padding:6px 10px;background:var(--sunk)}
+.kw b{display:block;color:var(--navy)}
+.kw svg{display:block;width:100%;max-width:420px;height:auto;margin:4px auto 0}
+.flow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;font-weight:600}
+.flow span{border-radius:8px;padding:4px 8px;background:var(--sunk)}
+.flow .s{background:#E3F2FD;color:#0D47A1} .flow .r{background:#F3E5F5;color:#6A1B9A} .flow .m{background:#FFEBEE;color:#B71C1C}
+
+/* overlays */
+.overlay{position:fixed;inset:0;background:rgba(31,58,95,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.overlay.on{display:flex}
+.overlay .box{background:#fff;border-radius:14px;max-width:780px;width:100%;max-height:92vh;overflow:auto;padding:16px 20px;display:grid;gap:10px}
+.overlay h3{margin:.1em 0 .2em;color:var(--navy)}
+.overlay li{margin:.2em 0}
+#present .box{max-width:1200px;width:96vw;height:94vh;max-height:none;font-size:1.3rem;align-content:start}
+#present .slide h3{font-size:2rem}
+#present .spex{width:110px;height:110px}
+#present .bubble{font-size:1.3rem}
+
+/* certificate */
+.certwrap{display:grid;gap:12px;justify-items:center}
+.sheet{width:100%;max-width:1000px;aspect-ratio:297/210;border:10px double var(--navy);border-radius:16px;background:#fff;
+  padding:3% 4%;display:grid;grid-template-rows:auto auto auto 1fr auto;gap:1.2%;text-align:center;position:relative;container-type:inline-size;overflow:hidden}
+.sheet .t1{font-size:max(15px,1.9cqw);letter-spacing:.2em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.sheet .t2{font-size:max(26px,4.6cqw);font-weight:800;color:var(--navy);line-height:1.1}
+.sheet .who{font-size:max(24px,4.2cqw);font-weight:700;color:var(--accent);border-bottom:2px solid var(--line);padding:0 4%;justify-self:center;min-width:50%}
+.sheet .for{font-size:max(14px,1.8cqw)}
+.sheet .badges{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.2cqw;align-content:center}
+.sheet .foot{display:flex;justify-content:space-between;align-items:end;font-size:max(12px,1.5cqw);color:var(--muted);gap:10px}
+.sheet .foot .sig{border-top:1px solid #90A4AE;padding-top:2px;min-width:30%}
+.sheet .marie{position:absolute;right:3%;top:4%;width:12%}
+.sheet .seal{position:absolute;left:3%;top:4%;width:11%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#FFE082,#F9A825);
+  display:grid;place-items:center;font-size:max(14px,2.4cqw);font-weight:800;color:#5D4037;box-shadow:0 0 0 4px #FFF8E1,0 0 0 6px #F9A825}
+.badge{display:grid;justify-items:center;gap:1px;padding:.6cqw .3cqw;border-radius:12px;border:2px dashed #CFD8DC;text-align:center;font-size:max(11px,1.35cqw);color:#90A4AE;line-height:1.15}
+.badge .em{font-size:max(22px,3.6cqw);filter:grayscale(1);opacity:.4;line-height:1.1}
+.badge.on{border:2px solid var(--star);background:#FFFDE7;color:var(--ink)}
+.badge.on .em{filter:none;opacity:1}
+.badge .how{font-size:max(10px,1.1cqw);color:var(--muted)}
+.word{font:inherit;font-size:20px;min-height:44px;padding:4px 8px;border:1px solid #B0BEC5;border-radius:8px}
+#printArea{display:none}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:12px;
+  z-index:90;box-shadow:0 8px 20px rgba(0,0,0,.25);font-weight:600;display:none}
+.toast.on{display:block;animation:pop .35s}
+@keyframes pop{from{transform:translate(-50%,20px);opacity:0}}
+footer{color:var(--muted);font-size:.85rem;padding:0 16px 12px}
+
+/* big text, as in the Grade 7 simulations: 20 px for everything students read or press, labels at least 15 px */
+.card > h2{font-size:19px}
+.keybar{font-size:16px}
+main .btn,.overlay .btn,.cat,.obj,.chip,.tile{font-size:20px}
+.read,.feedback,.didyou,.bubble,.steps li,.slide{font-size:20px}
+.label{font-size:15px} .hint{font-size:16px}
+.qtext{font-size:22px} .qhead h2{font-size:20px}
+
+@media (max-width:1099px){ header .sub{font-size:.75rem} }
+@media (max-width:759px){
+  header h1{font-size:1.05rem}
+  .credit{order:3;flex-basis:100%;text-align:left;font-size:.7rem}
+  .credit br{display:none} .credit a{margin-left:6px}
+  .keybar{font-size:14px;gap:2px 10px}
+  .keybar .tools{margin-left:0}
+  .spex{width:56px;height:56px}
+  .bubble{font-size:17px}
+  main .btn,.cat,.obj,.chip,.tile{font-size:18px}
+  .read,.feedback,.didyou,.steps li{font-size:18px}
+  .hbtns .btn{min-height:38px;padding:4px 9px;font-size:.88rem}
+  .labwrap .slot{font-size:13px;width:23%;min-height:36px}
+  .labwrap .slot .tile{font-size:13px;padding:2px 3px;min-height:30px}
+  .labwrap .slot .sname{font-size:11px}
+  .pad{font-size:22px;min-height:180px}
+}
+@media (max-width:599px){ .tab{padding:6px 10px;font-size:20px;min-height:50px} .tab .ic{font-size:22px} .tab .full{display:none} }
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  body > *:not(#printArea){display:none!important}
+  #printArea{display:block}
+  #printArea .sheet{max-width:none;width:100%;aspect-ratio:auto;height:180mm;border-width:8px}
+  #printArea .badge{font-size:11pt} #printArea .badge .em{font-size:28pt} #printArea .badge .how{font-size:8pt}
+}
+@media (prefers-reduced-motion:reduce){ .beating,.tile.bounce,.slot.shake{animation:none} }
+
+/* every view: two columns on one screen (picture left; text, buttons, question right) */
+.fit{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-items:start}
+.fl,.fr{display:grid;gap:8px;align-content:start;min-width:0}
+.fl{justify-items:center}
+.fitcard > .fit{padding:10px 12px}
+.cats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fit .cat{min-height:46px;padding:6px 10px}
+.pic{width:100%;max-width:760px;display:block;margin:0 auto;touch-action:manipulation}
+@media (min-width:900px){
+  .fit{grid-template-columns:max-content minmax(320px,1fr)}
+  .fr{max-height:var(--avail,none);overflow:auto}
+  .fitsvg{max-width:none}
+  .fit .controls,.fit .modesw{justify-content:flex-start}
+  .fit .stepn{text-align:left}
+  .fit.asking .hideq{display:none!important}
+  body.fitmode footer{display:none}
+  .fit .read{font-size:19px;padding:6px 10px}
+  .qbody{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:10px 18px}
+  .qbody .cats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qpic .em{font-size:2.4rem}
+  .review li{padding:4px 10px}
+}
+.mini{display:flex;flex-wrap:wrap;gap:6px}
+.mini .chip{min-height:40px;font-size:18px;padding:4px 12px}
+.slider{display:grid;gap:2px}
+.slider label{font-weight:700;color:var(--navy);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.slider input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
+.slider .ends{display:flex;justify-content:space-between;font-size:15px;color:var(--muted)}
+.big{font-size:22px;font-weight:700;color:var(--navy)}
+.tag{display:inline-block;font-size:15px;font-weight:700;border-radius:99px;padding:1px 10px;color:#fff;background:var(--navy)}
+.tag.ok{background:var(--ok)} .tag.bad{background:var(--bad)} .tag.warn{background:#EF6C00}
+table.rec{border-collapse:collapse;width:100%;font-size:18px}
+table.rec th,table.rec td{border:1px solid var(--line);padding:3px 8px;text-align:left}
+table.rec th{background:#F7F9FC;color:var(--navy)}
+table.rec td.ok{background:#E8F5E9;font-weight:700}
+.part-on{filter:drop-shadow(0 0 6px #FFB300)}
+.lit{filter:drop-shadow(0 0 5px #FFD600)}
+svg text{font-family:"Segoe UI",Calibri,"Helvetica Neue",Arial,sans-serif}
+.hs{cursor:pointer}
+.hs circle{fill:#fff;fill-opacity:.85;stroke:#455A64;stroke-width:2.5}
+.ask .hs:not([data-dis]):hover circle{stroke:var(--focus);stroke-width:4}
+.hs.right circle{fill:var(--ok);fill-opacity:1;stroke:var(--ok)}
+.hs.wrong circle{fill:var(--bad);fill-opacity:.6;stroke:var(--bad)}
+.hs[data-dis]{cursor:default}
+.labwrap .slot{width:18%;min-height:40px;font-size:15px;padding:2px}
+.labwrap .slot .tile{font-size:15px;padding:2px 4px;min-height:34px}
+.labwrap .slot.info{cursor:pointer}
+.labbank{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px;border-radius:12px;background:var(--sunk)}
+.labbank:empty::after{content:"✔ All placed";color:var(--muted)}
+.labbank .tile{font-size:17px;padding:4px 10px;min-height:38px}
+.jobcard{border-radius:12px;padding:10px 14px;background:#FFF8E1;border:2px solid #F9A825;font-size:20px;font-weight:600}
+.steps li{font-size:18px}
+@media (min-width:900px){ .steps li{padding:3px 10px} }
+/* 8 tabs in one row on a 1366 px laptop */
+.tab{font-size:17px;padding:6px 8px;gap:4px;min-height:50px}
+.tab .ic{font-size:20px}
+@media (min-width:1500px){ .tab{font-size:22px;padding:8px 12px} .tab .ic{font-size:26px} }
+@media (max-width:599px){ .tab{padding:6px 9px;font-size:19px;min-height:48px} }
+.bigread{font-size:24px!important;line-height:1.35}
+@media (max-width:759px){ .bigread{font-size:20px!important} }
+
+/* ===== Endocrine system (30 Oct 2026) ===== */
+:root{ --ins:#1E88E5; --glu:#FB8C00; --adr:#E53935; --gluc:#FDD835; --hot:#D84315; --cold:#1565C0 }
+.tabs{gap:5px}
+.tab{font-size:16px;padding:6px 6px;gap:3px}
+@media (min-width:1500px){ .tabs{gap:8px} .tab{font-size:22px;padding:8px 12px} }
+.steps{margin:0;padding-left:1.4em;display:grid;gap:2px}
+.steps li{border-radius:8px;color:var(--muted)}
+.steps li.on{background:#FFF3E0;color:var(--ink);font-weight:600;box-shadow:inset 4px 0 0 var(--accent)}
+.steps li.done{color:var(--ink)}
+.steps li.done::marker{color:var(--ok)}
+.keybar .k b{font-weight:700}
+.hx{display:inline-block;width:13px;height:13px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+/* bins for sorting (3 or 6 columns) */
+.bins{display:grid;gap:8px;width:100%}
+.bins.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bins.c6{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bins .slot{min-height:64px;align-content:start}
+.bins .slot .tile{width:100%;font-size:16px;padding:3px 6px;min-height:0}
+.bins .slot .sname{font-size:15px;display:flex;gap:6px;align-items:center}
+.bins .slot.multi.full{border-style:dashed;border-color:#90A4AE}
+.bins .slot.multi.hot{border-style:solid;border-color:var(--focus)}
+.bins .slot.done{border-style:solid;border-color:var(--ok);background:#F1F8E9}
+.sbank{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px;border-radius:12px;background:var(--sunk);min-height:56px}
+.sbank:empty::after{content:"✔ All placed";color:var(--muted);align-self:center}
+.sbank .tile{font-size:17px;padding:4px 10px;min-height:38px}
+@media (max-width:699px){ .bins.c3,.bins.c6{grid-template-columns:repeat(2,minmax(0,1fr))} }
+/* flow diagrams with slots */
+.flowgrid{display:grid;gap:6px;width:100%}
+.flowrow{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:4px;align-items:stretch}
+.flowrow .rh{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:800;text-align:center;border-radius:8px;padding:4px 2px;color:#fff;font-size:15px}
+.flowrow .slot{min-height:58px;position:relative;align-content:center;padding:3px}
+.flowrow .slot:not(:last-child)::after{content:"→";position:absolute;right:-12px;top:50%;transform:translateY(-50%);font-weight:900;color:var(--navy);z-index:2}
+.flowrow .slot .tile{width:100%;font-size:15px;padding:3px 5px;min-height:0}
+.flowrow .slot .sname{font-size:13px}
+@media (max-width:699px){ .flowrow{grid-template-columns:minmax(0,1fr)} .flowrow .rh{writing-mode:horizontal-tb;transform:none} .flowrow .slot:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-14px} }
+.tc3{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;width:100%;align-items:start}
+.tc3 .col{display:grid;gap:6px;border-radius:12px;padding:8px}
+.tc3 .col h3{font-size:19px;text-align:center}
+.tc3 .col.hot{background:#FBE9E7} .tc3 .col.hot h3{color:var(--hot)}
+.tc3 .col.cold{background:#E3F2FD} .tc3 .col.cold h3{color:var(--cold)}
+.tc3 .mid{align-self:center;text-align:center;font-weight:800;color:var(--ok);font-size:20px;border:3px solid var(--ok);border-radius:50%;width:110px;height:110px;display:grid;place-items:center;background:#fff;line-height:1.15}
+.tc3 .slot{min-height:40px;align-content:center;padding:3px}
+.tc3 .row{display:grid;gap:5px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.tc3 .col{gap:4px!important;padding:6px!important}
+.tc3 .slot .tile{width:100%;font-size:16px;padding:3px 6px;min-height:0}
+.tc3 .sub{font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+@media (max-width:699px){ .tc3{grid-template-columns:minmax(0,1fr)} .tc3 .mid{justify-self:center} }
+/* chips that toggle (scenario responses) */
+.pickset{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pick{font:inherit;font-size:17px;font-weight:600;border:2px solid var(--line);background:#fff;border-radius:10px;padding:4px 10px;min-height:40px;cursor:pointer;text-align:left;line-height:1.2}
+.pick[aria-pressed="true"]{border-color:var(--navy);background:#E8EAF6}
+.pick.right{border-color:var(--ok);background:#E8F5E9}
+.pick.wrong{border-color:var(--bad);background:#FFEBEE}
+.pick:disabled{cursor:default}
+/* info cards */
+.icard{border-radius:12px;padding:8px 12px;background:#fff;border:2px solid var(--line);display:grid;gap:4px;font-size:19px}
+.icard h3{font-size:20px;color:var(--navy)}
+.meters{display:grid;gap:6px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px}
+.btn.ins{background:var(--ins);border-color:var(--ins);color:#fff;font-weight:700}
+.btn.glu{background:var(--glu);border-color:var(--glu);color:#fff;font-weight:700}
+.bigbtn{min-height:60px;font-size:22px!important;padding:8px 18px}
+.btn.hit{animation:hit .35s ease-out}
+@keyframes hit{40%{transform:scale(1.09);filter:brightness(1.35)}}
+.gstat{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:19px;font-weight:600}
+.gstat b{color:var(--navy)}
+.dsteps{display:flex;flex-wrap:wrap;gap:6px}
+.dsteps span{padding:4px 11px;border-radius:99px;background:var(--sunk);color:#606A72;font-size:16px;font-weight:700}
+.dsteps .on{background:var(--navy);color:#fff}
+.dsteps .ok{background:#C8E6C9;color:#1B5E20}
+.cats.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:699px){ .cats.three{grid-template-columns:minmax(0,1fr)} }
+.typecards{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.typecards div{border-radius:10px;padding:6px 10px;background:var(--sunk);font-size:17px}
+.typecards .tt{display:block;color:var(--navy);font-weight:700}
+@media (max-width:699px){ .typecards,.pickset{grid-template-columns:minmax(0,1fr)} }
+.sheet .badges{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pulse{animation:pulse 0.6s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+.shiver{animation:shiv .12s infinite alternate}
+@keyframes shiv{from{transform:translateX(-1.5px)}to{transform:translateX(1.5px)}}
+@media (prefers-reduced-motion:reduce){ .pulse,.shiver,.btn.hit{animation:none} }
+.beat,.pulse{transform-box:fill-box;transform-origin:center}
+
+#lpWrap .slot{width:31%;min-height:52px} #lpWrap .slot .tile{font-size:14px;padding:2px 4px}
+/* bigger letters (teacher, 31 Oct 2026): one place for the sizes. Laptop · board 1500 px+ · phone */
+:root{--t:23px;--t2:21px;--t3:19px;--small:18px;--tabf:18px}
+@media (min-width:1500px){ :root{--t:26px;--t2:24px;--t3:21px;--small:19px;--tabf:24px} }
+@media (max-width:759px){ :root{--t:20px;--t2:18px;--t3:16px;--small:15px;--tabf:19px} }
+header{padding-top:3px;padding-bottom:3px}
+header h1{font-size:24px;line-height:1.15}
+header .sub{font-size:16px}
+.credit{font-size:14px}
+.hbtns .btn{min-height:38px;padding:3px 10px;font-size:18px}
+.keybar{font-size:var(--t3);padding:2px 16px}
+.spexbar{min-height:58px}
+.spex{width:56px;height:56px}
+.bubble{font-size:var(--t);padding:4px 12px;line-height:1.3}
+.bubble::before{top:16px}
+.bubble::after{top:18px}
+.tab{font-size:var(--tabf);padding:4px 6px;min-height:44px}
+.tab .ic{font-size:calc(var(--tabf) + 3px)}
+.subsw{gap:6px}
+.subsw .chip{min-height:42px;padding:3px 12px;font-size:var(--t2)}
+main .btn,.overlay .btn,.cat,.obj,.chip,.tile,.pick,.word{font-size:var(--t)}
+.mini .chip{font-size:var(--t2);min-height:42px}
+.read,.feedback,.didyou,.slide{font-size:var(--t);line-height:1.32}
+.fit .read{font-size:var(--t);padding:5px 10px}
+.steps li{font-size:var(--t2);line-height:1.28}
+.label,.hint,.slider .ends,.tag,.stop{font-size:var(--t3)}
+.qtext{font-size:calc(var(--t) + 2px)} .qhead h2{font-size:var(--t)}
+.card > h2{font-size:var(--t)}
+.big{font-size:calc(var(--t) + 2px)}
+.bigread{font-size:calc(var(--t) + 3px)!important}
+.gstat{font-size:var(--t)}
+.jobcard{font-size:var(--t)}
+.icard{font-size:var(--t2)}
+table.rec{font-size:var(--t2)}
+.typecards div{font-size:var(--t3)}
+.dsteps span{font-size:var(--t3)}
+.labwrap .slot{font-size:var(--small)}
+.labwrap .slot .tile,.labbank .tile,.sbank .tile{font-size:var(--small)}
+.bins .slot .tile,.tc3 .slot .tile,.flowrow .slot .tile{font-size:var(--small)}
+.slot .sname,.bins .slot .sname,.flowrow .slot .sname,.tc3 .sub{font-size:16px}
+.flowrow .rh{font-size:var(--small)}
+.tc3 .col h3{font-size:var(--t2)}
+.tc3 .mid{font-size:var(--t2)}
+.sheet .t1{font-size:max(17px,2.2cqw)} .sheet .t2{font-size:max(30px,5.2cqw)} .sheet .who{font-size:max(27px,4.8cqw)}
+.sheet .for{font-size:max(16px,2cqw)} .sheet .foot{font-size:max(14px,1.7cqw)}
+.badge{font-size:max(13px,1.55cqw)} .badge .how{font-size:max(12px,1.25cqw)}
+#present .box,#present .bubble{font-size:1.45rem}
+#present .slide h3{font-size:2.2rem}
+#wyPick .chip{font-size:var(--t3);padding:3px 8px}
+.fit:has(.feedback:not(:empty)) .steps,.fit:has(.feedback:not(:empty)) .fr > .typecards{display:none}
+@media (min-width:900px) and (max-height:820px){ .fit .cats .cat.wrong,.fit .cats .cat[disabled]:not(.right),.fit:has(#scNext:not([hidden])) #scRead{display:none} }
+footer{font-size:16px}
+
+
+/* ===== Waves (26 Nov 2026) ===== */
+:root{ --red:#E53935; --en:#2E7D32; --osc:#8E24AA; --rope:#1565C0 }
+/* 8 tabs in one row on a 1366 px laptop */
+.tabs{gap:5px}
+.tab{padding:4px 7px;gap:3px}
+@media (min-width:1500px){ .tabs{gap:8px} .tab{font-size:22px;padding:6px 12px} .tab .ic{font-size:25px} }
+.bins.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bins .slot.mech{background:#FFF8E1} .bins .slot.em{background:#F3E5F5}
+.bins .slot.tr{background:#E3F2FD} .bins .slot.lo{background:#E8F5E9}
+#wsBins .slot,#lcBins .slot{min-height:110px}
+/* words explained on tap */
+.w{border-bottom:2px dotted var(--focus);cursor:help}
+.w:hover{background:#E3F2FD}
+/* number answers */
+.numrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.numf{display:inline-flex;gap:6px;align-items:center;font-weight:700;color:var(--navy);font-size:var(--t)}
+.word.num{width:130px;text-align:center;font-size:var(--t)}
+.word.num.okv{border:2px solid var(--ok);background:#E8F5E9}
+.word.num.badv{border:2px solid var(--bad);background:#FFEBEE}
+.word.num:disabled{color:var(--ink)}
+/* the 5-part worked solution */
+.five{display:grid;gap:3px;border:2px solid var(--navy);border-radius:12px;padding:6px 12px;background:#fff;font-size:var(--t3)}
+.five > div{display:grid;grid-template-columns:minmax(110px,150px) 1fr;gap:8px;align-items:baseline}
+.five > div > b{color:var(--accent)}
+.five .eq{font-weight:700;color:var(--navy)}
+.readout{font-size:calc(var(--t) + 2px);font-weight:700;color:var(--navy);display:flex;flex-wrap:wrap;gap:4px 18px}
+.readout span{white-space:nowrap}
+.mission{border:2px solid #F9A825;background:#FFF8E1;border-radius:12px;padding:6px 12px;font-size:var(--t);display:grid;gap:6px}
+.mission .mh{font-size:var(--t3);font-weight:800;color:#E65100;text-transform:uppercase;letter-spacing:.04em}
+.need{color:#6D4C41;font-weight:600}
+.ctlrow{display:flex;flex-wrap:wrap;gap:6px}
+.ctlrow .chip{min-height:42px;font-size:var(--t2);padding:3px 11px}
+.slider label{font-size:var(--t2)}
+.slider input[type=range]{height:30px}
+#alWrap .slot{width:20%}
+.calcq{font-size:calc(var(--t) + 2px);font-weight:600}
+.mpic{display:block;width:100%;max-width:460px;margin:0 auto}
+.sheet .badges{grid-template-columns:repeat(6,minmax(0,1fr))}
+.lab2{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){ .lab2{grid-template-columns:max-content minmax(300px,1fr);align-items:start} }
+.dragme{cursor:grab;touch-action:none}
+.dragme:active{cursor:grabbing}
+
+/* ===== Wave calculations (27 Nov 2026) ===== */
+.tabs{gap:5px}
+.tab{padding:4px 7px;gap:3px}
+.mission .mh{display:flex;gap:8px;align-items:center}
+.sheet .badges{grid-template-columns:repeat(6,minmax(0,1fr))}
+table.rec input.word.num{width:110px;font-size:var(--t3);min-height:36px;padding:2px 6px}
+.ncwrap{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){ .ncwrap{grid-template-columns:minmax(380px,520px) minmax(0,1fr);align-items:start} }
+.ncboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;aspect-ratio:1/1;max-height:calc(var(--avail,600px) - 20px)}
+.ncsq{font:inherit;font-size:15px;line-height:1.2;border:3px solid #B0BEC5;border-radius:12px;background:#fff;cursor:pointer;padding:6px;display:grid;place-items:center;text-align:center;position:relative;overflow:hidden}
+.ncsq:hover{border-color:var(--navy)}
+.ncsq.sel{border-color:var(--focus);box-shadow:0 0 0 3px #BBDEFB}
+.ncsq .mk{font-size:64px;font-weight:900;line-height:1}
+.ncsq.x{background:#E3F2FD;border-color:#1E88E5;cursor:default} .ncsq.x .mk{color:#1565C0}
+.ncsq.o{background:#FCE4EC;border-color:#D81B60;cursor:default} .ncsq.o .mk{color:#AD1457}
+.ncsq.win{box-shadow:0 0 0 4px #FDD835;animation:pulse .6s infinite alternate}
+.triwrap{display:grid;justify-items:center;gap:8px}
+.tri text{cursor:pointer;user-select:none}
+.big2{font-size:calc(var(--t) + 8px);font-weight:800;color:var(--navy);text-align:center}
+.mission .cats.one{grid-template-columns:1fr 1fr;gap:5px}
+.mission .cats.one .cat{padding:4px 8px;min-height:0;font-size:calc(var(--t) - 2px)}
+/* the worked solution replaces the feedback line (saves a row) */
+.feedback:has(+ [id$="Five"]:not(:empty)){display:none}
+@media (max-width:899px){ .ncboard{max-height:none;width:100%} .ncsq{font-size:13px;padding:4px}
+  table.rec input.word.num{width:68px} table.rec th, table.rec td{padding:4px 5px} }
+</style>
+</head>
+<body>
+<!-- ============================ 2 MARKUP ============================ -->
+<header>
+  <div>
+    <h1>Wave calculations</h1>
+    <div class="sub"><a class="home" href="https://school.taneski.com/science/g08/#physics" title="Back to Grade 8 science">← All Grade 8 science</a> · IB MYP 3 · Unit 2 Waves · with Marie</div>
+  </div>
+  <div class="grow"></div>
+  <div class="hbtns">
+    <button class="btn" id="guideBtn">📖 Marie's guide</button>
+    <button class="btn" id="soundBtn" aria-pressed="false" aria-label="Sound on or off">🔇 Sound</button>
+    <button class="btn" id="helpBtn" aria-label="How to use">? How to use</button>
+  </div>
+  <div class="credit">Biljana Taneska · Science teacher<br><a href="mailto:btaneska@vis.ac.at">btaneska@vis.ac.at</a></div>
+</header>
+
+<div class="keybar" aria-label="Key">
+  <span class="k"><b>f = 1 / T</b></span>
+  <span class="k"><b>v = f × λ</b></span>
+  <span class="k"><b>speed = distance ÷ time</b></span>
+  <span class="k hint">v m/s · f Hz · λ m · T s · d m · t s · type 3e8 or 3 × 10^8 for 3 × 10⁸</span>
+  <div class="tools"><span class="sum" id="starSum">★ 0</span></div>
+</div>
+
+<main>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-eq" aria-selected="true" aria-controls="eq"><span class="ic">🔺</span>1<span class="full"> · Equations</span><span class="tstar" data-ts="eq"></span></button>
+    <button class="tab" role="tab" id="tab-un" aria-selected="false" aria-controls="un"><span class="ic">🔄</span>2<span class="full"> · Units</span><span class="tstar" data-ts="un"></span></button>
+    <button class="tab" role="tab" id="tab-tf" aria-selected="false" aria-controls="tf"><span class="ic">⏱️</span>3<span class="full"> · T and f</span><span class="tstar" data-ts="tf"></span></button>
+    <button class="tab" role="tab" id="tab-vf" aria-selected="false" aria-controls="vf"><span class="ic">〰️</span>4<span class="full"> · v = f λ</span><span class="tstar" data-ts="vf"></span></button>
+    <button class="tab" role="tab" id="tab-sp" aria-selected="false" aria-controls="sp"><span class="ic">🔊</span>5<span class="full"> · Speed</span><span class="tstar" data-ts="sp"></span></button>
+    <button class="tab" role="tab" id="tab-nc" aria-selected="false" aria-controls="nc"><span class="ic">⭕</span>6<span class="full"> · Noughts &amp; crosses</span><span class="tstar" data-ts="nc"></span></button>
+    <button class="tab" role="tab" id="tab-test" aria-selected="false" aria-controls="test"><span class="ic">🏆</span>7<span class="full"> · Test yourself</span><span class="tstar" data-ts="test"></span></button>
+    <button class="tab" role="tab" id="tab-cert" aria-selected="false" aria-controls="cert"><span class="ic">🏅</span>8<span class="full"> · Certificate</span></button>
+  </div>
+
+  <!-- 1 EQUATIONS -->
+  <section class="panel" id="eq" role="tabpanel" aria-labelledby="tab-eq">
+    <div class="spexbar" data-spex="eq"></div>
+    <div class="subsw" data-subs="eq">
+      <button class="chip" data-sub="eTri" aria-pressed="true">🔺 Formula triangles</button>
+      <button class="chip" data-sub="eWhy" aria-pressed="false">▶ Where v = f λ comes from</button>
+      <button class="chip" data-sub="eWhich" aria-pressed="false">🤔 Which equation?</button>
+      <button class="chip" data-sub="eCheck" aria-pressed="false">✅ Check <span class="st" data-cs="eq"></span></button>
+    </div>
+    <div class="card fitcard" id="eTri">
+      <div class="fit">
+        <div class="fl"><div class="triwrap"><div class="mini" id="etPick"></div><svg class="pic fitsvg tri" id="etSvg" viewBox="0 0 520 330" data-maxw="620" aria-label="A formula triangle; tap the quantity you want to find"></svg></div></div>
+        <div class="fr">
+          <p class="read"><b>Tap the quantity you want to find.</b> Cover it with your finger: what is left shows you how to work it out. Side by side = multiply, one above the other = divide.</p>
+          <p class="big2" id="etOut"></p>
+          <div class="mission" id="etMission"></div>
+          <div class="feedback" id="etFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="eWhy" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="eWhySvg" viewBox="0 0 640 400" data-maxw="860" aria-label="A wave moves past a flag: in one time period T exactly one wavelength passes, so v = λ ÷ T = f × λ"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="eWhySteps"></ol>
+          <div class="player hideq" id="eWhyCtl"></div>
+          <div id="eWhyAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="eWhyQ"></p><div class="cats one" id="eWhyCats"></div></div>
+          <div class="feedback" id="eWhyFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="eWhich" hidden>
+      <div class="cb">
+        <div class="qbody"><div class="qpic"><div class="em" id="ewEm"></div><p class="qtext" id="ewText"></p></div><div class="cats" id="ewCats"></div></div>
+        <div class="feedback" id="ewFb" aria-live="polite"></div>
+        <div class="controls"><span class="dots" id="ewDots"></span><button class="btn primary" id="ewNext" hidden>Next →</button></div>
+      </div>
+    </div>
+    <div class="card fitcard" id="eCheck" hidden><div class="cb" data-check="eq"></div></div>
+  </section>
+
+  <!-- 2 UNITS -->
+  <section class="panel" id="un" role="tabpanel" aria-labelledby="tab-un" hidden>
+    <div class="spexbar" data-spex="un"></div>
+    <div class="subsw" data-subs="un">
+      <button class="chip" data-sub="uDrill" aria-pressed="true">🔄 Convert first! · 10</button>
+      <button class="chip" data-sub="uCheck" aria-pressed="false">✅ Check <span class="st" data-cs="un"></span></button>
+    </div>
+    <div class="card fitcard" id="uDrill"><div class="cb"><div class="qhead"><h2 id="udHead"></h2><div class="dots" id="udDots"></div></div>
+          <p class="calcq" id="udQ"></p><div class="numrow" id="udBox"></div><div class="feedback" id="udFb" aria-live="polite"></div><div id="udFive"></div>
+          <div class="controls"><button class="btn primary" id="udNext" hidden>Next →</button></div></div></div>
+    <div class="card fitcard" id="uCheck" hidden><div class="cb" data-check="un"></div></div>
+  </section>
+
+  <!-- 3 T AND F -->
+  <section class="panel" id="tf" role="tabpanel" aria-labelledby="tab-tf" hidden>
+    <div class="spexbar" data-spex="tf"></div>
+    <div class="subsw" data-subs="tf">
+      <button class="chip" data-sub="tCalc" aria-pressed="true">🧮 Calculate · 7</button>
+      <button class="chip" data-sub="tCheck" aria-pressed="false">✅ Check <span class="st" data-cs="tf"></span></button>
+    </div>
+    <div class="card fitcard" id="tCalc"><div class="cb"><div class="qhead"><h2 id="tcHead"></h2><div class="dots" id="tcDots"></div></div>
+          <p class="calcq" id="tcQ"></p><div class="numrow" id="tcBox"></div><div class="feedback" id="tcFb" aria-live="polite"></div><div id="tcFive"></div>
+          <div class="controls"><button class="btn primary" id="tcNext" hidden>Next →</button></div></div></div>
+    <div class="card fitcard" id="tCheck" hidden><div class="cb" data-check="tf"></div></div>
+  </section>
+
+  <!-- 4 v = f λ -->
+  <section class="panel" id="vf" role="tabpanel" aria-labelledby="tab-vf" hidden>
+    <div class="spexbar" data-spex="vf"></div>
+    <div class="subsw" data-subs="vf">
+      <button class="chip" data-sub="vMach" aria-pressed="true">🌊 Wave machine</button>
+      <button class="chip" data-sub="vCalc" aria-pressed="false">🧮 Calculate · 10</button>
+      <button class="chip" data-sub="vCheck" aria-pressed="false">✅ Check <span class="st" data-cs="vf"></span></button>
+    </div>
+    <div class="card fitcard" id="vMach">
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="vmSvg" viewBox="0 0 680 320" data-maxw="880" aria-label="A wave with a frequency and a wavelength you can set; its speed is calculated"></svg></div>
+        <div class="fr">
+          <div class="slider"><label for="vmF"><span>Frequency (f)</span><span id="vmFv"></span></label><input type="range" id="vmF" min="0.5" max="4" step="0.5" value="1"></div>
+          <div class="slider"><label for="vmL"><span>Wavelength (λ)</span><span id="vmLv"></span></label><input type="range" id="vmL" min="0.5" max="4" step="0.5" value="2"></div>
+          <div class="readout" id="vmRead"></div>
+          <div class="mission" id="vmMission"></div>
+          <div class="feedback" id="vmFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="vCalc" hidden><div class="cb"><div class="qhead"><h2 id="vcHead"></h2><div class="dots" id="vcDots"></div></div>
+          <p class="calcq" id="vcQ"></p><div class="numrow" id="vcBox"></div><div class="feedback" id="vcFb" aria-live="polite"></div><div id="vcFive"></div>
+          <div class="controls"><button class="btn primary" id="vcNext" hidden>Next →</button></div></div></div>
+    <div class="card fitcard" id="vCheck" hidden><div class="cb" data-check="vf"></div></div>
+  </section>
+
+  <!-- 5 SPEED = DISTANCE ÷ TIME -->
+  <section class="panel" id="sp" role="tabpanel" aria-labelledby="tab-sp" hidden>
+    <div class="spexbar" data-spex="sp"></div>
+    <div class="subsw" data-subs="sp">
+      <button class="chip" data-sub="sCalc" aria-pressed="true">🧮 Calculate · 9</button>
+      <button class="chip" data-sub="sTable" aria-pressed="false">🧱 Media table</button>
+      <button class="chip" data-sub="sMore" aria-pressed="false">🌩️ Thunder, echoes, jets · 7</button>
+      <button class="chip" data-sub="sCheck" aria-pressed="false">✅ Check <span class="st" data-cs="sp"></span></button>
+    </div>
+    <div class="card fitcard" id="sCalc"><div class="cb"><div class="qhead"><h2 id="scHead"></h2><div class="dots" id="scDots"></div></div>
+          <p class="calcq" id="scQ"></p><div class="numrow" id="scBox"></div><div class="feedback" id="scFb" aria-live="polite"></div><div id="scFive"></div>
+          <div class="controls"><button class="btn primary" id="scNext" hidden>Next →</button></div></div></div>
+    <div class="card fitcard" id="sTable" hidden>
+      <div class="fit">
+        <div class="fl"><table class="rec" id="stTable"></table></div>
+        <div class="fr">
+          <p class="read">Sound travelled <b>1000 m</b> through each material. Calculate each speed: <b>speed = distance ÷ time</b> (nearest whole m/s), then press ✔ Check.</p>
+          <div class="controls" style="justify-content:flex-start"><button class="btn primary" id="stGo">✔ Check</button></div>
+          <div class="feedback" id="stFb" aria-live="polite"></div>
+          <div id="stAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="stQ"></p><div class="cats one" id="stCats"></div><div class="feedback" id="stFb2" aria-live="polite"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="sMore" hidden><div class="cb"><div class="qhead"><h2 id="smHead"></h2><div class="dots" id="smDots"></div></div>
+          <p class="calcq" id="smQ"></p><div class="numrow" id="smBox"></div><div class="feedback" id="smFb" aria-live="polite"></div><div id="smFive"></div>
+          <div class="controls"><button class="btn primary" id="smNext" hidden>Next →</button></div></div></div>
+    <div class="card fitcard" id="sCheck" hidden><div class="cb" data-check="sp"></div></div>
+  </section>
+
+  <!-- 6 NOUGHTS & CROSSES -->
+  <section class="panel" id="nc" role="tabpanel" aria-labelledby="tab-nc" hidden>
+    <div class="spexbar" data-spex="nc"></div>
+    <div class="card fitcard" id="ncCard">
+      <div class="cb ncwrap">
+        <div class="ncboard" id="ncBoard"></div>
+        <div style="display:grid;gap:8px;align-content:start">
+          <div class="mini" id="ncSet"></div>
+          <div class="mini" id="ncMode"></div>
+          <div class="readout" id="ncTurn"></div>
+          <div id="ncAsk" hidden><p class="calcq" id="ncQ"></p><div class="numrow" id="ncBox"></div></div>
+          <div class="feedback" id="ncFb" aria-live="polite"></div>
+          <div class="controls" style="justify-content:flex-start"><button class="btn" id="ncNew">↺ New game</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 TEST YOURSELF -->
+  <section class="panel" id="test" role="tabpanel" aria-labelledby="tab-test" hidden>
+    <div class="spexbar" data-spex="test"></div>
+    <div class="card"><div class="cb" id="testBox"></div></div>
+  </section>
+
+  <!-- 8 CERTIFICATE -->
+  <section class="panel" id="cert" role="tabpanel" aria-labelledby="tab-cert" hidden>
+    <div class="spexbar" data-spex="cert"></div>
+    <div class="card">
+      <h2>My certificate</h2>
+      <div class="cb certwrap">
+        <label>Your name: <input class="word" id="certName" autocomplete="off" maxlength="40" style="max-width:300px"></label>
+        <div class="sheet" id="certSheet"></div>
+        <div class="controls">
+          <button class="btn primary" id="certPrint">🖨 Print my certificate</button>
+          <button class="btn" id="resetAll">↺ Start again (delete my progress)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- overlays -->
+<div class="overlay" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="box">
+    <h3 id="helpTitle">How to use this simulation</h3>
+    <ol>
+      <li><b>Marie</b> is your guide. <b>📖 Marie's guide</b> (top right) has all the equations and units.</li>
+      <li><b>1 · Equations</b>: formula triangles, where v = f λ comes from, choosing the right equation. <b>2 · Units</b>: convert into SI units first!</li>
+      <li><b>3 · T and f</b>, <b>4 · v = f λ</b>, <b>5 · Speed</b>: the questions from your workbook. Type the number (the unit is given). Then read the 5-step worked solution.</li>
+      <li><b>6 · Noughts &amp; crosses</b>: play against Marie, or with a partner (2 players).</li>
+      <li><b>Numbers</b>: you can type 0.25 or 0,25. Big and small numbers: 3e8 or 3 × 10^8 means 3 × 10⁸ = 300 000 000.</li>
+      <li><b>Wrong answer?</b> The first time you get a tip. The second time the simulation shows the answer.
+        Stars: right first time ★★★ · right after a tip ★★ · answer shown: no stars. Win 6 badges and print your
+        <b>8 · 🏅 Certificate</b>. Your progress is saved in this browser.</li>
+    </ol>
+    <p style="text-align:right"><button class="btn primary" data-close="help">Close</button></p>
+  </div>
+</div>
+
+<div class="overlay" id="present" role="dialog" aria-modal="true" aria-label="Marie's guide">
+  <div class="box">
+    <div class="spexbar" data-spex="present"></div>
+    <div id="presentSlide"></div>
+    <div class="slidenav">
+      <button class="btn" id="pPrev">← Back</button>
+      <span class="pg" id="pPg"></span>
+      <button class="btn primary" id="pNext">Next →</button>
+      <button class="btn" data-close="present">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<div id="printArea"></div>
+
+<footer>Rule 1: choose the equation that has the quantities in the question. Rule 2: convert into SI units first (m, s, Hz, m/s).</footer>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const TEACHER = /[?&#]teacher\b/i.test(location.search + location.hash);   // teacher preview
+
+  /* ============================ 3 CONFIG ============================ */
+  const PRAISE = "You are a real wave calculator.";
+  const Q = (id, em, text, opts, tip, why) => ({ id, em, text, ans: "a", opts: opts.map((o, i) => [String.fromCharCode(97 + i), o]), tip, why });
+  const CHECKS = {
+    eq: [
+      Q("c1", "🔺", "Which equation gives the wavelength?", ["λ = v ÷ f", "λ = v × f", "λ = f ÷ v", "λ = 1 ÷ v"], "Cover λ in the triangle.", "Cover λ: v is over f → <b>λ = v ÷ f</b>."),
+      Q("c2", "⏱️", "Which equation links frequency and time period?", ["f = 1 / T", "f = T", "f = v × T", "f = d ÷ T"], "Frequency is waves per second.", "<b>f = 1 / T</b> and <b>T = 1 / f</b>."),
+      Q("c3", "🤔", "A question gives a speed and a frequency and asks for the wavelength. Use…", ["v = f × λ", "speed = distance ÷ time", "f = 1 / T", "any equation"], "Rule 1: look at the quantities.", "Speed, frequency, wavelength → <b>v = f × λ</b>."),
+    ],
+    un: [
+      Q("c1", "📡", "2 MHz in hertz is…", ["2 000 000 Hz", "2000 Hz", "200 Hz", "0.002 Hz"], "Mega = million.", "2 × 1 000 000 = <b>2 000 000 Hz</b>."),
+      Q("c2", "📏", "35 cm in metres is…", ["0.35 m", "3.5 m", "350 m", "0.035 m"], "100 cm = 1 m.", "35 ÷ 100 = <b>0.35 m</b>."),
+      Q("c3", "⏰", "2 minutes in seconds is…", ["120 s", "60 s", "200 s", "2 s"], "1 min = 60 s.", "2 × 60 = <b>120 s</b>."),
+    ],
+    tf: [
+      Q("c1", "⏱️", "T = 0.5 s. The frequency is…", ["2 Hz", "0.5 Hz", "5 Hz", "50 Hz"], "f = 1 / T", "1 ÷ 0.5 = <b>2 Hz</b>."),
+      Q("c2", "🔁", "f = 20 Hz. The time period is…", ["0.05 s", "20 s", "0.5 s", "2 s"], "T = 1 / f", "1 ÷ 20 = <b>0.05 s</b>."),
+      Q("c3", "🌊", "12 waves pass in 3 s. The frequency is…", ["4 Hz", "36 Hz", "0.25 Hz", "9 Hz"], "Waves ÷ seconds.", "12 ÷ 3 = <b>4 Hz</b>."),
+    ],
+    vf: [
+      Q("c1", "〰️", "f = 10 Hz, λ = 2 m. The wave speed is…", ["20 m/s", "5 m/s", "0.2 m/s", "12 m/s"], "v = f × λ", "10 × 2 = <b>20 m/s</b>."),
+      Q("c2", "📏", "v = 340 m/s, f = 170 Hz. The wavelength is…", ["2 m", "0.5 m", "57 800 m", "510 m"], "λ = v ÷ f", "340 ÷ 170 = <b>2 m</b>."),
+      Q("c3", "↔️", "The speed stays the same and the frequency doubles. The wavelength…", ["halves", "doubles", "stays the same", "becomes zero"], "f × λ must stay the same.", "f × 2 → λ ÷ 2: the wavelength <b>halves</b>."),
+    ],
+    sp: [
+      Q("c1", "🔊", "Sound travels 660 m in 2 s. Its speed is…", ["330 m/s", "1320 m/s", "662 m/s", "0.003 m/s"], "speed = distance ÷ time", "660 ÷ 2 = <b>330 m/s</b>."),
+      Q("c2", "⏱️", "How long does sound take to go 1650 m at 330 m/s?", ["5 s", "0.2 s", "544 500 s", "1980 s"], "time = distance ÷ speed", "1650 ÷ 330 = <b>5 s</b>."),
+      Q("c3", "⛰️", "You hear an echo from a cliff after 2 s (340 m/s). The cliff is…", ["340 m away", "680 m away", "170 m away", "1360 m away"], "There and back.", "340 × 2 ÷ 2 = <b>340 m</b>."),
+    ],
+  };
+  const QBANK = [
+    Q("t1", "⏱️", "A wave has a time period of 0.1 s. Its frequency is…", ["10 Hz", "0.1 Hz", "1 Hz", "100 Hz"], "f = 1 / T", "1 ÷ 0.1 = <b>10 Hz</b>."),
+    Q("t2", "🔁", "A wave has a frequency of 500 Hz. Its time period is…", ["0.002 s", "500 s", "0.5 s", "0.02 s"], "T = 1 / f", "1 ÷ 500 = <b>0.002 s</b>."),
+    Q("t3", "〰️", "f = 4 Hz, λ = 0.5 m. v = ?", ["2 m/s", "8 m/s", "4.5 m/s", "0.125 m/s"], "v = f × λ", "4 × 0.5 = <b>2 m/s</b>."),
+    Q("t4", "📏", "v = 12 m/s, f = 3 Hz. λ = ?", ["4 m", "36 m", "0.25 m", "15 m"], "λ = v ÷ f", "12 ÷ 3 = <b>4 m</b>."),
+    Q("t5", "🎵", "v = 340 m/s, λ = 0.5 m. f = ?", ["680 Hz", "170 Hz", "340.5 Hz", "0.0015 Hz"], "f = v ÷ λ", "340 ÷ 0.5 = <b>680 Hz</b>."),
+    Q("t6", "📻", "A radio wave (3 × 10⁸ m/s) has f = 100 MHz. λ = ?", ["3 m", "3 × 10⁶ m", "0.33 m", "300 m"], "100 MHz = 1 × 10⁸ Hz.", "3 × 10⁸ ÷ 1 × 10⁸ = <b>3 m</b>."),
+    Q("t7", "📡", "4.5 kHz in Hz is…", ["4500 Hz", "450 Hz", "45 000 Hz", "0.0045 Hz"], "kilo = 1000.", "4.5 × 1000 = <b>4500 Hz</b>."),
+    Q("t8", "📏", "8 cm in metres is…", ["0.08 m", "0.8 m", "80 m", "800 m"], "÷ 100.", "8 ÷ 100 = <b>0.08 m</b>."),
+    Q("t9", "🚗", "A car travels 300 m in 15 s. Its speed is…", ["20 m/s", "4500 m/s", "0.05 m/s", "285 m/s"], "speed = distance ÷ time", "300 ÷ 15 = <b>20 m/s</b>."),
+    Q("t10", "🔊", "Sound (340 m/s) travels for 3 s. Distance?", ["1020 m", "113 m", "343 m", "0.009 m"], "distance = speed × time", "340 × 3 = <b>1020 m</b>."),
+    Q("t11", "🌩️", "Thunder is heard 5 s after the lightning (340 m/s). The storm is…", ["1700 m away", "850 m away", "68 m away", "345 m away"], "No echo: no ÷ 2.", "340 × 5 = <b>1700 m</b>."),
+    Q("t12", "↔️", "The speed stays the same and the frequency is halved. The wavelength…", ["doubles", "halves", "stays the same", "becomes four times bigger"], "f × λ stays the same.", "f ÷ 2 → λ × 2: it <b>doubles</b>."),
+    Q("t13", "🌊", "A wave is 15 m long and its period is 18 s. Its speed is about…", ["0.83 m/s", "270 m/s", "1.2 m/s", "33 m/s"], "v = λ ÷ T", "15 ÷ 18 ≈ <b>0.83 m/s</b>."),
+    Q("t14", "🧮", "Which unit is the frequency measured in?", ["hertz (Hz)", "metres (m)", "seconds (s)", "metres per second (m/s)"], "Waves per second.", "<b>Hertz (Hz)</b>."),
+    Q("t15", "🔢", "3 × 10⁸ written out is…", ["300 000 000", "3 000 000", "30 000 000", "3 000 000 000"], "8 zeros.", "3 followed by 8 zeros: <b>300 000 000</b>."),
+    Q("t16", "🦇", "An echo comes back after 0.2 s (340 m/s). The wall is…", ["34 m away", "68 m away", "17 m away", "1700 m away"], "There and back: ÷ 2.", "340 × 0.2 ÷ 2 = <b>34 m</b>."),
+  ];
+  const FIRST_ROUND = ["t1", "t2", "t3", "t4", "t5", "t6", "t7", "t9", "t10", "t11", "t12", "t13"];
+  const WORDS = { dotted: "Like this one! Tap any dotted word to see what it means." };
+
+    /* ============================ 4 ENGINE ============================ */
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs = {}, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const bigger = (n) => (n >= 20 ? n : n <= 13 ? 16 : n <= 15 ? 17 : 18);   // letters in the pictures (teacher, 31 Oct 2026); emoji and big numbers stay
+  const txt = (parent, x, y, s, attrs = {}) => { const t = el("text", { x, y, ...attrs }, parent); if (attrs["font-size"]) t.setAttribute("font-size", bigger(+attrs["font-size"])); t.textContent = s; return t; };
+  const h = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+  const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const reduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // ANIM.k: the step player slows moves down (1.5) or fast-forwards earlier steps for ↺ Replay step (0)
+  const ANIM = { k: 1 };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms * ANIM.k));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // tween: calls f(t) with t from 0 to 1 over ms milliseconds
+  function tween(ms, f) {
+    return new Promise((res) => {
+      if (reduced()) { f(1); return res(); }
+      ms *= ANIM.k;
+      if (ms <= 0) { requestAnimationFrame(() => { f(1); res(); }); return; }
+      const t0 = performance.now();
+      const step = (now) => { const t = Math.min(1, (now - t0) / ms); f(t); if (t < 1) requestAnimationFrame(step); else res(); };
+      requestAnimationFrame(step);
+    });
+  }
+  const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const pathD = (pts) => "M" + pts.map((p) => p.join(" ")).join(" L");
+
+  /* Marie, the guide (same drawing as in the Grade 7 simulations) */
+  const SPEX = `<svg class="spex" viewBox="0 0 100 100" data-mood="talk" aria-hidden="true">
+    <circle cx="50" cy="50" r="49" fill="#DCE3EA"/>
+    <path d="M24 47 Q20 15 50 13 Q80 14 77 47 L78 63 Q73 67 68 60 L32 60 Q27 66 22 61Z" fill="#3B2A22"/>
+    <path d="M10 100 Q12 76 50 71 Q88 76 90 100Z" fill="#7F8C6B"/>
+    <rect x="44.5" y="60" width="11" height="13" rx="3" fill="#E6BFA3"/>
+    <path d="M41 71 L50 86 L35 82Z" fill="#8E9B79" stroke="#6B775A" stroke-width="1"/><path d="M59 71 L50 86 L65 82Z" fill="#8E9B79" stroke="#6B775A" stroke-width="1"/>
+    <circle cx="50" cy="93" r="1.6" fill="#A1887F"/>
+    <circle cx="29.5" cy="47" r="4" fill="#E6BFA3"/><circle cx="70.5" cy="47" r="4" fill="#E6BFA3"/><circle cx="29.3" cy="52.5" r="1.4" fill="#26A69A"/>
+    <ellipse cx="50" cy="45" rx="20.5" ry="23" fill="#F0CDB4"/>
+    <path d="M29.5 41 Q29 20 45 18.5 Q63 16.5 72 30 Q74 38 72.5 47 Q67 34 57 31 Q49 29 45 25.5 Q39 31 29.5 41Z" fill="#3B2A22"/>
+    <path d="M44.5 19.5 Q47 23 45.5 27" stroke="#A8A29E" stroke-width="1.6" fill="none"/><path d="M50 21 Q63 21 70 32" stroke="#5A463C" stroke-width="1.2" fill="none"/>
+    <circle cx="37" cy="54" r="3.3" fill="#F48FB1" opacity=".35"/><circle cx="63" cy="54" r="3.3" fill="#F48FB1" opacity=".35"/>
+    <g class="brow" stroke="#3B2A22" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M35 35.5 q5 -2.5 10 -0.5"/><path d="M55 35 q5 -2 10 0.5"/></g>
+    <circle cx="41" cy="44" r="2.2" fill="#4E342E"/><circle cx="59" cy="44" r="2.2" fill="#4E342E"/>
+    <path d="M50 46 q-2.2 5 0 6.2" stroke="#D49F82" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <rect class="lens" x="32" y="37.5" width="16.5" height="13.5" rx="6" stroke="#B98A70" stroke-width="1.2"/>
+    <rect class="lens" x="51.5" y="37.5" width="16.5" height="13.5" rx="6" stroke="#B98A70" stroke-width="1.2"/>
+    <path d="M48.5 42 q1.5 -1.6 3 0 M32 41 L28 40 M68 41 L72 40" stroke="#B98A70" stroke-width="1.1" fill="none"/>
+    <ellipse class="m m-talk" cx="50" cy="58.5" rx="3.6" ry="2.6" fill="#B5545C"/>
+    <path class="m m-happy" d="M43 56.5 Q50 63.5 57 56.5Z" fill="#B5545C"/>
+    <path class="m m-think" d="M45.5 59 h8" stroke="#B5545C" stroke-width="2" stroke-linecap="round"/>
+    <circle class="m m-wow" cx="50" cy="59" r="3.2" fill="#B5545C"/>
+    <path class="m m-hmm" d="M44 59.5 q3 -2.2 6 0 t6 0" stroke="#B5545C" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>`;
+  function spexBar(name) {
+    const bar = document.querySelector(`[data-spex="${name}"]`);
+    if (bar && !bar.firstChild) bar.innerHTML = SPEX + `<div class="bubble" aria-live="polite"></div>`;
+    return bar;
+  }
+  function say(name, html, mood = "talk", cls = "") {
+    const bar = spexBar(name); if (!bar) return;
+    bar.querySelector(".spex").dataset.mood = mood;
+    const b = bar.querySelector(".bubble"); b.className = "bubble" + (cls ? " " + cls : ""); b.innerHTML = html;
+  }
+
+  /* sound: off by default; tiny tones made in the browser */
+  let actx = null;
+  function beep(f, d, type = "sine", v = 0.06, when = 0) {
+    if (!P.sound || ANIM.k === 0) return;   // silent while fast-forwarding
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + when;
+      o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + 0.02);
+    } catch (e) {}
+  }
+  const SND = {
+    zap: () => beep(880, 0.08, "square", 0.03),
+    pop: () => beep(520, 0.07, "sine", 0.05),
+    star: () => { beep(660, 0.12); beep(990, 0.18, "sine", 0.06, 0.1); },
+    tip: () => beep(250, 0.22, "triangle", 0.07),
+    badge: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.18, "sine", 0.06, i * 0.11)),
+  };
+
+  /* progress: stars, badges – saved in this browser */
+  const STORE = "g8-wavecalc-v1";
+  const TABK = ["eq", "un", "tf", "vf", "sp", "nc", "test"];
+  const P = { stars: Object.fromEntries(TABK.map((t) => [t, {}])), done: {}, badges: {}, name: "", sound: false, seenIntro: false, testRounds: 0 };
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(P)); } catch (e) {} }
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORE) || "{}");
+      for (const k in d) if (k in P) P[k] = d[k];
+      for (const t of TABK) P.stars[t] = P.stars[t] || {};
+      P.done = P.done || {};
+    } catch (e) {}
+  }
+  const starsOf = (st) => (st.revealed ? 0 : st.mistakes ? 2 : 3);
+  const starsHTML = (n, of = 3) => `<span class="stars" aria-label="${n} stars">${"★".repeat(n)}<span class="off">${"★".repeat(Math.max(0, of - n))}</span></span>`;
+  const tabStars = (t) => Object.values(P.stars[t]).reduce((s, n) => s + n, 0);
+  const has = (t, id) => id in P.stars[t];
+  const all = (t, list, pre) => list.every((c) => has(t, pre + c.id));
+  const BADGES = [
+    { id: "eq", em: "🔺", name: "Equation expert", how: "triangles, where v = f λ comes from, which equation", got: () => all("eq", ETM, "") && has("eq", "why") && all("eq", EW, "ew-") },
+    { id: "un", em: "🔄", name: "Unit converter", how: "all 10 unit conversions", got: () => all("un", UD, "ud-") },
+    { id: "tf", em: "⏱️", name: "Period pro", how: "all 7 T and f questions", got: () => all("tf", TC, "tc-") },
+    { id: "vf", em: "〰️", name: "Wave speed star", how: "wave machine and 10 v = f λ questions", got: () => all("vf", VMM, "") && all("vf", VC, "vc-") },
+    { id: "sp", em: "🔊", name: "Sound speedster", how: "speed of sound, the media table and more", got: () => all("sp", SC, "sc-") && has("sp", "table") && all("sp", SM, "sm-") },
+    { id: "nc", em: "⭕", name: "Noughts & crosses champ", how: "beat Marie at noughts and crosses", got: () => has("nc", "win") },
+  ];
+    function toast(msg) { const t = $("toast"); t.innerHTML = msg; t.classList.remove("on"); void t.offsetWidth; t.classList.add("on"); clearTimeout(toast.k); toast.k = setTimeout(() => t.classList.remove("on"), 3200); }
+  let curTab = "eq";
+  function refreshStars() {
+    let total = 0;
+    for (const t in P.stars) { const n = tabStars(t); total += n; const s = document.querySelector(`[data-ts="${t}"]`); if (s) s.textContent = n ? "★" + n : ""; }
+    $("starSum").textContent = "★ " + total;
+    for (const t in CHECKS) {
+      const n = CHECKS[t].reduce((s, q) => s + (P.stars[t]["chk-" + q.id] ?? 0), 0), any = CHECKS[t].some((q) => has(t, "chk-" + q.id));
+      const c = document.querySelector(`[data-cs="${t}"]`); if (c) c.textContent = any ? "★" + n : "";
+    }
+    for (const b of BADGES) if (!P.badges[b.id] && b.got()) {
+      P.badges[b.id] = new Date().toISOString().slice(0, 10);
+      toast(`${b.em} New badge: <b>${b.name}</b>!`); SND.badge();
+      if (curTab !== "cert") setTimeout(() => say(curTab, `${b.em} You won the <b>${b.name}</b> badge! See 🏅 Certificate.`, "happy", "good"), 900);
+    }
+    save();
+  }
+  function addStars(tab, id, n) {
+    P.stars[tab][id] = Math.max(P.stars[tab][id] ?? -1, n);
+    if (n) SND.star();
+    refreshStars();
+  }
+  function fbSet(e, cls, html) { e.className = "feedback " + cls; e.innerHTML = html; }
+
+  /* questions: 1st wrong → a tip, 2nd wrong → the answer is shown.
+     opts = [value, html] makes buttons in box; or items = existing elements with data-v (e.g. the body labels) */
+  const setDis = (b, v) => { if ("disabled" in b) b.disabled = v; else if (v) b.setAttribute("data-dis", ""); else b.removeAttribute("data-dis"); };
+  const isDis = (b) => ("disabled" in b ? b.disabled : b.hasAttribute("data-dis"));
+  function ask({ box, fb, opts, items, correct, tip, answer, good, cls = "cat", spex, onDone }) {
+    const st = { mistakes: 0, revealed: false, done: false };
+    let btns;
+    if (items) { btns = items; btns.forEach((b) => { setDis(b, false); b.classList.remove("right", "wrong"); }); box.classList.add("ask"); }
+    else { box.replaceChildren(); btns = opts.map(([v, html]) => { const b = h(`<button class="${cls}" data-v="${v}">${html}</button>`); box.appendChild(b); return b; }); }
+    btns.forEach((b) => {
+      b.onclick = () => { if (!isDis(b)) pick(b.dataset.v, b); };
+      b.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && !("disabled" in b)) { e.preventDefault(); b.onclick(); } };
+    });
+    function finish() { st.done = true; box.classList.remove("ask"); btns.forEach((b) => setDis(b, true)); onDone && onDone(st); }
+    function pick(v, b) {
+      if (st.done) return;
+      if (correct.includes(v)) {
+        b.classList.add("right");
+        fbSet(fb, "good", `✔ ${typeof good === "function" ? good(v) : good}`);
+        spex && say(spex, st.mistakes ? "Yes! You got it after the tip. ★★" : "Brilliant – right first time! ★★★", "happy", "good");
+        return finish();
+      }
+      st.mistakes++; b.classList.add("wrong"); setDis(b, true); SND.tip();
+      if (st.mistakes === 1) { fbSet(fb, "tip", "💡 Tip: " + (typeof tip === "function" ? tip(v) : tip)); spex && say(spex, "Hmm, not quite. Read my tip and try again!", "hmm", "tip"); }
+      else {
+        st.revealed = true;
+        btns.forEach((x) => correct.includes(x.dataset.v) && x.classList.add("right"));
+        fbSet(fb, "ans", "The answer: " + answer);
+        spex && say(spex, "Here is the answer – read why, and you'll get the next one!", "think", "ans");
+        finish();
+      }
+    }
+    return st;
+  }
+
+  /* drag, or tap then tap (as in the Salt naming simulation) */
+  let SEL = null;
+  function unselect() { if (SEL) SEL.classList.remove("sel"); SEL = null; }
+  function pickable(tile, slotSel, drop) {
+    tile.addEventListener("click", (e) => {
+      if (tile.dataset.dragged) { delete tile.dataset.dragged; e.stopPropagation(); return; }
+      if (tile.dataset.locked) return;
+      e.stopPropagation();
+      const same = SEL === tile; unselect();
+      if (!same) { SEL = tile; tile.classList.add("sel"); tile._drop = drop; }
+    });
+    tile.addEventListener("pointerdown", (e) => {
+      if (e.button > 0 || tile.dataset.locked) return;
+      const sx = e.clientX, sy = e.clientY;
+      let ghost = null, hot = null;
+      try { tile.setPointerCapture(e.pointerId); } catch (er) {}
+      const at = (x, y) => { const t = document.elementFromPoint(x, y); const s = t && t.closest(slotSel); return s && !s.classList.contains("full") ? s : null; };
+      const move = (ev) => {
+        if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) {
+          ghost = tile.cloneNode(true); ghost.classList.add("drag-ghost"); ghost.classList.remove("sel");
+          ghost.style.width = tile.offsetWidth + "px";
+          document.body.appendChild(ghost); tile.classList.add("lifting");
+        }
+        if (!ghost) return;
+        ghost.style.left = ev.clientX + "px"; ghost.style.top = ev.clientY + "px";
+        const s = at(ev.clientX, ev.clientY);
+        if (s !== hot) { hot && hot.classList.remove("hot"); hot = s; hot && hot.classList.add("hot"); }
+      };
+      const up = (ev) => {
+        tile.removeEventListener("pointermove", move); tile.removeEventListener("pointerup", up); tile.removeEventListener("pointercancel", up);
+        if (!ghost) return;
+        tile.dataset.dragged = "1"; setTimeout(() => delete tile.dataset.dragged, 0);
+        ghost.remove(); tile.classList.remove("lifting"); hot && hot.classList.remove("hot");
+        const s = ev.type === "pointerup" && at(ev.clientX, ev.clientY);
+        if (s) { unselect(); drop(tile, s); }
+      };
+      tile.addEventListener("pointermove", move); tile.addEventListener("pointerup", up); tile.addEventListener("pointercancel", up);
+    });
+  }
+  // a tapped slot receives the selected tile
+  document.addEventListener("click", (e) => {
+    const s = e.target.closest(".slot");
+    if (s && SEL && !s.classList.contains("full") && SEL._drop && SEL._slots && SEL._slots.includes(s)) { const t = SEL; unselect(); t._drop(t, s); }
+  });
+  const shakeEl = (e) => { e.classList.remove("shake", "bounce"); void e.offsetWidth; e.classList.add(e.classList.contains("tile") ? "bounce" : "shake"); setTimeout(() => e.classList.remove("shake", "bounce"), 450); };
+
+  /* a drop task: tiles go into slots.
+     fits(tile, slot) → true if right. mode "task": one tip for the whole task, the 2nd mistake fills everything in;
+     mode "tile": each tile has its own tip → answer (stars per tile). */
+  function dropTask({ tiles, slots, fits, home, place, tip, fb, spex, mode = "task", onTile, onDone }) {
+    const st = { mistakes: 0, revealed: false, done: false };
+    const left = new Set(tiles);
+    for (const t of tiles) {
+      t._st = { mistakes: 0, revealed: false };
+      t._slots = slots;
+      pickable(t, slots.map((s) => "#" + s.id).join(","), drop);
+    }
+    function lock(t, s, shown) {
+      t.dataset.locked = "1"; t.classList.remove("sel"); t.classList.add(shown ? "shown" : "locked");
+      place(t, s); left.delete(t);
+      if (onTile) onTile(t, s);
+      if (!left.size || ![...left].some((x) => home(x))) finishAll();
+    }
+    function finishAll() { if (st.done) return; st.done = true; onDone && onDone(st); }
+    function revealAll() { st.revealed = true; for (const t of [...left]) { const s = home(t); if (s) lock(t, s, true); } }
+    function drop(t, s) {
+      if (st.done || t.dataset.locked) return;
+      if (fits(t, s)) {
+        SND.pop(); lock(t, s, false);
+        if (mode === "task" && !st.done) fb && fbSet(fb, "good", "✔ Right!");
+        return;
+      }
+      SND.tip(); shakeEl(s); shakeEl(t);
+      if (mode === "tile") {
+        t._st.mistakes++;
+        if (t._st.mistakes === 1) { fbSet(fb, "tip", "💡 Tip: " + tip(t, s)); spex && say(spex, "Hmm, not quite. Read my tip and try again!", "hmm", "tip"); }
+        else { t._st.revealed = true; const hs = home(t); fbSet(fb, "ans", "The answer: " + tip(t, s, true)); spex && say(spex, "I've put that one in the right place for you.", "think", "ans"); lock(t, hs, true); }
+        return;
+      }
+      st.mistakes++;
+      if (st.mistakes === 1) { fbSet(fb, "tip", "💡 Tip: " + tip(t, s)); spex && say(spex, "Hmm, not quite. Read my tip and try again!", "hmm", "tip"); }
+      else { revealAll(); fbSet(fb, "ans", "The answer is shown: the blue cards were placed for you. Read them carefully!"); spex && say(spex, "Here is the answer – read it, and you'll get the next one!", "think", "ans"); }
+    }
+    return st;
+  }
+
+  /* a short quiz (Checks and Test yourself): one question at a time, tip → answer */
+  function quiz({ root, tab, list, prefix, spex, title, onEnd, again }) {
+    let qi = 0; const QR = [];
+    root.innerHTML = `<div class="qhead"><h2></h2><div class="dots"></div></div><div class="qbody"></div><div class="feedback" aria-live="polite"></div>
+      <div class="controls"><button class="btn primary" hidden>Next question →</button></div>`;
+    const [hd, dots, body, fb, next] = [root.querySelector("h2"), root.querySelector(".dots"), root.querySelector(".qbody"), root.querySelector(".feedback"), root.querySelector(".btn")];
+    const paint = () => { dots.innerHTML = list.map((_, k) => { const r = QR[k]; return `<span class="dot${k === qi ? " now" : ""}${r ? (r.n > 0 ? " done" : " zero") : ""}">${k + 1}</span>`; }).join(""); };
+    function loadQ() {
+      const q = list[qi];
+      hd.textContent = `${title} · question ${qi + 1} of ${list.length}`; paint();
+      fb.className = "feedback"; fb.innerHTML = ""; next.hidden = true; body.replaceChildren();
+      body.appendChild(h(`<div class="qpic"><div class="em">${q.em}</div><p class="qtext">${q.text}</p></div>`));
+      const box = h(`<div class="cats"></div>`); body.appendChild(box);
+      const right = q.opts.find(([v]) => v === q.ans)[1];
+      ask({ box, fb, spex, opts: shuffle(q.opts), correct: [q.ans], tip: q.tip, answer: `<b>${right}</b>. ${q.why}`, good: q.why,
+        onDone: (st) => { const n = starsOf(st); QR[qi] = { label: q.text, n }; paint();
+          if (prefix) addStars(tab, prefix + q.id, n);
+          next.hidden = false; next.textContent = qi < list.length - 1 ? "Next question →" : "See my result →"; next.focus({ preventScroll: true }); } });
+    }
+    next.addEventListener("click", () => { if (qi < list.length - 1) { qi++; loadQ(); } else end(); });
+    function end() {
+      const right = QR.filter((r) => r.n === 3).length, stars = QR.reduce((s, r) => s + r.n, 0), max = list.length * 3;
+      root.innerHTML = `<h2 style="color:var(--navy)">${title} · your result</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:end"><div><div class="score">${right}/${list.length}</div><div class="hint">right first time</div></div>
+        <div><div class="score" style="color:var(--star)">★ ${stars}</div><div class="hint">stars out of ${max}</div></div></div>
+        <p>${stars >= max * 0.9 ? "Outstanding! " + PRAISE : stars >= max * 0.66 ? "Well done! Look again at the questions without ★★★." : "Good try! Read Marie's guide (📖, top right), then play again."}</p>
+        <ul class="review">${QR.map((r, k) => `<li><span>${k + 1}. ${r.label}</span>${starsHTML(r.n)}</li>`).join("")}</ul>
+        <div class="controls"><button class="btn primary">${again}</button></div>`;
+      root.querySelector(".btn").addEventListener("click", () => onEnd(true));
+      onEnd(false, stars);
+    }
+    loadQ();
+  }
+  function runCheck(tab) {
+    const root = document.querySelector(`[data-check="${tab}"]`);
+    quiz({ root, tab, list: CHECKS[tab], prefix: "chk-", spex: tab, title: "Check", again: "↺ Try the Check again",
+      onEnd: (restart, stars) => { if (restart) runCheck(tab); else say(tab, `Check finished: <b>★ ${stars}</b> out of 9!`, "happy", "good"); } });
+  }
+
+
+  /* ============================ STEP PLAYER ============================ */
+  // every numbered-step animation: "👣 Step by step" (Next step ▶ · ↺ Replay step) or "▶ Play all" (slower, a 3 s stop after each step, ⏸ Pause)
+  const SLOW = 1.5, STOP_MS = 3000;
+  function stepper(o) {
+    // o: { host, list, steps: [async (ctx) => …], start: () => ctx, end(ctx), first, playLabel, nextLabel(i), onBusy(b), hold }
+    const host = $(o.host), n = o.steps.length;
+    host.innerHTML = `<div class="mini modesw" role="group" aria-label="How to watch"><button class="chip" data-m="step">👣 Step by step</button><button class="chip" data-m="play">▶ Play all</button></div>
+      <div class="controls"><button class="btn primary" data-b="go"></button><button class="btn" data-b="two"></button></div><div class="stepn" aria-live="polite"></div>`;
+    const go = host.querySelector('[data-b="go"]'), two = host.querySelector('[data-b="two"]'), num = host.querySelector(".stepn");
+    const S = { mode: "step", i: 0, ctx: null, busy: false, playing: false, stopReq: false, held: false };
+    const mark = (k) => { if (o.list) [...$(o.list).children].forEach((x, j) => { x.classList.toggle("on", j === k); x.classList.toggle("done", j < k); }); };
+    const busy = (b) => { S.busy = b; if (o.onBusy) o.onBusy(b); paint(); };
+    function paint() {
+      host.querySelectorAll(".modesw .chip").forEach((c) => { c.setAttribute("aria-pressed", c.dataset.m === S.mode); c.disabled = S.busy && c.dataset.m !== S.mode; });
+      if (S.mode === "step") {
+        go.textContent = S.i === 0 ? o.first : S.i >= n ? "↺ Start again" : (o.nextLabel && o.nextLabel(S.i)) || "Next step ▶";
+        go.disabled = S.busy; two.textContent = "↺ Replay step"; two.disabled = S.busy || S.i === 0;
+      } else if (!S.playing) {
+        go.textContent = S.i === 0 ? o.playLabel : S.i >= n ? "↺ Play again" : "▶ Go on"; go.disabled = false;
+        two.textContent = "⏸ Pause"; two.disabled = true;
+      } else {
+        go.textContent = S.held ? "▶ Go on" : o.playLabel; go.disabled = !S.held;
+        two.textContent = S.stopReq ? "⏸ Stopping after this step…" : "⏸ Pause"; two.disabled = S.held || S.stopReq;
+      }
+    }
+    function reset() {
+      if (S.ctx && S.ctx.stop) S.ctx.stop();
+      S.ctx = o.start(); S.i = 0; S.playing = S.stopReq = S.held = false; mark(-1); num.textContent = ""; paint();
+    }
+    async function run(k) {
+      mark(k); num.textContent = `Step ${k + 1} of ${n}`;
+      ANIM.k = SLOW;
+      try { await o.steps[k](S.ctx); } finally { ANIM.k = 1; }
+      S.i = k + 1;
+      if (S.i >= n) { mark(n); num.textContent = `✔ All ${n} steps`; o.end(S.ctx); }
+    }
+    async function next() {
+      if (S.busy) return;
+      if (S.i >= n) reset();
+      busy(true); await run(S.i); busy(false);
+    }
+    async function replay() {   // redraw, fast-forward the earlier steps, then play the last step again
+      if (S.busy || S.i === 0) return;
+      const k = S.i - 1; busy(true);
+      if (S.ctx && S.ctx.stop) S.ctx.stop();
+      S.ctx = o.start(); ANIM.k = 0;
+      try { for (let j = 0; j < k; j++) { mark(j); await o.steps[j](S.ctx); } } finally { ANIM.k = 1; }
+      await run(k); busy(false);
+    }
+    const hold = () => new Promise((r) => { const t0 = performance.now(); let held = 0, last = t0;
+      const tick = () => { const now = performance.now(); if (S.held) held += now - last; last = now;
+        if (S.stopReq || now - t0 - held >= STOP_MS) return r(); setTimeout(tick, 100); }; tick(); });
+    async function play() {
+      if (S.held) { S.held = false; if (S.ctx) S.ctx.hold = false; paint(); return; }
+      if (S.busy) return;
+      if (S.i >= n) reset();
+      S.playing = true; S.stopReq = false; busy(true);
+      while (S.i < n && !S.stopReq) { await run(S.i); if (S.i < n && !S.stopReq) await hold(); }
+      S.playing = S.stopReq = S.held = false; busy(false);
+    }
+    function pause() {
+      if (!S.playing) return;
+      if (o.hold) { S.held = true; S.ctx.hold = true; }   // stops at once (the day of glucose)
+      else S.stopReq = true;                              // stops at the end of this step
+      paint();
+    }
+    host.querySelectorAll(".modesw .chip").forEach((c) => c.addEventListener("click", () => { if (S.busy || S.mode === c.dataset.m) return; S.mode = c.dataset.m; reset(); }));
+    go.addEventListener("click", () => (S.mode === "step" ? next() : play()));
+    two.addEventListener("click", () => (S.mode === "step" ? replay() : pause()));
+    reset();
+    return { reset, S };
+  }
+
+  const hl = (on) => { document.querySelectorAll(".part-on").forEach((x) => x.classList.remove("part-on")); (Array.isArray(on) ? on : [on]).forEach((e) => e && e.classList.add("part-on")); };
+  // a dot (hormone, glucose…) moved along a polyline
+  async function travel(g, pts, ms, { r = 6, fill = "#E53935", stroke = "#fff", keep = false } = {}) {
+    const d = el("circle", { r, fill, stroke, "stroke-width": 1.5, cx: pts[0][0], cy: pts[0][1] }, g);
+    const p = el("path", { d: pathD(pts), fill: "none" }, g), L = p.getTotalLength();
+    await tween(ms, (t) => { const q = p.getPointAtLength(L * t); d.setAttribute("cx", q.x); d.setAttribute("cy", q.y); });
+    p.remove(); if (!keep) d.remove();
+    return d;
+  }
+  const label = (g, x, y, s, size = 15, fill = "#1F3A5F", extra = {}) => txt(g, x, y, s, { "text-anchor": "middle", "font-size": size, "font-weight": 700, fill, stroke: "#fff", "stroke-width": 4, "paint-order": "stroke", ...extra });
+  // a smooth closed (or open) curve through points (Catmull-Rom → Bézier)
+  function smooth(pts, closed = true) {
+    const n = pts.length, P = (i) => pts[(i + n) % n], f = (v) => v.toFixed(1);
+    let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
+      const p0 = closed ? P(i - 1) : pts[Math.max(0, i - 1)], p1 = P(i), p2 = P(i + 1), p3 = closed ? P(i + 2) : pts[Math.min(n - 1, i + 2)];
+      d += ` C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+    }
+    return d + (closed ? "Z" : "");
+  }
+
+    /* ============================ 5 DRAWING HELPERS (from Simulation 01) ============================ */
+    const growTo = (ms, f) => tween(ms, (t) => f(ease(t)));
+
+  // the standard animation view: steps, step player, one question at the end
+  function animSetup(A) {
+    const id = A.sub;
+    $(id + "Steps").innerHTML = A.steps.map((s) => `<li>${s}</li>`).join("");
+    stepper({ host: id + "Ctl", list: id + "Steps", first: A.first, playLabel: "▶ Play all",
+      start: () => { $(id + "Ask").hidden = true; asking(id, false); fbSet($(id + "Fb"), "", ""); return A.draw($(id + "Svg")); },
+      steps: A.run, end: (C) => {
+        if (A.endSay) say(A.tab, A.endSay, "happy");
+        if (A.end) A.end(C);
+        if (has(A.tab, A.star)) return;
+        $(id + "Q").innerHTML = A.q; $(id + "Ask").hidden = false; asking(id, true);
+        ask({ box: $(id + "Cats"), fb: $(id + "Fb"), spex: A.tab, opts: shuffle(A.opts.map((t, i) => [String.fromCharCode(97 + i), t])), correct: ["a"], tip: A.tip,
+          answer: `<b>${A.opts[0]}</b>. ${A.good}`, good: A.good, onDone: (st) => { addStars(A.tab, A.star, starsOf(st)); asking(id, false); } });
+      } });
+  }
+
+  const TAU = 2 * Math.PI;
+  const RED = "#E53935", ROPE = "#1565C0", EN = "#2E7D32", OSC = "#8E24AA", REST = "#90A4AE", COIL = "#546E7A";
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const f2 = (v) => (Math.round(v * 100) / 100).toString();
+  const fmt = (v) => String(+v.toPrecision(3));
+  // an arrow from (x1,y1) to (x2,y2); both = a head at each end
+  function arrow(g, x1, y1, x2, y2, col, { w = 4, head = 13, both = false, dash = null } = {}) {
+    const a = Math.atan2(y2 - y1, x2 - x1), c = Math.cos(a), s = Math.sin(a), k = head * 0.75;
+    const w0 = el("g", {}, g);
+    el("line", { x1: both ? x1 + k * c : x1, y1: both ? y1 + k * s : y1, x2: x2 - k * c, y2: y2 - k * s, stroke: col, "stroke-width": w, "stroke-linecap": "round", ...(dash ? { "stroke-dasharray": dash } : {}) }, w0);
+    const tri = (x, y, b) => el("path", { d: `M${x} ${y} L${x - head * Math.cos(b - 0.42)} ${y - head * Math.sin(b - 0.42)} L${x - head * Math.cos(b + 0.42)} ${y - head * Math.sin(b + 0.42)}Z`, fill: col }, w0);
+    tri(x2, y2, a); if (both) tri(x1, y1, a + Math.PI);
+    return w0;
+  }
+  const restLine = (g, x1, x2, y) => el("line", { x1, y1: y, x2, y2: y, stroke: REST, "stroke-width": 2, "stroke-dasharray": "8 6" }, g);
+  // a travelling wave that starts at time 0 at x = 0 and moves the source UP first. Returns the displacement.
+  const wv = (x, t, W) => { const tt = t - x / W.v; return tt <= 0 ? 0 : W.A * Math.sin(TAU * W.f * tt); };
+  const curve = (fy, x1, x2, step = 3) => { let d = ""; for (let x = x1; x <= x2 + 0.01; x += step) d += (d ? " L" : "M") + x.toFixed(1) + " " + fy(x).toFixed(1); return d; };
+  // a wave source with a memory, for the live labs (the frequency and amplitude can change while it runs)
+  function makeSrc(A, f) { return { t: 0, ph: 0, A, Ae: A, f, y: 0, h: [[0, 0]], manual: null }; }
+  function srcStep(S, dt, keep = 8) {
+    S.t += dt;
+    if (S.manual !== null) S.y = S.manual;
+    else { S.ph += TAU * S.f * dt; S.Ae += (S.A - S.Ae) * Math.min(1, dt * 4); S.y = S.Ae * Math.sin(S.ph); }
+    S.h.push([S.t, S.y]);
+    while (S.h.length > 2 && S.h[1][0] < S.t - keep) S.h.shift();
+  }
+  function srcAt(S, tq) {
+    const h = S.h; if (tq <= h[0][0]) return tq < 0 ? 0 : h[0][1];
+    if (tq >= h[h.length - 1][0]) return h[h.length - 1][1];
+    let lo = 0, hi = h.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (h[m][0] <= tq) lo = m; else hi = m; }
+    const [t0, y0] = h[lo], [t1, y1] = h[hi];
+    return y0 + ((y1 - y0) * (tq - t0)) / (t1 - t0 || 1);
+  }
+  // one animation loop for every live lab: it runs only while its card is on screen
+  const LOOPS = new Set();
+  let loopRaf = 0, loopLast = 0;
+  function loopTick(now) {
+    const dt = Math.min(0.05, (now - loopLast) / 1000); loopLast = now;
+    let any = false;
+    for (const L of LOOPS) if (L.box.getClientRects().length) { any = true; L.tick(dt); }
+    loopRaf = any ? requestAnimationFrame(loopTick) : 0;
+  }
+  function wakeLoops() { if (!loopRaf) { loopLast = performance.now(); loopRaf = requestAnimationFrame(loopTick); } }
+  function svgPoint(svg, e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+
+  // a rope with beads (transverse). fy(x) = displacement in px (up = +)
+  function makeRope(g, { x0, x1, y, n, red = -1, col = ROPE, beadR = 6 }) {
+    const path = el("path", { fill: "none", stroke: col, "stroke-width": 4, "stroke-linecap": "round" }, g);
+    const xs = [...Array(n)].map((_, i) => x0 + ((x1 - x0) * i) / (n - 1));
+    const beads = xs.map((x, i) => el("circle", { cx: x, cy: y, r: i === red ? beadR + 2 : beadR, fill: i === red ? RED : "#fff", stroke: i === red ? "#B71C1C" : col, "stroke-width": 2.5 }, g));
+    return { xs, beads, draw(fy) { path.setAttribute("d", curve((x) => y - fy(x), x0, x1, 4)); beads.forEach((b, i) => b.setAttribute("cy", (y - fy(xs[i])).toFixed(1))); } };
+  }
+  // a slinky drawn as coils. mode "T": coils move up/down; "L": coils move left/right. fd(x) = displacement in px
+  function makeCoils(g, { x0, x1, y, n, h = 34, red = -1, mode = "L" }) {
+    const xs = [...Array(n)].map((_, i) => x0 + ((x1 - x0) * i) / (n - 1));
+    const line = el("path", { fill: "none", stroke: "#B0BEC5", "stroke-width": 2 }, g);
+    const coils = xs.map((x, i) => el("ellipse", { cx: x, cy: y, rx: 4.5, ry: h, fill: "none", stroke: i === red ? RED : COIL, "stroke-width": i === red ? 4.5 : 3 }, g));
+    return { xs, coils, draw(fd) {
+      const P = xs.map((x) => (mode === "L" ? [x + fd(x), y] : [x, y - fd(x)]));
+      coils.forEach((c, i) => { c.setAttribute("cx", P[i][0].toFixed(1)); c.setAttribute("cy", P[i][1].toFixed(1)); });
+      line.setAttribute("d", "M" + P.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L"));
+    } };
+  }
+  // a hand holding the end of a rope or slinky
+  function hand(g) {
+    const w = el("g", {}, g);
+    el("path", { d: "M-46 -14 Q-60 -14 -62 0 Q-60 14 -46 14 L-14 14 Q-4 14 -4 6 L-4 -6 Q-4 -14 -14 -14Z", fill: "#F0CDB4", stroke: "#B98A70", "stroke-width": 2 }, w);
+    for (let i = 0; i < 3; i++) el("path", { d: `M-30 ${-9 + i * 9} h14`, stroke: "#B98A70", "stroke-width": 1.5 }, w);
+    el("rect", { x: -100, y: -12, width: 42, height: 24, rx: 6, fill: "#5C6BC0" }, w);
+    return { g: w, at: (x, y) => w.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`) };
+  }
+  // stick-figure students for the people model
+  function person(g, x, y, red) {
+    const w = el("g", {}, g), c = red ? RED : "#37474F";
+    el("circle", { cx: 0, cy: -58, r: 10, fill: red ? "#FFCDD2" : "#ECEFF1", stroke: c, "stroke-width": 3 }, w);
+    el("path", { d: "M0 -48 L0 -18 M0 -40 L-13 -26 M0 -40 L13 -26 M0 -18 L-10 0 M0 -18 L10 0", stroke: c, "stroke-width": 3.5, "stroke-linecap": "round", fill: "none" }, w);
+    return { g: w, x, y, at(dx, dy) { w.setAttribute("transform", `translate(${(x + dx).toFixed(1)} ${(y - dy).toFixed(1)})`); } };
+  }
+  // tap a dotted word → its meaning
+  document.addEventListener("click", (e) => {
+    const w = e.target.closest(".w"); if (!w) return;
+    const k = (w.dataset.w || w.textContent).trim().toLowerCase(), d = WORDS[k];
+    if (d) { toast(`📘 <b>${esc(w.dataset.w || w.textContent)}</b>: ${d}`); SND.pop(); }
+  });
+  const W = (word, key) => `<span class="w"${key ? ` data-w="${key}"` : ""}>${word}</span>`;
+
+  /* number answers: 1st wrong → a tip, 2nd wrong → the answer is shown */
+  const num = (s) => parseFloat(String(s).replace(",", ".").replace(/[^0-9.\-eE]/g, ""));
+  function numTask({ box, fb, fields, tip, answer, good, spex, onDone }) {
+    box.innerHTML = fields.map((f, i) => `<label class="numf">${f.label} <input class="word num" data-i="${i}" inputmode="decimal" autocomplete="off" aria-label="${f.aria || f.label}"> ${f.unit}</label>`).join("") + `<button class="btn primary">✔ Check</button>`;
+    const ins = [...box.querySelectorAll("input")], btn = box.querySelector("button");
+    const st = { mistakes: 0, revealed: false, done: false };
+    const finish = () => { st.done = true; ins.forEach((i) => (i.disabled = true)); btn.disabled = true; onDone && onDone(st); };
+    btn.onclick = () => {
+      if (st.done) return;
+      const vals = ins.map((i, k) => (fields[k].parse || num)(i.value));
+      if (vals.some((v) => isNaN(v))) { fbSet(fb, "info", "Type a number in every box first."); return; }
+      const ok = fields.map((f, i) => Math.abs(vals[i] - f.ans) <= f.tol);
+      ins.forEach((inp, i) => { inp.classList.toggle("okv", ok[i]); inp.classList.toggle("badv", !ok[i]); });
+      if (ok.every(Boolean)) {
+        SND.pop(); fbSet(fb, "good", "✔ " + good);
+        spex && say(spex, st.mistakes ? "Yes! You got it after the tip. ★★" : "Brilliant – right first time! ★★★", "happy", "good");
+        return finish();
+      }
+      st.mistakes++; SND.tip();
+      if (st.mistakes === 1) { fbSet(fb, "tip", "💡 Tip: " + tip(vals, ok)); spex && say(spex, "Hmm, not quite. Read my tip and try again!", "hmm", "tip"); }
+      else {
+        st.revealed = true;
+        ins.forEach((inp, i) => { inp.value = fields[i].show ?? fields[i].ans; inp.classList.remove("badv"); inp.classList.add("okv"); });
+        fbSet(fb, "ans", "The answer: " + answer);
+        spex && say(spex, "Here is the answer – read why, and you'll get the next one!", "think", "ans");
+        finish();
+      }
+    };
+    ins.forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); btn.click(); } }));
+    return st;
+  }
+  // a set of dots for a series of tasks
+  const dotsHTML = (list, cur, tab, pre) => list.map((w, k) => { const n = P.stars[tab][pre + w.id]; return `<span class="dot${k === cur ? " now" : ""}${n === undefined ? "" : n > 0 ? " done" : " zero"}">${k + 1}</span>`; }).join("");
+
+    // typed numbers: 2.45e9, 2.45 × 10^9, 1 500, 0,12
+  function sci(s) {
+    s = String(s).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]/g, (c) => "0123456789-"["⁰¹²³⁴⁵⁶⁷⁸⁹⁻".indexOf(c)]).replace(/\s/g, "").replace(/,/g, ".").replace(/−/g, "-");
+    const m = /^([-+]?\d*\.?\d+)(?:[x×*·X]10\^?([-+]?\d+))$/.exec(s);
+    if (m) return parseFloat(m[1]) * 10 ** parseInt(m[2], 10);
+    const v = Number(s); return isNaN(v) ? parseFloat(s) : v;
+  }
+  // the 5-part worked solution
+  const fiveHTML = (c) => `<div class="five"><div><b>1 Given / Find</b><span>${c.given}</span></div><div><b>2 Science idea</b><span>${c.idea}</span></div>
+    <div><b>3 Equation</b><span class="eq">${c.eq}</span></div><div><b>4 Working</b><span>${c.work}</span></div><div><b>5 Answer</b><span><b>${c.res}</b> · Check: ${c.check}</span></div></div>`;
+  // a series of number questions with worked solutions (markup made by @@SERIES(id)@@)
+  function series({ id, tab, pre, list, title, spex, onShow, ready = () => true }) {
+    const S = { i: Math.max(0, list.findIndex((c) => !has(tab, pre + c.id))) };
+    S.load = () => {
+      const c = list[S.i];
+      $(id + "Head").textContent = `${title} · ${S.i + 1} of ${list.length}`; $(id + "Dots").innerHTML = dotsHTML(list, S.i, tab, pre);
+      $(id + "Five").innerHTML = ""; $(id + "Next").hidden = true; fbSet($(id + "Fb"), "", "");
+      if (onShow) onShow(c);
+      $(id + "Q").innerHTML = typeof c.q === "function" ? c.q() : c.q;
+      $(id + "Box").hidden = !ready(c);
+      numTask({ box: $(id + "Box"), fb: $(id + "Fb"), spex, fields: [{ label: c.lab, ans: c.ans, tol: c.tol, unit: c.unit, show: c.show, parse: sci }],
+        tip: ([v]) => (c.trap && c.trap(v)) || c.tip, answer: `<b>${c.res}</b>. Read the worked solution below.`, good: `${c.res}.`,
+        onDone: (st) => { addStars(tab, pre + c.id, starsOf(st)); $(id + "Five").innerHTML = fiveHTML(c); $(id + "Dots").innerHTML = dotsHTML(list, S.i, tab, pre);
+          $(id + "Next").hidden = false; $(id + "Next").textContent = S.i < list.length - 1 ? "Next →" : "↺ Start again"; } });
+    };
+    $(id + "Next").onclick = () => { S.i = S.i < list.length - 1 ? S.i + 1 : 0; S.load(); };
+    S.load();
+    return S;
+  }
+  // a mission panel (one question at a time; some need the student to set the lab first)
+  function missions({ id, tab, list }) {
+    const S = { i: Math.max(0, list.findIndex((m) => !has(tab, m.id))), waiting: false };
+    const M = () => $(id + "Mission");
+    S.load = () => { const m = list[S.i]; fbSet($(id + "Fb"), "", "");
+      M().innerHTML = `<div class="mh">Mission ${S.i + 1} of ${list.length} <span class="dots">${dotsHTML(list, S.i, tab, "")}</span></div><div>${m.text}</div><div class="need" data-need></div><div data-ans></div>`;
+      if (m.need()) S.show(); else { S.waiting = true; M().querySelector("[data-need]").innerHTML = m.needTxt; } };
+    S.poll = () => { if (S.waiting && list[S.i].need()) { S.waiting = false; S.show(); } };
+    S.show = () => { const m = list[S.i], box0 = M().querySelector("[data-ans]"); M().querySelector("[data-need]").innerHTML = "";
+      const box = h(`<div class="cats one"></div>`); box0.appendChild(box);
+      ask({ box, fb: $(id + "Fb"), spex: tab, opts: shuffle(m.opts.map((t, i) => [String.fromCharCode(97 + i), t])), correct: ["a"], tip: m.tip, answer: `<b>${m.opts[0]}</b>. ${m.good}`, good: m.good,
+        onDone: (st) => { addStars(tab, m.id, starsOf(st)); M().querySelector(".dots").innerHTML = dotsHTML(list, S.i, tab, "");
+          const b = h(`<button class="btn primary" style="margin-top:6px">${S.i < list.length - 1 ? "Next mission →" : "↺ Back to mission 1"}</button>`); box0.appendChild(b); b.onclick = () => { S.i = (S.i + 1) % list.length; S.load(); }; } }); };
+    S.load(); return S;
+  }
+  // a calculation item with its 5-part worked solution
+  const K = (id, q, lab, unit, ans, o) => ({ id, q, lab, unit, ans, tol: o.tol ?? Math.abs(ans) * 0.012, show: o.show, given: o.given, idea: o.idea, eq: o.eq, work: o.work, res: o.res, check: o.check, tip: o.tip, trap: o.trap });
+  const near = (v, x, r = 0.02) => Math.abs(v - x) <= Math.abs(x) * r;
+
+  /* ============================ 6 TAB 1 · EQUATIONS ============================ */
+  const TRI = {
+    v: { name: "v = f × λ", top: "v", bl: "f", br: "λ", out: { v: "v = f × λ", f: "f = v ÷ λ", "λ": "λ = v ÷ f" }, key: "v speed (m/s) · f frequency (Hz) · λ wavelength (m)" },
+    d: { name: "speed = d ÷ t", top: "d", bl: "s", br: "t", out: { d: "distance = speed × time", s: "speed = distance ÷ time", t: "time = distance ÷ speed" }, key: "d distance (m) · s speed (m/s) · t time (s)" },
+    f: { name: "f = 1 / T", top: "1", bl: "f", br: "T", out: { f: "f = 1 ÷ T", T: "T = 1 ÷ f", 1: "1 = f × T (one wave!)" }, key: "f frequency (Hz) · T time period (s)" },
+  };
+  const ET = { k: "v", seen: new Set() };
+  function setupTri() {
+    $("etPick").innerHTML = Object.entries(TRI).map(([k, t]) => `<button class="chip" data-k="${k}">${t.name}</button>`).join("");
+    $("etPick").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { ET.k = b.dataset.k; triDraw(); }));
+    triDraw(); ET.M = missions({ id: "et", tab: "eq", list: ETM });
+  }
+  function triDraw(cover) {
+    const svg = $("etSvg"), T = TRI[ET.k]; svg.replaceChildren();
+    $("etPick").querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === ET.k));
+    el("path", { d: "M260 20 L490 290 L30 290Z", fill: "#FFF8E1", stroke: "#F57F17", "stroke-width": 5, "stroke-linejoin": "round" }, svg);
+    el("line", { x1: 125, y1: 175, x2: 395, y2: 175, stroke: "#F57F17", "stroke-width": 4 }, svg); el("line", { x1: 260, y1: 175, x2: 260, y2: 290, stroke: "#F57F17", "stroke-width": 4 }, svg);
+    txt(svg, 260, 320, T.key, { "text-anchor": "middle", "font-size": 15, fill: "#455A64", "font-weight": 600 });
+    [[T.top, 260, 140], [T.bl, 175, 255], [T.br, 345, 255]].forEach(([s, x, y]) => {
+      const g = el("g", { class: "hs" }, svg); el("circle", { cx: x, cy: y - 18, r: 42, fill: cover === s ? "#90A4AE" : "transparent" }, g);
+      const t = txt(g, x, y, s, { "text-anchor": "middle", "font-size": 56, "font-weight": 800, fill: cover === s ? "#ECEFF1" : "#1F3A5F" });
+      g.addEventListener("click", () => { if (ET.k === "f" && s === "1") return; triDraw(s); $("etOut").textContent = T.out[s]; ET.seen.add(ET.k + s); SND.pop(); ET.M.poll(); }); void t;
+    });
+    if (!cover) $("etOut").textContent = "tap a letter";
+  }
+  const ETM = [
+    { id: "a", text: "Use the <b>v = f × λ</b> triangle. Which equation gives the <b>wavelength</b>?", needTxt: "👉 Choose v = f × λ and tap λ.", need: () => ET.seen.has("vλ"),
+      opts: ["λ = v ÷ f", "λ = v × f", "λ = f ÷ v", "λ = 1 ÷ f"], tip: "What is left when you cover λ?", good: "Cover λ: v is above f → <b>λ = v ÷ f</b>." },
+    { id: "b", text: "Use the <b>speed = d ÷ t</b> triangle. Which equation gives the <b>time</b>?", needTxt: "👉 Choose speed = d ÷ t and tap t.", need: () => ET.seen.has("dt"),
+      opts: ["time = distance ÷ speed", "time = speed ÷ distance", "time = distance × speed", "time = 1 ÷ speed"], tip: "Cover t.", good: "<b>time = distance ÷ speed</b>." },
+    { id: "c", text: "Use the <b>f = 1 / T</b> triangle. Which equation gives the <b>time period</b>?", needTxt: "👉 Choose f = 1 / T and tap T.", need: () => ET.seen.has("fT"),
+      opts: ["T = 1 ÷ f", "T = f", "T = f × 1", "T = 2 ÷ f"], tip: "Cover T.", good: "<b>T = 1 ÷ f</b>." },
+  ];
+
+  // ▶ where v = f λ comes from
+  const WY = { L: 200, f: 0.5, A: 60, Y: 170, FLAG: 420 };
+  function whyDraw(svg) {
+    svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 640, height: 400, fill: "#FAFBFD" }, svg);
+    const C = { svg, t: 0, fx: el("g", {}, svg) };
+    restLine(svg, 0, 640, WY.Y);
+    el("line", { x1: WY.FLAG, y1: 60, x2: WY.FLAG, y2: 300, stroke: "#F57F17", "stroke-width": 3, "stroke-dasharray": "6 5" }, svg); el("path", { d: `M${WY.FLAG} 52 L${WY.FLAG + 32} 62 L${WY.FLAG} 72Z`, fill: "#FB8C00" }, svg);
+    C.wave = el("path", { fill: "none", stroke: ROPE, "stroke-width": 4 }, svg); C.crest = el("circle", { r: 9, fill: RED }, svg);
+    C.clock = label(svg, 560, 40, "", 18, "#1F3A5F");
+    svg.appendChild(C.fx);
+    C.x0 = WY.FLAG - WY.L;
+    C.draw = () => { const ph = TAU * WY.f * C.t; C.wave.setAttribute("d", curve((x) => WY.Y - WY.A * Math.sin(TAU * x / WY.L - ph + Math.PI / 2 - TAU * C.x0 / WY.L), 0, 640, 3));
+      const xc = C.x0 + WY.L * WY.f * C.t; C.crest.setAttribute("cx", xc.toFixed(1)); C.crest.setAttribute("cy", WY.Y - WY.A); };
+    C.draw();
+    return C;
+  }
+  const WHY_RUN = [
+    async (C) => { label(C.fx, 230, 40, "a wave moves past the flag", 16, "#1F3A5F"); await wait(700); },
+    async (C) => { C.fx.replaceChildren(); arrow(C.fx, C.x0, WY.Y - WY.A - 28, WY.FLAG, WY.Y - WY.A - 28, "#00897B", { both: true, w: 3, head: 11 }); label(C.fx, (C.x0 + WY.FLAG) / 2, WY.Y - WY.A - 38, "one wavelength λ", 15, "#00897B"); await wait(800); },
+    async (C) => { const T = 1 / WY.f; await tween(T * 1000 * 1.2, (k) => { C.t = T * k; C.draw(); C.clock.textContent = `⏱ ${(T * k).toFixed(1)} s`; }); C.clock.textContent = "⏱ T = 2 s";
+      label(C.fx, 300, 330, "in one time period T, the crest moves exactly one wavelength λ", 15, "#C62828"); },
+    async (C) => { label(C.fx, 300, 360, "speed = distance ÷ time = λ ÷ T", 18, "#1F3A5F"); await wait(800); },
+    async (C) => { label(C.fx, 300, 390, "and 1 ÷ T = f, so  v = f × λ", 20, "#E65100"); SND.star(); await wait(600); },
+  ];
+  function setupWhy() {
+    animSetup({ sub: "eWhy", tab: "eq", star: "why", first: "▶ Start the wave", draw: whyDraw, run: WHY_RUN,
+      steps: ["A wave moves along. Watch the red crest and the flag.", "The distance from one crest to the next is one wavelength λ.",
+        "The crest takes exactly one <b>time period T</b> to move one wavelength and reach the flag.", "Speed = distance ÷ time, so the wave speed is <b>v = λ ÷ T</b>.",
+        "Because <b>f = 1 ÷ T</b>, we can write it as <b>v = f × λ</b>."],
+      endSay: "Three equations, one idea: a wave moves one wavelength in one time period.",
+      q: "A wave has λ = 4 m and T = 2 s. What is its speed?", opts: ["2 m/s", "8 m/s", "0.5 m/s", "6 m/s"], tip: "v = λ ÷ T (or f = 1/T = 0.5 Hz, then v = f × λ).", good: "v = 4 m ÷ 2 s = <b>2 m/s</b> (f = 0.5 Hz × 4 m = 2 m/s)." });
+  }
+
+  // 🤔 which equation?
+  const EQS = [["a", "v = f × λ"], ["b", "f = 1 / T"], ["c", "speed = distance ÷ time"]];
+  const EW = [
+    { id: "a", em: "🌊", text: "Some ripples travel 55 cm in 5 seconds. Find their speed.", k: "c", why: "Distance and time → <b>speed = distance ÷ time</b>." },
+    { id: "b", em: "〰️", text: "The ripples have a wavelength of 2.2 cm and travel at 11 cm/s. Find the frequency.", k: "a", why: "Speed, wavelength, frequency → <b>v = f × λ</b>." },
+    { id: "c", em: "⏱️", text: "A wave has a frequency of 25 Hz. Find its time period.", k: "b", why: "Frequency and time period → <b>f = 1 / T</b>." },
+    { id: "d", em: "🔊", text: "How long does sound take to travel 700 m at 500 m/s?", k: "c", why: "Distance, speed, time → <b>speed = distance ÷ time</b>." },
+    { id: "e", em: "📻", text: "A radio wave travels at 3 × 10⁸ m/s with a frequency of 92.2 MHz. Find its wavelength.", k: "a", why: "Speed, frequency, wavelength → <b>v = f × λ</b>." },
+    { id: "f", em: "🎢", text: "A swing goes back and forth 2 times every second. What is its time period?", k: "b", why: "Frequency 2 Hz → <b>T = 1 / f</b> = 0.5 s." },
+  ];
+  let ewI = 0;
+  function setupWhich() { ewI = Math.max(0, EW.findIndex((q) => !has("eq", "ew-" + q.id))); ewLoad(); }
+  function ewLoad() {
+    const q = EW[ewI]; $("ewEm").textContent = q.em; $("ewText").textContent = q.text; $("ewNext").hidden = true; fbSet($("ewFb"), "", ""); $("ewDots").innerHTML = dotsHTML(EW, ewI, "eq", "ew-");
+    ask({ box: $("ewCats"), fb: $("ewFb"), spex: "eq", opts: EQS, correct: [q.k], tip: "Rule 1: find the quantities in the question.", answer: `<b>${EQS.find(([k]) => k === q.k)[1]}</b>. ${q.why}`, good: q.why,
+      onDone: (st) => { addStars("eq", "ew-" + q.id, starsOf(st)); $("ewDots").innerHTML = dotsHTML(EW, ewI, "eq", "ew-"); $("ewNext").hidden = false; $("ewNext").textContent = ewI < EW.length - 1 ? "Next →" : "↺ Start again"; } });
+  }
+  $("ewNext").addEventListener("click", () => { ewI = ewI < EW.length - 1 ? ewI + 1 : 0; ewLoad(); });
+
+  /* ============================ 7 TAB 2 · UNITS ============================ */
+  const UD = [
+    K("1", "Change <b>5 kHz</b> into hertz.", "f =", "Hz", 5000, { tol: 0.5, given: "5 kHz", idea: "kilo (k) means 1000.", eq: "Hz = kHz × 1000", work: "5 × 1000", res: "5000 Hz", check: "5000 ÷ 1000 = 5 kHz ✔", tip: "kilo = 1000: multiply." }),
+    K("2", "A radio station broadcasts at <b>92.2 MHz</b>. Change it into hertz.", "f =", "Hz", 92.2e6, { tol: 1, show: "92200000", given: "92.2 MHz", idea: "Mega (M) means 1 000 000.", eq: "Hz = MHz × 1 000 000", work: "92.2 × 1 000 000", res: "92 200 000 Hz (9.22 × 10⁷ Hz)", check: "÷ 1 000 000 = 92.2 ✔", tip: "Mega = 1 000 000. (You can type 92.2e6.)", trap: (v) => near(v, 92200) && "That is × 1000. Mega means × 1 000 000!" }),
+    K("3", "Change <b>12 cm</b> into metres.", "λ =", "m", 0.12, { tol: 0.0005, given: "12 cm", idea: "100 cm = 1 m.", eq: "m = cm ÷ 100", work: "12 ÷ 100", res: "0.12 m", check: "0.12 × 100 = 12 cm ✔", tip: "Divide by 100.", trap: (v) => near(v, 1200) && "Metres are bigger than centimetres: the number must get SMALLER. Divide by 100." }),
+    K("4", "Change <b>250 mm</b> into metres.", "λ =", "m", 0.25, { tol: 0.001, given: "250 mm", idea: "1000 mm = 1 m.", eq: "m = mm ÷ 1000", work: "250 ÷ 1000", res: "0.25 m", check: "0.25 × 1000 = 250 mm ✔", tip: "Divide by 1000." }),
+    K("5", "Change <b>3 km</b> into metres.", "d =", "m", 3000, { tol: 0.5, given: "3 km", idea: "1 km = 1000 m.", eq: "m = km × 1000", work: "3 × 1000", res: "3000 m", check: "3000 ÷ 1000 = 3 km ✔", tip: "Multiply by 1000." }),
+    K("6", "Change <b>0.5 minutes</b> into seconds.", "T =", "s", 30, { tol: 0.1, given: "0.5 min", idea: "1 min = 60 s.", eq: "s = min × 60", work: "0.5 × 60", res: "30 s", check: "30 ÷ 60 = 0.5 min ✔", tip: "Multiply by 60." }),
+    K("7", "Change <b>2 hours</b> into seconds.", "t =", "s", 7200, { tol: 1, given: "2 h", idea: "1 h = 60 min = 3600 s.", eq: "s = h × 3600", work: "2 × 60 × 60", res: "7200 s", check: "7200 ÷ 3600 = 2 h ✔", tip: "1 hour = 60 × 60 seconds.", trap: (v) => near(v, 120) && "120 is minutes. Multiply by 60 again for seconds." }),
+    K("8", "Change <b>20 ms</b> (milliseconds) into seconds.", "T =", "s", 0.02, { tol: 0.0001, given: "20 ms", idea: "milli (m) means one thousandth: 1000 ms = 1 s.", eq: "s = ms ÷ 1000", work: "20 ÷ 1000", res: "0.02 s", check: "0.02 × 1000 = 20 ms ✔", tip: "Divide by 1000." }),
+    K("9", "The speed of light is <b>300 000 000 m/s</b>. Write it as 3 × 10<sup>?</sup>. Type the power.", "power =", "", 8, { tol: 0.01, given: "300 000 000", idea: "Count the places the point moves: 8 zeros after the 3.", eq: "number = 3 × 10ⁿ", work: "3 followed by 8 zeros", res: "3 × 10⁸ m/s", check: "10⁸ = 100 000 000 ✔", tip: "Count the zeros." }),
+    K("10", "Purple light has a wavelength of <b>6 × 10⁻⁷ m</b>. Write it as an ordinary number.", "λ =", "m", 6e-7, { tol: 1e-9, show: "0.0000006", given: "6 × 10⁻⁷ m", idea: "A negative power: move the point 7 places to the LEFT.", eq: "—", work: "0.000 000 6", res: "0.0000006 m", check: "6 × 10⁻⁷ = 6 ÷ 10 000 000 ✔", tip: "6 × 10⁻⁷ = 6 ÷ 10 000 000. (You can also type 6e-7.)" }),
+  ];
+
+  /* ============================ 8 TAB 3 · T AND F ============================ */
+  const TF = (id, q, lab, unit, ans, o) => K(id, q, lab, unit, ans, { idea: lab.startsWith("f") ? "Frequency = number of waves each second." : "Time period = the time for one complete wave.", eq: lab.startsWith("f") ? "f = 1 / T" : "T = 1 / f", ...o });
+  const TC = [
+    TF("1", "A wave has a time period of <b>4 s</b>. What is the frequency?", "f =", "Hz", 0.25, { given: "T = 4 s · Find f", work: "f = 1 ÷ 4", res: "f = 0.25 Hz", check: "0.25 × 4 = 1 ✔", tip: "f = 1 / T", trap: (v) => near(v, 4) && "That's the period again: f = 1 ÷ T." }),
+    TF("2", "A wave has a frequency of <b>40 Hz</b>. What is the time period?", "T =", "s", 0.025, { tol: 0.0003, given: "f = 40 Hz · Find T", work: "T = 1 ÷ 40", res: "T = 0.025 s", check: "40 × 0.025 = 1 ✔", tip: "T = 1 / f" }),
+    TF("3", "A wave has a time period of <b>0.5 minutes</b>. What is the frequency?", "f =", "Hz", 1 / 30, { tol: 0.0006, show: "0.033", given: "T = 0.5 min = 30 s · Find f", work: "f = 1 ÷ 30", res: "f = 0.033 Hz", check: "0.033 × 30 ≈ 1 ✔", tip: "Convert minutes into seconds first.", trap: (v) => near(v, 2) && "1 ÷ 0.5 uses minutes. Change 0.5 min into 30 s first!" }),
+    TF("4", "A wave has a frequency of <b>350 Hz</b>. What is the time period?", "T =", "s", 1 / 350, { tol: 0.00005, show: "0.0029", given: "f = 350 Hz · Find T", work: "T = 1 ÷ 350 = 0.002857…", res: "T = 0.0029 s", check: "350 × 0.0029 ≈ 1 ✔", tip: "T = 1 / f" }),
+    K("5", "<b>7 waves</b> pass in <b>5 s</b>. What is the frequency?", "f =", "Hz", 1.4, { tol: 0.01, given: "7 waves in 5 s · Find f", idea: "Frequency = waves per second.", eq: "f = number of waves ÷ time", work: "f = 7 ÷ 5", res: "f = 1.4 Hz", check: "1.4 × 5 = 7 waves ✔", tip: "Waves ÷ seconds.", trap: (v) => near(v, 5 / 7) && "That's seconds ÷ waves (the period). Frequency = waves ÷ seconds." }),
+    K("6", "A wave does <b>40 complete cycles in 8 s</b>. Find its time period.", "T =", "s", 0.2, { tol: 0.002, given: "40 cycles in 8 s · Find T", idea: "Time period = time for ONE cycle.", eq: "T = time ÷ number of cycles", work: "T = 8 ÷ 40", res: "T = 0.2 s", check: "40 × 0.2 = 8 s ✔", tip: "Share the time between the cycles.", trap: (v) => near(v, 5) && "That's the frequency (cycles per second). T = time ÷ cycles." }),
+    TF("7", "…and the frequency of that wave (T = 0.2 s)?", "f =", "Hz", 5, { tol: 0.02, given: "T = 0.2 s · Find f", work: "f = 1 ÷ 0.2", res: "f = 5 Hz", check: "40 cycles ÷ 8 s = 5 Hz ✔", tip: "f = 1 / T" }),
+  ];
+
+  /* ============================ 9 TAB 4 · v = f λ ============================ */
+  const VK = (id, q, lab, unit, ans, o) => K(id, q, lab, unit, ans, { idea: "Speed, frequency and wavelength: use the wave equation.", ...o });
+  const VC = [
+    VK("1", "The speed of sound is <b>330 m/s</b> (in air). When Cuthbert hears this sound his ear vibrates <b>660 times a second</b>. What was the wavelength?", "λ =", "m", 0.5, { tol: 0.005, given: "v = 330 m/s · f = 660 Hz · Find λ", eq: "λ = v ÷ f", work: "λ = 330 ÷ 660", res: "λ = 0.5 m", check: "660 × 0.5 = 330 m/s ✔", tip: "λ = v ÷ f", trap: (v) => near(v, 2) && "That's f ÷ v. Wavelength = speed ÷ frequency." }),
+    VK("2", "The wavelength is <b>5.6 m</b> and the frequency is <b>60 Hz</b>. What is the speed?", "v =", "m/s", 336, { tol: 1, given: "λ = 5.6 m · f = 60 Hz · Find v", eq: "v = f × λ", work: "v = 60 × 5.6", res: "v = 336 m/s", check: "336 ÷ 60 = 5.6 m ✔", tip: "v = f × λ" }),
+    VK("3", "A wave has a frequency of <b>50 Hz</b> and a speed of <b>14 m/s</b>. What is the wavelength?", "λ =", "m", 0.28, { tol: 0.003, given: "f = 50 Hz · v = 14 m/s · Find λ", eq: "λ = v ÷ f", work: "λ = 14 ÷ 50", res: "λ = 0.28 m", check: "50 × 0.28 = 14 m/s ✔", tip: "λ = v ÷ f" }),
+    VK("4", "Purple light has a wavelength of <b>0.0000006 m</b> and a frequency of <b>500 000 000 000 000 Hz</b>. What is the speed of light? Watch the zeros!", "v =", "m/s", 3e8, { tol: 3e6, show: "3e8", given: "λ = 6 × 10⁻⁷ m · f = 5 × 10¹⁴ Hz · Find v", eq: "v = f × λ", work: "v = 5 × 10¹⁴ × 6 × 10⁻⁷ = 30 × 10⁷", res: "v = 3 × 10⁸ m/s", check: "the speed of light ✔", tip: "Use standard form: 5e14 × 6e-7. You can type the answer as 3e8." }),
+    VK("5", "A wave on a string has a wavelength of <b>0.10 m</b> and a frequency of <b>7 Hz</b>. Calculate the speed.", "v =", "m/s", 0.7, { tol: 0.005, given: "λ = 0.10 m · f = 7 Hz · Find v", eq: "v = f × λ", work: "v = 7 × 0.10", res: "v = 0.7 m/s", check: "0.7 ÷ 7 = 0.10 m ✔", tip: "v = f × λ" }),
+    VK("6", "A sound wave in water travels at <b>1440 m/s</b> with a wavelength of <b>0.5 m</b>. Find the frequency.", "f =", "Hz", 2880, { tol: 5, given: "v = 1440 m/s · λ = 0.5 m · Find f", eq: "f = v ÷ λ", work: "f = 1440 ÷ 0.5", res: "f = 2880 Hz", check: "2880 × 0.5 = 1440 m/s ✔", tip: "f = v ÷ λ (dividing by 0.5 doubles!)", trap: (v) => near(v, 720) && "You multiplied by 0.5. f = v ÷ λ = 1440 ÷ 0.5." }),
+    VK("7", "An electromagnetic wave moves through space at <b>3 × 10⁸ m/s</b> with a frequency of <b>4.62 × 10⁸ Hz</b>. Find the wavelength.", "λ =", "m", 3e8 / 4.62e8, { tol: 0.006, show: "0.65", given: "v = 3 × 10⁸ m/s · f = 4.62 × 10⁸ Hz · Find λ", eq: "λ = v ÷ f", work: "λ = 3 × 10⁸ ÷ 4.62 × 10⁸ = 3 ÷ 4.62", res: "λ = 0.65 m", check: "4.62 × 10⁸ × 0.65 ≈ 3 × 10⁸ ✔", tip: "The 10⁸ cancel: 3 ÷ 4.62." }),
+    VK("8", "A water wave on a lake has a wavelength of <b>2 m</b> and a frequency of <b>2.5 Hz</b>. Calculate the speed.", "v =", "m/s", 5, { tol: 0.03, given: "λ = 2 m · f = 2.5 Hz · Find v", eq: "v = f × λ", work: "v = 2.5 × 2", res: "v = 5 m/s", check: "5 ÷ 2.5 = 2 m ✔", tip: "v = f × λ" }),
+    VK("9", "A sound wave in air has a wavelength of <b>0.65 m</b> and a frequency of <b>512 Hz</b>. Calculate the speed.", "v =", "m/s", 332.8, { tol: 1, given: "λ = 0.65 m · f = 512 Hz · Find v", eq: "v = f × λ", work: "v = 512 × 0.65", res: "v = 332.8 m/s (≈ 333 m/s)", check: "about the speed of sound ✔", tip: "v = f × λ" }),
+    VK("10", "Light in air travels at <b>3 × 10⁸ m/s</b> with a frequency of <b>5.55 × 10¹⁴ Hz</b>. Calculate the wavelength. Type it like 5.4e-7.", "λ =", "m", 3e8 / 5.55e14, { tol: 0.06e-7, show: "5.41e-7", given: "v = 3 × 10⁸ m/s · f = 5.55 × 10¹⁴ Hz · Find λ", eq: "λ = v ÷ f", work: "λ = 3 × 10⁸ ÷ 5.55 × 10¹⁴ = 0.541 × 10⁻⁶", res: "λ = 5.4 × 10⁻⁷ m (540 nm, green light)", check: "5.55 × 10¹⁴ × 5.4 × 10⁻⁷ ≈ 3 × 10⁸ ✔", tip: "Divide the numbers (3 ÷ 5.55) and subtract the powers (8 − 14)." }),
+  ];
+  // 🌊 wave machine
+  const VMS = { f: 1, L: 2, t: 0, pairs: new Set() };
+  const PXM = 70, VM_Y = 150;
+  function setupMach() {
+    const svg = $("vmSvg"); svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 680, height: 320, fill: "#FAFBFD" }, svg);
+    restLine(svg, 0, 680, VM_Y);
+    for (let m = 0; m <= 9; m++) { const x = 20 + m * PXM; el("line", { x1: x, y1: 268, x2: x, y2: 280, stroke: "#455A64", "stroke-width": 2 }, svg); txt(svg, x, 300, m + (m === 9 ? " m" : ""), { "text-anchor": "middle", "font-size": 13, fill: "#455A64", "font-weight": 600 }); }
+    el("line", { x1: 20, y1: 274, x2: 650, y2: 274, stroke: "#455A64", "stroke-width": 2 }, svg);
+    VMS.wave = el("path", { fill: "none", stroke: ROPE, "stroke-width": 4 }, svg); VMS.crest = el("circle", { r: 8, fill: RED }, svg); VMS.fx = el("g", {}, svg);
+    label(svg, 560, 24, "slowed down × 2", 13, "#78909C");
+    const show = () => { $("vmFv").textContent = VMS.f + " Hz"; $("vmLv").textContent = VMS.L + " m"; const v = VMS.f * VMS.L; VMS.pairs.add(VMS.f + "|" + VMS.L + "|" + v);
+      $("vmRead").innerHTML = `<span>v = f × λ = ${VMS.f} × ${VMS.L} = <b>${+v.toFixed(2)} m/s</b></span>`; VMS.M && VMS.M.poll(); };
+    $("vmF").oninput = () => { VMS.f = +$("vmF").value; show(); }; $("vmL").oninput = () => { VMS.L = +$("vmL").value; show(); };
+    show();
+    LOOPS.add({ box: svg, tick: (dt) => { VMS.t += dt * 0.5; const lp = VMS.L * PXM, ph = TAU * VMS.f * VMS.t;
+      VMS.wave.setAttribute("d", curve((x) => VM_Y - 60 * Math.sin(TAU * (x - 20) / lp - ph), 0, 680, 3));
+      const xc = 20 + lp * (((VMS.f * VMS.t) + 0.25) % 1); VMS.crest.setAttribute("cx", xc.toFixed(1)); VMS.crest.setAttribute("cy", VM_Y - 60);
+      VMS.fx.replaceChildren(); arrow(VMS.fx, xc, VM_Y - 90, xc + lp, VM_Y - 90, "#00897B", { both: true, w: 3, head: 10 }); label(VMS.fx, xc + lp / 2, VM_Y - 100, "λ = " + VMS.L + " m", 15, "#00897B"); } });
+    VMS.M = missions({ id: "vm", tab: "vf", list: VMM });
+  }
+  const sixWays = () => [...VMS.pairs].filter((p) => p.endsWith("|6")).length;
+  const VMM = [
+    { id: "a", text: "Make <b>v = 6 m/s</b> in <b>two different ways</b>.", needTxt: "👉 Find two pairs of f and λ.", need: () => sixWays() >= 2,
+      opts: ["Many pairs work: f × λ = 6", "Only one pair works", "Speed doesn't depend on f or λ", "λ must be 6 m"], tip: "Look at your two pairs.", good: "e.g. 2 Hz × 3 m and 3 Hz × 2 m: <b>f × λ = 6</b> both times." },
+    { id: "b", text: "Set <b>1 Hz, 4 m</b>. Then <b>double f</b> and keep v = 4 m/s. What happens to λ?", needTxt: "👉 Try 1 Hz × 4 m, then 2 Hz with v = 4 m/s.", need: () => VMS.pairs.has("1|4|4") && VMS.pairs.has("2|2|4"),
+      opts: ["It halves (4 m → 2 m)", "It doubles", "It stays the same", "It becomes 8 m"], tip: "2 × ? = 4", good: "Same speed: double the frequency → <b>half</b> the wavelength." },
+    { id: "c", text: "…and if you <b>halve</b> f (same speed)?", needTxt: "", need: () => true,
+      opts: ["The wavelength doubles", "The wavelength halves", "The wavelength stays the same", "The speed doubles"], tip: "f × λ must stay the same.", good: "Half the frequency → <b>double</b> the wavelength." },
+  ];
+
+  /* ============================ 10 TAB 5 · SPEED = DISTANCE ÷ TIME ============================ */
+  const SK = (id, q, lab, unit, ans, o) => K(id, q, lab, unit, ans, { idea: "Speed is the distance travelled each second.", ...o });
+  const SC = [
+    SK("1", "How fast is a sound wave that travels <b>1000 m in 3 s</b>?", "v =", "m/s", 1000 / 3, { tol: 1, show: "333", given: "d = 1000 m · t = 3 s", eq: "speed = d ÷ t", work: "1000 ÷ 3", res: "333 m/s", check: "333 × 3 ≈ 1000 m ✔", tip: "speed = distance ÷ time" }),
+    SK("2", "How fast is a sound wave that travels <b>500 m in 10 s</b>?", "v =", "m/s", 50, { tol: 0.3, given: "d = 500 m · t = 10 s", eq: "speed = d ÷ t", work: "500 ÷ 10", res: "50 m/s", check: "50 × 10 = 500 m ✔", tip: "speed = distance ÷ time" }),
+    SK("3", "How fast is a sound wave that travels <b>50 m in 0.5 s</b>?", "v =", "m/s", 100, { tol: 0.5, given: "d = 50 m · t = 0.5 s", eq: "speed = d ÷ t", work: "50 ÷ 0.5", res: "100 m/s", check: "100 × 0.5 = 50 m ✔", tip: "Dividing by 0.5 doubles the number.", trap: (v) => near(v, 25) && "You multiplied by 0.5. Divide by 0.5." }),
+    SK("4", "How far does a sound wave travel in <b>30 s</b> at <b>340 m/s</b>?", "d =", "m", 10200, { tol: 10, given: "v = 340 m/s · t = 30 s", eq: "distance = speed × time", work: "340 × 30", res: "10 200 m", check: "10 200 ÷ 340 = 30 s ✔", tip: "distance = speed × time" }),
+    SK("5", "How far does a sound wave travel in <b>2 minutes</b> at <b>1500 m/s</b>?", "d =", "m", 180000, { tol: 100, given: "v = 1500 m/s · t = 2 min = 120 s", eq: "distance = speed × time", work: "1500 × 120", res: "180 000 m (180 km)", check: "180 000 ÷ 1500 = 120 s ✔", tip: "Change minutes into seconds first.", trap: (v) => near(v, 3000) && "2 minutes = 120 s, not 2 s!" }),
+    SK("6", "How far does a sound wave travel in <b>2 minutes</b> at <b>750 m/s</b>?", "d =", "m", 90000, { tol: 50, given: "v = 750 m/s · t = 120 s", eq: "distance = speed × time", work: "750 × 120", res: "90 000 m (90 km)", check: "90 000 ÷ 750 = 120 s ✔", tip: "Change minutes into seconds first.", trap: (v) => near(v, 1500) && "2 minutes = 120 s!" }),
+    SK("7", "How long does a sound wave take to go <b>1 km</b> at <b>340 m/s</b>?", "t =", "s", 1000 / 340, { tol: 0.02, show: "2.94", given: "d = 1 km = 1000 m · v = 340 m/s", eq: "time = d ÷ speed", work: "1000 ÷ 340", res: "2.94 s", check: "340 × 2.94 ≈ 1000 m ✔", tip: "Change km into m first.", trap: (v) => near(v, 1 / 340, 0.05) && "1 km = 1000 m." }),
+    SK("8", "How long does a sound wave take to go <b>700 m</b> at <b>500 m/s</b>?", "t =", "s", 1.4, { tol: 0.01, given: "d = 700 m · v = 500 m/s", eq: "time = d ÷ speed", work: "700 ÷ 500", res: "1.4 s", check: "500 × 1.4 = 700 m ✔", tip: "time = distance ÷ speed" }),
+    SK("9", "How long does a sound wave take to go <b>3 km</b> at <b>1000 m/s</b>?", "t =", "s", 3, { tol: 0.02, given: "d = 3 km = 3000 m · v = 1000 m/s", eq: "time = d ÷ speed", work: "3000 ÷ 1000", res: "3 s", check: "1000 × 3 = 3000 m ✔", tip: "3 km = 3000 m.", trap: (v) => near(v, 0.003) && "3 km = 3000 m." }),
+  ];
+  const SM = [
+    SK("1", "Sound travels at <b>342 m/s</b> (air, 20 °C). How far does it travel in <b>2 s</b>?", "d =", "m", 684, { tol: 2, given: "v = 342 m/s · t = 2 s", eq: "d = speed × time", work: "342 × 2", res: "684 m", check: "684 ÷ 342 = 2 s ✔", tip: "distance = speed × time" }),
+    SK("2", "…in <b>15 s</b>?", "d =", "m", 5130, { tol: 5, given: "v = 342 m/s · t = 15 s", eq: "d = speed × time", work: "342 × 15", res: "5130 m", check: "5130 ÷ 342 = 15 s ✔", tip: "distance = speed × time" }),
+    SK("3", "How long does sound (342 m/s) take to travel <b>30 m</b>?", "t =", "s", 30 / 342, { tol: 0.001, show: "0.088", given: "d = 30 m · v = 342 m/s", eq: "t = d ÷ speed", work: "30 ÷ 342", res: "0.088 s", check: "342 × 0.088 ≈ 30 m ✔", tip: "time = distance ÷ speed" }),
+    SK("4", "…<b>1000 m</b>?", "t =", "s", 1000 / 342, { tol: 0.02, show: "2.92", given: "d = 1000 m · v = 342 m/s", eq: "t = d ÷ speed", work: "1000 ÷ 342", res: "2.92 s", check: "342 × 2.92 ≈ 1000 m ✔", tip: "time = distance ÷ speed" }),
+    SK("5", "Alex sees lightning and hears the thunder <b>4 s later</b> (342 m/s). How far away is the storm?", "d =", "m", 1368, { tol: 3, given: "v = 342 m/s · t = 4 s (one way)", idea: "Light arrives almost at once; the sound needs 4 s.", eq: "d = speed × time", work: "342 × 4", res: "1368 m (about 1.4 km)", check: "1368 ÷ 342 = 4 s ✔", tip: "No echo here: no ÷ 2.", trap: (v) => near(v, 684) && "Thunder travels only once: don't divide by 2." }),
+    SK("6", "Ben claps in front of a cliff and hears the <b>echo after 1.5 s</b> (342 m/s). How far away is the cliff?", "d =", "m", 256.5, { tol: 1, given: "v = 342 m/s · t = 1.5 s (there and back)", idea: "An echo goes to the cliff and back.", eq: "d = speed × time ÷ 2", work: "342 × 1.5 ÷ 2 = 513 ÷ 2", res: "256.5 m", check: "2 × 256.5 ÷ 342 = 1.5 s ✔", tip: "Echo: there and back, so ÷ 2.", trap: (v) => near(v, 513) && "That's there AND back. Divide by 2!" }),
+    SK("7", "Ben moves until the echo comes after <b>0.5 s</b>. How far from the cliff is he now?", "d =", "m", 85.5, { tol: 0.5, given: "v = 342 m/s · t = 0.5 s (there and back)", idea: "An echo goes to the cliff and back.", eq: "d = speed × time ÷ 2", work: "342 × 0.5 ÷ 2", res: "85.5 m", check: "2 × 85.5 ÷ 342 = 0.5 s ✔", tip: "Echo: ÷ 2.", trap: (v) => near(v, 171) && "Divide by 2: there and back." }),
+    SK("8", "A jet is <b>10 000 m</b> above you, flying at <b>250 m/s</b>. By the time the engine sound (342 m/s) reaches you, how much further has the jet moved?", "d =", "m", 10000 / 342 * 250, { tol: 40, show: "7310", given: "sound: 10 000 m at 342 m/s · jet: 250 m/s", idea: "Two steps: first the time the sound needs, then how far the jet flies in that time.", eq: "t = d ÷ v, then d = v × t", work: "t = 10 000 ÷ 342 = 29.2 s; d = 250 × 29.2", res: "about 7310 m (7.3 km)", check: "7310 ÷ 250 ≈ 29.2 s ✔", tip: "Step 1: time = 10 000 ÷ 342. Step 2: jet distance = 250 × that time." }),
+  ];
+  const MEDIA = [["Iron", 0.17], ["Sea water", 0.65], ["Wood", 0.26], ["Water", 0.67], ["Glass", 0.18], ["Air at 0 °C", 2.92]];
+  function setupMedia() {
+    $("stTable").innerHTML = `<tr><th>Material</th><th>Time for 1000 m (s)</th><th>Speed (m/s)</th></tr>` + MEDIA.map(([n, t], i) => `<tr><td>${n}</td><td>${t}</td><td><input class="word num" id="st-${i}" inputmode="decimal" autocomplete="off" aria-label="speed in ${n}"></td></tr>`).join("");
+    const st = { mistakes: 0, revealed: false, done: false }; fbSet($("stFb"), "", ""); $("stAsk").hidden = true;
+    $("stGo").onclick = () => {
+      if (st.done) return;
+      const ok = MEDIA.map(([, t], i) => { const v = sci($("st-" + i).value), a = 1000 / t, g = Math.abs(v - a) <= a * 0.015; $("st-" + i).classList.toggle("okv", g); $("st-" + i).classList.toggle("badv", !g); return g; });
+      if (ok.every(Boolean)) { st.done = true; SND.pop(); fbSet($("stFb"), "good", "✔ All 6 speeds right!"); return fin(); }
+      st.mistakes++; SND.tip();
+      if (st.mistakes === 1) fbSet($("stFb"), "tip", "💡 Tip: speed = 1000 m ÷ time, e.g. iron 1000 ÷ 0.17 = 5882 m/s. Fix the red boxes.");
+      else { st.revealed = st.done = true; MEDIA.forEach(([, t], i) => { $("st-" + i).value = Math.round(1000 / t); $("st-" + i).classList.add("okv"); $("st-" + i).classList.remove("badv"); }); fbSet($("stFb"), "ans", "The answers are filled in: speed = 1000 m ÷ time."); fin(); }
+    };
+    function fin() { addStars("sp", "table", starsOf(st)); $("stAsk").hidden = false; $("stQ").innerHTML = "Rank them. Sound travels fastest through…";
+      ask({ box: $("stCats"), fb: $("stFb2"), spex: "sp", opts: shuffle([["a", "iron (a solid)"], ["b", "sea water (a liquid)"], ["c", "air (a gas)"], ["d", "wood"]]), correct: ["a"], tip: "Biggest number.", answer: "<b>Iron</b> ≈ 5882 m/s, then glass, wood, sea water, water, air.", good: "Iron 5882 > glass 5556 > wood 3846 > sea water 1538 > water 1493 > air 342 m/s: solids, then liquids, then gases." }); }
+  }
+
+  /* ============================ 11 TAB 6 · NOUGHTS & CROSSES ============================ */
+  const NB = {
+    1: [["If λ = 3 m and f = 6 Hz, what is the speed?", 18, "m/s", "v = f × λ = 6 × 3 = 18 m/s"], ["v = 300 000 000 m/s, f = 400 000 Hz. Wavelength?", 750, "m", "λ = v ÷ f = 3 × 10⁸ ÷ 4 × 10⁵ = 750 m"], ["The period of a wave is 4 s. Frequency?", 0.25, "Hz", "f = 1 ÷ 4 = 0.25 Hz"],
+      ["The period of a wave is 5 s. Frequency?", 0.2, "Hz", "f = 1 ÷ 5 = 0.2 Hz"], ["An ocean wave is 15 m long; its period is 18 s. Speed?", 15 / 18, "m/s", "v = λ ÷ T = 15 ÷ 18 = 0.83 m/s"], ["The frequency of a wave is 0.4 Hz. Period?", 2.5, "s", "T = 1 ÷ 0.4 = 2.5 s"],
+      ["Waves 6 m long; a crest passes the dock every 8 s. Speed?", 0.75, "m/s", "v = λ ÷ T = 6 ÷ 8 = 0.75 m/s"], ["An ocean wave: period 18 s. Frequency?", 1 / 18, "Hz", "f = 1 ÷ 18 = 0.056 Hz"], ["A crest passes the dock every 8 s. Frequency?", 0.125, "Hz", "f = 1 ÷ 8 = 0.125 Hz"]],
+    2: [["Sound travels 1000 m in 3 s. Speed?", 1000 / 3, "m/s", "1000 ÷ 3 = 333 m/s"], ["Sound travels 500 m in 10 s. Speed?", 50, "m/s", "500 ÷ 10 = 50 m/s"], ["Sound travels 50 m in 0.5 s. Speed?", 100, "m/s", "50 ÷ 0.5 = 100 m/s"],
+      ["340 m/s for 30 s. Distance?", 10200, "m", "340 × 30 = 10 200 m"], ["1500 m/s for 2 minutes. Distance?", 180000, "m", "1500 × 120 = 180 000 m"], ["750 m/s for 2 minutes. Distance?", 90000, "m", "750 × 120 = 90 000 m"],
+      ["1 km at 340 m/s. Time?", 1000 / 340, "s", "1000 ÷ 340 = 2.94 s"], ["700 m at 500 m/s. Time?", 1.4, "s", "700 ÷ 500 = 1.4 s"], ["3 km at 1000 m/s. Time?", 3, "s", "3000 ÷ 1000 = 3 s"]],
+  };
+  const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  const NC = { set: 1, mode: "marie", cells: Array(9).fill(""), turn: "X", sel: -1, over: false };
+  function setupNC() {
+    $("ncSet").innerHTML = `<button class="chip" data-s="1">Board 1: waves</button><button class="chip" data-s="2">Board 2: speed of sound</button>`;
+    $("ncMode").innerHTML = `<button class="chip" data-m="marie">🧑‍🔬 Against Marie</button><button class="chip" data-m="two">👥 2 players</button>`;
+    $("ncSet").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { NC.set = +b.dataset.s; ncNew(); }));
+    $("ncMode").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { NC.mode = b.dataset.m; ncNew(); }));
+    $("ncNew").onclick = ncNew; ncNew();
+  }
+  function ncNew() {
+    NC.cells = Array(9).fill(""); NC.turn = "X"; NC.sel = -1; NC.over = false; $("ncAsk").hidden = true; fbSet($("ncFb"), "", "");
+    $("ncSet").querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.s === NC.set)); $("ncMode").querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === NC.mode));
+    ncDraw(); say("nc", NC.mode === "marie" ? "Pick a square and answer its question. Right: your ❌. Wrong: my ⭕! Get three in a row." : "Two teams: ❌ and ⭕ take turns. Answer right to win the square. Wrong: the square stays free and the other team plays.");
+  }
+  function ncDraw(win) {
+    const B = NB[NC.set]; $("ncBoard").innerHTML = B.map(([q], i) => { const m = NC.cells[i]; return `<button class="ncsq${m ? " " + m.toLowerCase() : ""}${i === NC.sel ? " sel" : ""}${win && win.includes(i) ? " win" : ""}" data-i="${i}">${m ? `<span class="mk">${m === "X" ? "❌" : "⭕"}</span>` : q}</button>`; }).join("");
+    $("ncBoard").querySelectorAll(".ncsq").forEach((b) => (b.onclick = () => ncPick(+b.dataset.i)));
+    $("ncTurn").innerHTML = NC.over ? "" : NC.mode === "marie" ? "<span>Your turn: pick a free square</span>" : `<span>Team ${NC.turn === "X" ? "❌" : "⭕"}: pick a free square</span>`;
+  }
+  function ncPick(i) {
+    if (NC.over || NC.cells[i]) return; NC.sel = i; ncDraw();
+    const [q, ans, unit, res] = NB[NC.set][i]; $("ncAsk").hidden = false; $("ncQ").innerHTML = q; fbSet($("ncFb"), "", "");
+    $("ncBox").innerHTML = `<label class="numf">answer = <input class="word num" id="ncIn" inputmode="decimal" autocomplete="off" aria-label="answer"> ${unit}</label><button class="btn primary" id="ncGo">✔ Check</button>`;
+    const go = () => { const v = sci($("ncIn").value); if (isNaN(v)) return fbSet($("ncFb"), "info", "Type a number first.");
+      const ok = Math.abs(v - ans) <= Math.abs(ans) * 0.02 + 1e-9; $("ncAsk").hidden = true; NC.sel = -1;
+      if (ok) { NC.cells[i] = NC.mode === "marie" ? "X" : NC.turn; SND.pop(); fbSet($("ncFb"), "good", `✔ Right! ${res}`); }
+      else if (NC.mode === "marie") { NC.cells[i] = "O"; SND.tip(); fbSet($("ncFb"), "tip", `✘ Not quite – Marie takes the square. ${res}`); }
+      else { SND.tip(); fbSet($("ncFb"), "tip", "✘ Not quite – the square stays free."); }
+      if (NC.mode === "two") NC.turn = NC.turn === "X" ? "O" : "X";
+      ncEnd(); };
+    $("ncGo").onclick = go; $("ncIn").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); }); $("ncIn").focus({ preventScroll: true });
+  }
+  function ncEnd() {
+    for (const L of LINES) { const [a, b, c] = L, m = NC.cells[a]; if (m && m === NC.cells[b] && m === NC.cells[c]) { NC.over = true; ncDraw(L);
+      if (NC.mode === "marie") { if (m === "X") { addStars("nc", "win", 3); say("nc", "Three in a row – you beat me! 🎉", "happy", "good"); SND.badge(); } else say("nc", "Three in a row for me! Read the answers and try again.", "think"); }
+      else say("nc", `Team ${m === "X" ? "❌" : "⭕"} wins! 🎉`, "happy", "good"); return; } }
+    if (NC.cells.every(Boolean)) { NC.over = true; ncDraw(); say("nc", "A draw! Press ↺ New game.", "talk"); return; }
+    ncDraw();
+  }
+
+  /* ============================ 12 UI ============================ */
+  // every view fits on one screen: --avail = the height left for the activity; pictures shrink to it
+  function asking(id, on) { const f = $(id) && $(id).querySelector(".fit"); if (f) f.classList.toggle("asking", on); }
+  const boardZoom = () => (innerWidth >= 1500 ? 1.3 : 1);   // bigger pictures on the board
+  function fitHeight() {
+    const wide = innerWidth >= 900;
+    document.body.classList.toggle("fitmode", wide && !["test", "cert"].includes(curTab));
+    const card = [...document.querySelectorAll(".fitcard")].find((c) => c.offsetParent);
+    if (!card) return;
+    const ft = document.querySelector("footer"), below = parseFloat(getComputedStyle(document.querySelector("main")).paddingBottom) + (ft.offsetParent ? ft.offsetHeight : 0);
+    const avail = Math.max(180, Math.floor(innerHeight - (card.getBoundingClientRect().top + scrollY) - below - 26));
+    document.documentElement.style.setProperty("--avail", avail + "px");
+    card.querySelectorAll(".fitsvg").forEach((s) => {
+      if (!wide) { s.style.width = s.style.height = ""; return; }
+      const [, , vw, vh] = s.getAttribute("viewBox").split(" ").map(Number);
+      const extra = [...s.parentNode.children].filter((x) => x !== s).reduce((n, x) => { const hh = x.getBoundingClientRect().height; return n + (hh ? hh + 8 : 0); }, 0);
+      const hh = Math.max(120, Math.min(avail - (+s.dataset.reserve || extra), (+s.dataset.maxw * boardZoom() * vh) / vw, (innerWidth * 0.56 * vh) / vw));
+      s.style.height = hh + "px"; s.style.width = (hh * vw) / vh + "px";
+    });
+    card.querySelectorAll(".fitlab").forEach((w) => {
+      if (!wide) { w.style.width = ""; return; }
+      const [, , vw, vh] = w.querySelector("svg").getAttribute("viewBox").split(" ").map(Number);
+      w.style.width = Math.min(+w.dataset.maxw * boardZoom(), (avail * vw) / vh, innerWidth * 0.56) + "px";
+    });
+  }
+  addEventListener("resize", fitHeight);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => fitHeight()); document.querySelectorAll("header, .spexbar, .subsw, .tabs").forEach((e) => ro.observe(e)); }
+  const TABS = ["eq", "un", "tf", "vf", "sp", "nc", "test", "cert"];
+  const SUBS = {}; document.querySelectorAll("[data-subs]").forEach((w) => (SUBS[w.dataset.subs] = [...w.querySelectorAll("[data-sub]")].map((b) => b.dataset.sub)));
+  const curSub = { eq: "eTri", un: "uDrill", tf: "tCalc", vf: "vMach", sp: "sCalc" };
+  const ready = {};
+  const SUB_SAY = {
+    eTri: ["eq", "Formula triangles help you rearrange. Tap the letter you want to find!"],
+    eWhy: ["eq", "Why is the wave speed f × λ? Press <b>▶ Start the wave</b>."],
+    eWhich: ["eq", "Rule 1: choose the equation that has the quantities in the question."],
+    uDrill: ["un", "Rule 2: convert into SI units (m, s, Hz) BEFORE you calculate."],
+    tCalc: ["tf", "Questions on time period and frequency."],
+    vMach: ["vf", "Change the frequency and the wavelength. Watch the speed! 3 missions."],
+    vCalc: ["vf", "Wave speed questions."],
+    sCalc: ["sp", "Speed of sound questions."],
+    sTable: ["sp", "Real data: calculate the speeds!"],
+    sMore: ["sp", "Thunder, echoes and a jet plane. Sound travels at 342 m/s here."],
+  };
+  const INIT = {
+    eTri: setupTri, eWhy: setupWhy, eWhich: setupWhich, vMach: setupMach, sTable: setupMedia,
+    uDrill: () => series({ id: "ud", tab: "un", pre: "ud-", list: UD, title: "Convert first", spex: "un" }),
+    tCalc: () => series({ id: "tc", tab: "tf", pre: "tc-", list: TC, title: "T and f", spex: "tf" }),
+    vCalc: () => series({ id: "vc", tab: "vf", pre: "vc-", list: VC, title: "v = f λ", spex: "vf" }),
+    sCalc: () => series({ id: "sc", tab: "sp", pre: "sc-", list: SC, title: "Speed of sound", spex: "sp" }),
+    sMore: () => series({ id: "sm", tab: "sp", pre: "sm-", list: SM, title: "Thunder, echoes, jets", spex: "sp" }),
+    eCheck: () => runCheck("eq"), uCheck: () => runCheck("un"), tCheck: () => runCheck("tf"), vCheck: () => runCheck("vf"), sCheck: () => runCheck("sp"),
+  };
+  function showSub(tab, sub) {
+    unselect();
+    curSub[tab] = sub;
+    if (curTab !== tab) return showTab(tab);
+    for (const s of SUBS[tab]) $(s).hidden = s !== sub;
+    document.querySelectorAll(`[data-subs="${tab}"] [data-sub]`).forEach((b) => b.setAttribute("aria-pressed", b.dataset.sub === sub));
+    if (SUB_SAY[sub]) say(...SUB_SAY[sub]);
+    else if (sub.endsWith("Check")) say(tab, "Three quick questions. Tip first, then the answer.");
+    fitHeight();
+    if (!ready[sub] && INIT[sub]) { ready[sub] = 1; INIT[sub](); fitHeight(); }
+    wakeLoops();
+  }
+  document.querySelectorAll("[data-subs] [data-sub]").forEach((b) => b.addEventListener("click", () => showSub(b.closest("[data-subs]").dataset.subs, b.dataset.sub)));
+  let testReady = false, ncReady = false;
+  function showTab(which) {
+    curTab = which; unselect();
+    for (const t of TABS) { $("tab-" + t).setAttribute("aria-selected", t === which); $(t).hidden = t !== which; }
+    if (curSub[which]) showSub(which, curSub[which]);
+    fitHeight();
+    if (which === "nc" && !ncReady) { ncReady = true; setupNC(); }
+    if (which === "test" && !testReady) { testReady = true; newRound(); }
+    if (which === "cert") renderCert();
+  }
+  for (const t of TABS) $("tab-" + t).addEventListener("click", () => showTab(t));
+
+  let roundNo = 0;
+  function newRound() {
+    roundNo++;
+    const list = roundNo === 1 ? FIRST_ROUND.map((id) => QBANK.find((q) => q.id === id)) : shuffle(QBANK).slice(0, 12);
+    quiz({ root: $("testBox"), tab: "test", list, prefix: null, spex: "test", title: "Test yourself", again: "Play again (new questions)",
+      onEnd: (restart, stars) => {
+        if (restart) return newRound();
+        P.testRounds++; addStars("test", "best", stars);
+        say("test", `Round finished: <b>★ ${stars}</b> out of 36! ${stars >= 32 ? "Outstanding!" : "Look at the questions without ★★★ again."}`, "happy", "good");
+      } });
+    say("test", "12 calculation questions. Use a calculator and paper! A tip first, then the answer.");
+  }
+
+  function closeOv(id) { $(id).classList.remove("on"); if (id === "present" && !P.seenIntro) { P.seenIntro = true; save(); } }
+  document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeOv(b.dataset.close)));
+  document.querySelectorAll(".overlay").forEach((o) => o.addEventListener("click", (e) => { if (e.target === o) closeOv(o.id); }));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".overlay.on").forEach((o) => closeOv(o.id)); });
+  $("helpBtn").addEventListener("click", () => $("help").classList.add("on"));
+  $("soundBtn").addEventListener("click", () => { P.sound = !P.sound; save(); markSound(); if (P.sound) SND.star(); });
+  const markSound = () => { $("soundBtn").setAttribute("aria-pressed", P.sound); $("soundBtn").textContent = P.sound ? "🔊 Sound" : "🔇 Sound"; };
+
+  const SLIDES = [
+    { say: "Hi, I'm <b>Marie</b>! Three equations are all you need for wave calculations.",
+      html: `<h3>1 · The equations</h3><div class="kw">
+        <div><b>f = 1 / T</b>Frequency f (Hz) and time period T (s). Also T = 1 / f.</div>
+        <div><b>v = f × λ</b>Wave speed v (m/s), frequency f (Hz), wavelength λ (m). Also f = v ÷ λ and λ = v ÷ f.</div>
+        <div><b>speed = distance ÷ time</b>d (m), t (s). Also d = speed × time and time = d ÷ speed.</div>
+        <div><b>Rule 1</b>Choose the equation that has the quantities mentioned in the question.</div></div>` },
+    { say: "Units cause most mistakes. Convert first!",
+      html: `<h3>2 · Rule 2: SI units first</h3><div class="kw">
+        <div><b>Frequency</b>1 kHz = 1000 Hz · 1 MHz = 1 000 000 Hz.</div>
+        <div><b>Length</b>100 cm = 1 m · 1000 mm = 1 m · 1 km = 1000 m.</div>
+        <div><b>Time</b>1 min = 60 s · 1 h = 3600 s · 1000 ms = 1 s.</div>
+        <div><b>Standard form</b>3 × 10⁸ = 300 000 000 (type 3e8). 6 × 10⁻⁷ = 0.0000006 (type 6e-7).</div></div>` },
+    { say: "Show your working in 5 steps.",
+      html: `<h3>3 · How to answer</h3><div class="kw">
+        <div><b>1 Given / Find</b>Write the numbers with their units (in SI units).</div>
+        <div><b>2 Idea</b>Which quantities are there? Which equation links them?</div>
+        <div><b>3 Equation · 4 Working</b>Rearrange (triangle!), put the numbers in.</div>
+        <div><b>5 Answer</b>Number + unit. Check: does it make sense?</div></div>` },
+  ];
+  let pi = 0;
+  function showPresent(i) {
+    pi = Math.max(0, Math.min(SLIDES.length - 1, i));
+    $("presentSlide").innerHTML = `<div class="slide">${SLIDES[pi].html}</div>`;
+    say("present", SLIDES[pi].say, pi === 0 ? "happy" : "talk");
+    $("pPg").textContent = `${pi + 1} / ${SLIDES.length}`; $("pPrev").disabled = pi === 0;
+    $("pNext").textContent = pi === SLIDES.length - 1 ? "Let's start! ✓" : "Next →";
+  }
+  $("pPrev").addEventListener("click", () => showPresent(pi - 1));
+  $("pNext").addEventListener("click", () => pi === SLIDES.length - 1 ? closeOv("present") : showPresent(pi + 1));
+  function openPresent(i = 0) { $("present").classList.add("on"); showPresent(i); }
+  $("guideBtn").addEventListener("click", () => openPresent(0));
+
+  function certHTML() {
+    const total = Object.keys(P.stars).reduce((s, t) => s + tabStars(t), 0);
+    const won = BADGES.filter((b) => P.badges[b.id]).length;
+    return `<div class="seal">★ ${total}</div>
+      <div class="marie">${SPEX.replace('data-mood="talk"', 'data-mood="happy"').replace('class="spex"', 'class="spex" style="width:100%;height:auto"')}</div>
+      <div class="t1">Certificate · Wave calculations</div>
+      <div class="t2">Wave Calculator</div>
+      <div><div class="for">This certificate is awarded to</div><div class="who">${esc(P.name) || "&nbsp;"}</div>
+        <div class="for" style="margin-top:.6%">for calculating speed, wavelength, period and frequency with Marie: ${won} of ${BADGES.length} badges · ★ ${total} stars</div></div>
+      <div class="badges">${BADGES.map((b) => `<div class="badge${P.badges[b.id] ? " on" : ""}"><span class="em">${b.em}</span><b>${b.name}</b><span class="how">${P.badges[b.id] ? "✓ " + new Date(P.badges[b.id]).toLocaleDateString() : "to earn: " + b.how}</span></div>`).join("")}</div>
+      <div class="foot"><span>Grade 8 · Physics · Unit 2 Waves · ${new Date().toLocaleDateString()}</span><span class="sig">Biljana Taneska · Science teacher</span></div>`;
+  }
+  function renderCert() {
+    $("certName").value = P.name || "";
+    $("certSheet").innerHTML = certHTML();
+    const won = BADGES.filter((b) => P.badges[b.id]).length;
+    say("cert", !P.name ? "Type your <b>name</b>, then print your certificate!" : won === BADGES.length ? `All ${BADGES.length} badges: you are a wave calculator! 🎉 Print your certificate.` : `You have <b>${won} of ${BADGES.length}</b> badges. Grey badges are still to earn – or print it now!`, won === BADGES.length ? "happy" : "talk", won === BADGES.length ? "good" : "");
+  }
+  $("certName").addEventListener("input", (e) => { P.name = e.target.value.slice(0, 40); save(); $("certSheet").innerHTML = certHTML(); });
+  $("certPrint").addEventListener("click", () => { $("printArea").innerHTML = `<div class="sheet">${certHTML()}</div>`; window.print(); });
+  $("resetAll").addEventListener("click", () => {
+    if (!confirm("Delete all your stars and badges in this browser?")) return;
+    try { localStorage.removeItem(STORE); } catch (e) {}
+    location.reload();
+  });
+
+  load(); markSound();
+  TABS.forEach((t) => spexBar(t)); spexBar("present");
+  if (TEACHER) document.querySelector("main").insertAdjacentHTML("beforebegin", `<div class="tbanner">👩‍🏫 Teacher preview: all tabs are open; the intro guide does not open by itself. Students don't see this.</div>`);
+  refreshStars();
+  showTab("eq");
+  say("eq", "Hi, I'm <b>Marie</b>! Let's calculate speed, wavelength, period and frequency. Start with the <b>formula triangles</b>!", "happy");
+  if (!P.seenIntro && !TEACHER) openPresent(0);
+
+  window.__CALC = { P, showTab, showSub, BADGES, UD, TC, VC, SC, SM, EW, ETM, VMM, VMS, NC, NB, ET };
+})();
+</script>
+<script data-goatcounter="https://physics-taneska.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

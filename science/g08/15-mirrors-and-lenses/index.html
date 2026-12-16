@@ -1,0 +1,1974 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mirrors and Lenses Simulation</title>
+<!--
+  IB MYP 3 Sciences · Grade 8 · Physics Unit 2 Waves · Simulation 05
+  Mirrors and lenses: convex (converging) and concave (diverging) lenses, concave and convex mirrors; live ray diagrams
+  with a draggable object (F and 2F marked) and image challenges (camera, same size, projector, no image, magnifying
+  glass; make-up mirror, torch reflector; wing mirror); uses of each; the eye, short sight and long sight and how
+  glasses correct them.
+  Goes with Lesson 9 (unit slides 91-97), the mirror slides 63-64 and the Waves workbook pp. 23-24 and 32-34.
+  Requested by the teacher (27 Nov 2026): drag the object to the correct position; long and short sight and their correction.
+  Self-contained: no internet, no external libraries or fonts. Open in any modern browser.
+  The guide is Marie, as in the other Grade 7-8 simulations. No read aloud (teacher, 27 Oct 2026).
+
+  Science kept correct (teacher notes, not shown to students):
+    · Thin-lens / paraxial mirror model: 1/u + 1/v = 1/f (real-is-positive), magnification m = -v/u. The formula is used
+      only to place the image; students see ray diagrams (3 principal rays) and words, not the equation.
+    · Lens f = 90 px, mirror f = 110 px on screen. Rays are drawn to the lens plane / mirror plane (the mirror is drawn as a
+      shallow arc), as in IGCSE ray diagrams.
+    · Challenge zones follow the real rules: beyond 2F → smaller, inverted, real (camera, eye); at 2F → same size;
+      between F and 2F → bigger, inverted, real (projector); at F → no image (parallel rays); inside F → bigger, upright,
+      virtual (magnifying glass). "Same size" accepts |m| 0.9-1.1.
+    · Eye model: one thin lens (cornea + lens together) and a flat retina; distances in px. Short-sighted eye: eyeball too
+      long, so light from far objects focuses in front of the retina; corrected with a concave lens. Long-sighted eye:
+      eyeball too short / lens too weak, so light from near objects focuses behind the retina; corrected with a convex
+      lens. Strengths are labelled 1-5, not in dioptres; exactly one strength makes each eye sharp.
+  The drawings are models: not to scale.
+
+  File sections: 1 STYLE · 2 MARKUP (7 tabs) · 3 CONFIG · 4 ENGINE · 5 DRAWING HELPERS · 6-10 TABS 1-5 · 11 UI
+-->
+<style>
+/* ============================ 1 STYLE ============================ */
+:root{
+  --navy:#1F3A5F; --accent:#E65100; --ink:#263238; --muted:#606A72;
+  --bg:#F2F5F9; --card:#FFFFFF; --line:#DDE6F0; --sunk:#EEF2F7; --soft-blue:#E3F2FD;
+  --star:#F9A825; --ok:#2E7D32; --bad:#C62828; --focus:#1565C0;
+  --sen:#1E88E5; --rel:#8E24AA; --mot:#E53935; --nt:#43A047; --cns:#F9A825;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;font-size:18px}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:1rem/1.45 "Segoe UI",Calibri,"Helvetica Neue",Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;min-height:100dvh}
+h2,h3{margin:0}
+p{margin:0}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* header (as in every simulation) */
+header{background:var(--navy);color:#fff;border-bottom:4px solid var(--accent);
+  display:flex;align-items:center;gap:12px;padding:8px 16px;flex-wrap:wrap;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header h1{font-size:1.25rem;margin:0;font-weight:600}
+header .sub{font-size:.85rem;opacity:.85}
+.sub a.home{color:#fff;font-weight:700;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.55);white-space:nowrap}
+header .grow{flex:1}
+.hbtns{display:flex;gap:6px;flex-wrap:wrap}
+.credit{text-align:right;font-size:.74rem;line-height:1.3;opacity:.92;white-space:nowrap}
+.credit a{color:#fff;text-decoration:underline}
+.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;
+  min-height:44px;padding:6px 14px;cursor:pointer;touch-action:manipulation}
+.btn:hover{border-color:var(--navy)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.small{min-height:36px;padding:4px 10px;font-size:.9rem}
+header .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.5);white-space:nowrap}
+header .btn[aria-pressed="true"]{background:rgba(255,255,255,.18)}
+.tbanner{background:#FFF8E1;border-bottom:2px solid #F9A825;padding:6px 16px;font-size:17px;font-weight:600}
+
+/* key bar */
+.keybar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:6px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.keybar .k{display:flex;align-items:center;gap:6px}
+.keybar .k i{display:inline-block;width:22px;height:6px;border-radius:3px}
+.keybar .k i.dot{width:12px;height:12px;border-radius:50%}
+.keybar .tools{margin-left:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.keybar .sum{font-weight:700;color:var(--navy);white-space:nowrap}
+
+/* tabs + panels */
+main{flex:1;display:flex;flex-direction:column;gap:10px;padding:10px 16px 16px;min-height:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+/* main tabs: big coloured buttons (teacher, 27 Oct 2026) */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px}
+.tab{font:inherit;font-size:19px;font-weight:700;border:2px solid var(--navy);border-radius:14px;background:#fff;color:var(--navy);
+  padding:8px 9px;min-height:54px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;
+  box-shadow:0 3px 0 #C5D0DC;transition:background .15s,transform .1s}
+.tab:hover{background:#FFF3E0}
+.tab:active{transform:translateY(2px)}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 3px 0 #BF360C}
+.tab .ic{font-size:23px;line-height:1}
+.tab .tstar{font-size:15px;color:var(--star);margin-left:2px}
+.tab[aria-selected="true"] .tstar{color:#FFE082}
+@media (max-width:1499px){ .tab .tstar{display:none} }   /* 7 tabs: per-tab stars only on big screens; the total ★ stays top right */
+@media (min-width:1500px){ .tabs{gap:10px} .tab{font-size:24px;padding:8px 14px} .tab .ic{font-size:28px} .tab .tstar{font-size:17px} }
+.panel{display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.card > h2{padding:6px 12px;background:#F7F9FC;border-bottom:1px solid var(--line);color:var(--navy);font-weight:600}
+.cb{padding:10px 12px;display:grid;gap:10px;align-content:start;min-height:0}
+.label{font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.hint{color:var(--muted)}
+.grid2{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px){ .grid2{grid-template-columns:minmax(230px,280px) minmax(0,1fr)} }
+.split{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:980px){ .split{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)} }
+.subsw{display:flex;gap:8px;flex-wrap:wrap}
+.subsw .chip{min-height:46px;padding:6px 16px;font-weight:600}
+.chip{font:inherit;border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 11px;
+  min-height:38px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;line-height:1.2}
+.chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip .st{color:var(--star);font-size:15px}
+.chip[aria-pressed="true"] .st{color:#FFE082}
+
+/* Marie, the guide */
+.spexbar{display:flex;align-items:center;gap:10px;min-height:76px}
+.spex{width:72px;height:72px;flex:none}
+.bubble{position:relative;background:#fff;border:2px solid var(--navy);border-radius:14px;padding:8px 12px;line-height:1.4;flex:1;min-width:0}
+.bubble::before{content:"";position:absolute;left:-11px;top:24px;border:10px solid transparent;border-right-color:var(--navy);border-left:0}
+.bubble::after{content:"";position:absolute;left:-7px;top:26px;border:8px solid transparent;border-right-color:#fff;border-left:0}
+.bubble.tip{background:#FFF8E1} .bubble.tip::after{border-right-color:#FFF8E1}
+.bubble.good{background:#E8F5E9} .bubble.good::after{border-right-color:#E8F5E9}
+.bubble.ans{background:var(--soft-blue)} .bubble.ans::after{border-right-color:var(--soft-blue)}
+.spex .lens{fill:#FFE0C2;fill-opacity:.45}
+.spex .m{display:none} .spex[data-mood="talk"] .m-talk,.spex[data-mood="happy"] .m-happy,.spex[data-mood="think"] .m-think,
+.spex[data-mood="wow"] .m-wow,.spex[data-mood="hmm"] .m-hmm{display:inline}
+.spex[data-mood="hmm"] .brow{transform:translateY(-2px)}
+
+/* lists to choose from */
+.obj{font:inherit;display:flex;align-items:center;gap:8px;text-align:left;border:1px solid var(--line);background:#fff;
+  border-radius:10px;padding:6px 10px;min-height:54px;cursor:pointer;line-height:1.2;width:100%}
+.obj .em{font-size:1.6rem;width:34px;text-align:center;flex:none}
+.obj .st{margin-left:auto;color:var(--star);font-size:15px;white-space:nowrap}
+.obj[aria-pressed="true"]{border:2px solid var(--accent);background:#FFF3E0}
+.cardlist{display:grid;gap:6px}
+@media (max-width:859px){ .cardlist{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))} }
+
+/* answers */
+.cats{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.cat{font:inherit;border:1px solid #B0BEC5;background:#fff;border-radius:10px;padding:8px 12px;min-height:52px;cursor:pointer;font-weight:600;line-height:1.25;text-align:left}
+.cat.right{background:#E8F5E9;border:2px solid var(--ok)}
+.cat.wrong{background:#FFEBEE;border-color:var(--bad)}
+.cat:disabled{cursor:default}
+.cats.one{grid-template-columns:minmax(0,1fr)}
+.feedback{min-height:2.4em;border-radius:10px;padding:8px 12px;background:var(--sunk)}
+.feedback:empty{display:none}
+.feedback.tip{background:#FFF8E1;border-left:4px solid #F9A825}
+.feedback.ans{background:var(--soft-blue);border-left:4px solid var(--focus)}
+.feedback.good{background:#E8F5E9;border-left:4px solid var(--ok)}
+.feedback.info{background:var(--sunk);border-left:4px solid #90A4AE}
+.feedback.stop{background:#FFEBEE;border-left:4px solid var(--bad)}
+.didyou{background:#F3E5F5;border-left:4px solid #8E24AA;border-radius:8px;padding:6px 10px}
+.stars{color:var(--star);font-size:1.2rem;letter-spacing:2px}
+.stars .off{color:var(--line)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+/* step player: 👣 Step by step | ▶ Play all */
+.player{display:grid;gap:6px}
+.modesw{justify-content:center}
+.modesw .chip{min-height:38px}
+.stepn{text-align:center;color:var(--muted);font-weight:600;font-size:15px}
+.stepn:empty{display:none}
+.read{background:var(--soft-blue);border-left:5px solid var(--navy);border-radius:10px;padding:8px 12px}
+.qlabel{font-weight:700;color:var(--navy)}
+
+/* drag or tap */
+.tile{font:inherit;border:1px solid #B0BEC5;background:#fff;border-radius:10px;padding:8px 12px;min-height:48px;text-align:left;
+  font-weight:600;line-height:1.25;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 2px 0 var(--line)}
+.tile .em{margin-right:6px}
+.tile.sel{border-color:var(--focus);box-shadow:0 0 0 3px #BBDEFB}
+.tile.lifting{opacity:.3}
+.tile.locked{cursor:default;box-shadow:none;border:2px solid var(--ok);background:#E8F5E9;touch-action:auto}
+.tile.shown{border:2px solid var(--focus);background:var(--soft-blue)}
+.tile.bounce{animation:shake .4s}
+.drag-ghost{position:fixed;z-index:80;pointer-events:none;transform:translate(-50%,-60%) rotate(-3deg);box-shadow:0 10px 24px rgba(0,0,0,.25);max-width:280px}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px;border-radius:12px;background:var(--sunk);min-height:66px}
+.bank:empty::after{content:"✔ All placed";color:var(--muted);align-self:center}
+.slot{border:2px dashed #90A4AE;border-radius:12px;background:#fff;min-height:64px;padding:6px;display:grid;gap:4px;align-content:start;cursor:pointer}
+.slot.hot{border:2px solid var(--focus);background:var(--soft-blue)}
+.slot.shake{animation:shake .4s;border-color:var(--bad)}
+.slot.full{border-style:solid;border-color:var(--ok);cursor:default}
+.slot .sname{font-size:15px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+/* tab 2: neurones */
+.nSvg{width:100%;max-width:760px;display:block;margin:0 auto}
+.labwrap{position:relative;width:100%;max-width:820px;margin:0 auto}
+.labwrap svg{width:100%;display:block}
+.labwrap .slot{position:absolute;transform:translate(-50%,-50%);width:19%;min-height:44px;padding:3px;align-content:center;text-align:center;font-size:17px}
+.labwrap .slot .tile{width:100%;padding:4px 6px;min-height:36px;text-align:center;font-size:16px}
+.labwrap .slot.full{background:#E8F5E9}
+.labwrap .slot.info{cursor:pointer}
+.labwrap .slot.info:hover{box-shadow:0 0 0 3px #BBDEFB}
+.part-on{filter:drop-shadow(0 0 6px #FFB300)}
+.race{display:grid;gap:4px}
+.stop{font-size:15px}
+
+/* quizzes */
+.qhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.qhead h2{color:var(--navy)}
+.qbody{display:grid;gap:12px;max-width:1000px;width:100%;margin:0 auto}
+.qtext{font-weight:600;text-align:center}
+.qpic{display:grid;justify-items:center;gap:6px}
+.qpic .em{font-size:3.4rem;line-height:1.1}
+.qbody .cats{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:.78rem;font-weight:600;color:var(--muted);background:#fff}
+.dot.now{border-color:var(--navy);color:var(--navy)}
+.dot.done{background:var(--star);border-color:var(--star);color:#3E2A00}
+.dot.zero{background:#CFD8DC;border-color:#CFD8DC;color:#37474F}
+.review{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.review li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:7px 12px;border:1px solid var(--line);border-radius:10px}
+.score{font-size:2.6rem;font-weight:700;line-height:1;color:var(--navy)}
+
+/* guide cards */
+.slide{display:grid;gap:10px}
+.slide h3{color:var(--navy)}
+.slide ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.slide .pic{display:grid;justify-items:center}
+.slide .pic svg{width:100%;max-width:560px}
+.slidenav{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.slidenav .pg{color:var(--muted)}
+.kw{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.kw div{border-radius:10px;padding:6px 10px;background:var(--sunk)}
+.kw b{display:block;color:var(--navy)}
+.kw svg{display:block;width:100%;max-width:420px;height:auto;margin:4px auto 0}
+.flow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;font-weight:600}
+.flow span{border-radius:8px;padding:4px 8px;background:var(--sunk)}
+.flow .s{background:#E3F2FD;color:#0D47A1} .flow .r{background:#F3E5F5;color:#6A1B9A} .flow .m{background:#FFEBEE;color:#B71C1C}
+
+/* overlays */
+.overlay{position:fixed;inset:0;background:rgba(31,58,95,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.overlay.on{display:flex}
+.overlay .box{background:#fff;border-radius:14px;max-width:780px;width:100%;max-height:92vh;overflow:auto;padding:16px 20px;display:grid;gap:10px}
+.overlay h3{margin:.1em 0 .2em;color:var(--navy)}
+.overlay li{margin:.2em 0}
+#present .box{max-width:1200px;width:96vw;height:94vh;max-height:none;font-size:1.3rem;align-content:start}
+#present .slide h3{font-size:2rem}
+#present .spex{width:110px;height:110px}
+#present .bubble{font-size:1.3rem}
+
+/* certificate */
+.certwrap{display:grid;gap:12px;justify-items:center}
+.sheet{width:100%;max-width:1000px;aspect-ratio:297/210;border:10px double var(--navy);border-radius:16px;background:#fff;
+  padding:3% 4%;display:grid;grid-template-rows:auto auto auto 1fr auto;gap:1.2%;text-align:center;position:relative;container-type:inline-size;overflow:hidden}
+.sheet .t1{font-size:max(15px,1.9cqw);letter-spacing:.2em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.sheet .t2{font-size:max(26px,4.6cqw);font-weight:800;color:var(--navy);line-height:1.1}
+.sheet .who{font-size:max(24px,4.2cqw);font-weight:700;color:var(--accent);border-bottom:2px solid var(--line);padding:0 4%;justify-self:center;min-width:50%}
+.sheet .for{font-size:max(14px,1.8cqw)}
+.sheet .badges{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.2cqw;align-content:center}
+.sheet .foot{display:flex;justify-content:space-between;align-items:end;font-size:max(12px,1.5cqw);color:var(--muted);gap:10px}
+.sheet .foot .sig{border-top:1px solid #90A4AE;padding-top:2px;min-width:30%}
+.sheet .marie{position:absolute;right:3%;top:4%;width:12%}
+.sheet .seal{position:absolute;left:3%;top:4%;width:11%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#FFE082,#F9A825);
+  display:grid;place-items:center;font-size:max(14px,2.4cqw);font-weight:800;color:#5D4037;box-shadow:0 0 0 4px #FFF8E1,0 0 0 6px #F9A825}
+.badge{display:grid;justify-items:center;gap:1px;padding:.6cqw .3cqw;border-radius:12px;border:2px dashed #CFD8DC;text-align:center;font-size:max(11px,1.35cqw);color:#90A4AE;line-height:1.15}
+.badge .em{font-size:max(22px,3.6cqw);filter:grayscale(1);opacity:.4;line-height:1.1}
+.badge.on{border:2px solid var(--star);background:#FFFDE7;color:var(--ink)}
+.badge.on .em{filter:none;opacity:1}
+.badge .how{font-size:max(10px,1.1cqw);color:var(--muted)}
+.word{font:inherit;font-size:20px;min-height:44px;padding:4px 8px;border:1px solid #B0BEC5;border-radius:8px}
+#printArea{display:none}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:12px;
+  z-index:90;box-shadow:0 8px 20px rgba(0,0,0,.25);font-weight:600;display:none}
+.toast.on{display:block;animation:pop .35s}
+@keyframes pop{from{transform:translate(-50%,20px);opacity:0}}
+footer{color:var(--muted);font-size:.85rem;padding:0 16px 12px}
+
+/* big text, as in the Grade 7 simulations: 20 px for everything students read or press, labels at least 15 px */
+.card > h2{font-size:19px}
+.keybar{font-size:16px}
+main .btn,.overlay .btn,.cat,.obj,.chip,.tile{font-size:20px}
+.read,.feedback,.didyou,.bubble,.steps li,.slide{font-size:20px}
+.label{font-size:15px} .hint{font-size:16px}
+.qtext{font-size:22px} .qhead h2{font-size:20px}
+
+@media (max-width:1099px){ header .sub{font-size:.75rem} }
+@media (max-width:759px){
+  header h1{font-size:1.05rem}
+  .credit{order:3;flex-basis:100%;text-align:left;font-size:.7rem}
+  .credit br{display:none} .credit a{margin-left:6px}
+  .keybar{font-size:14px;gap:2px 10px}
+  .keybar .tools{margin-left:0}
+  .spex{width:56px;height:56px}
+  .bubble{font-size:17px}
+  main .btn,.cat,.obj,.chip,.tile{font-size:18px}
+  .read,.feedback,.didyou,.steps li{font-size:18px}
+  .hbtns .btn{min-height:38px;padding:4px 9px;font-size:.88rem}
+  .labwrap .slot{font-size:13px;width:23%;min-height:36px}
+  .labwrap .slot .tile{font-size:13px;padding:2px 3px;min-height:30px}
+  .labwrap .slot .sname{font-size:11px}
+  .pad{font-size:22px;min-height:180px}
+}
+@media (max-width:599px){ .tab{padding:6px 10px;font-size:20px;min-height:50px} .tab .ic{font-size:22px} .tab .full{display:none} }
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  body > *:not(#printArea){display:none!important}
+  #printArea{display:block}
+  #printArea .sheet{max-width:none;width:100%;aspect-ratio:auto;height:180mm;border-width:8px}
+  #printArea .badge{font-size:11pt} #printArea .badge .em{font-size:28pt} #printArea .badge .how{font-size:8pt}
+}
+@media (prefers-reduced-motion:reduce){ .beating,.tile.bounce,.slot.shake{animation:none} }
+
+/* every view: two columns on one screen (picture left; text, buttons, question right) */
+.fit{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-items:start}
+.fl,.fr{display:grid;gap:8px;align-content:start;min-width:0}
+.fl{justify-items:center}
+.fitcard > .fit{padding:10px 12px}
+.cats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fit .cat{min-height:46px;padding:6px 10px}
+.pic{width:100%;max-width:760px;display:block;margin:0 auto;touch-action:manipulation}
+@media (min-width:900px){
+  .fit{grid-template-columns:max-content minmax(320px,1fr)}
+  .fr{max-height:var(--avail,none);overflow:auto}
+  .fitsvg{max-width:none}
+  .fit .controls,.fit .modesw{justify-content:flex-start}
+  .fit .stepn{text-align:left}
+  .fit.asking .hideq{display:none!important}
+  body.fitmode footer{display:none}
+  .fit .read{font-size:19px;padding:6px 10px}
+  .qbody{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:10px 18px}
+  .qbody .cats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qpic .em{font-size:2.4rem}
+  .review li{padding:4px 10px}
+}
+.mini{display:flex;flex-wrap:wrap;gap:6px}
+.mini .chip{min-height:40px;font-size:18px;padding:4px 12px}
+.slider{display:grid;gap:2px}
+.slider label{font-weight:700;color:var(--navy);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.slider input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
+.slider .ends{display:flex;justify-content:space-between;font-size:15px;color:var(--muted)}
+.big{font-size:22px;font-weight:700;color:var(--navy)}
+.tag{display:inline-block;font-size:15px;font-weight:700;border-radius:99px;padding:1px 10px;color:#fff;background:var(--navy)}
+.tag.ok{background:var(--ok)} .tag.bad{background:var(--bad)} .tag.warn{background:#EF6C00}
+table.rec{border-collapse:collapse;width:100%;font-size:18px}
+table.rec th,table.rec td{border:1px solid var(--line);padding:3px 8px;text-align:left}
+table.rec th{background:#F7F9FC;color:var(--navy)}
+table.rec td.ok{background:#E8F5E9;font-weight:700}
+.part-on{filter:drop-shadow(0 0 6px #FFB300)}
+.lit{filter:drop-shadow(0 0 5px #FFD600)}
+svg text{font-family:"Segoe UI",Calibri,"Helvetica Neue",Arial,sans-serif}
+.hs{cursor:pointer}
+.hs circle{fill:#fff;fill-opacity:.85;stroke:#455A64;stroke-width:2.5}
+.ask .hs:not([data-dis]):hover circle{stroke:var(--focus);stroke-width:4}
+.hs.right circle{fill:var(--ok);fill-opacity:1;stroke:var(--ok)}
+.hs.wrong circle{fill:var(--bad);fill-opacity:.6;stroke:var(--bad)}
+.hs[data-dis]{cursor:default}
+.labwrap .slot{width:18%;min-height:40px;font-size:15px;padding:2px}
+.labwrap .slot .tile{font-size:15px;padding:2px 4px;min-height:34px}
+.labwrap .slot.info{cursor:pointer}
+.labbank{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px;border-radius:12px;background:var(--sunk)}
+.labbank:empty::after{content:"✔ All placed";color:var(--muted)}
+.labbank .tile{font-size:17px;padding:4px 10px;min-height:38px}
+.jobcard{border-radius:12px;padding:10px 14px;background:#FFF8E1;border:2px solid #F9A825;font-size:20px;font-weight:600}
+.steps li{font-size:18px}
+@media (min-width:900px){ .steps li{padding:3px 10px} }
+/* 8 tabs in one row on a 1366 px laptop */
+.tab{font-size:17px;padding:6px 8px;gap:4px;min-height:50px}
+.tab .ic{font-size:20px}
+@media (min-width:1500px){ .tab{font-size:22px;padding:8px 12px} .tab .ic{font-size:26px} }
+@media (max-width:599px){ .tab{padding:6px 9px;font-size:19px;min-height:48px} }
+.bigread{font-size:24px!important;line-height:1.35}
+@media (max-width:759px){ .bigread{font-size:20px!important} }
+
+/* ===== Endocrine system (30 Oct 2026) ===== */
+:root{ --ins:#1E88E5; --glu:#FB8C00; --adr:#E53935; --gluc:#FDD835; --hot:#D84315; --cold:#1565C0 }
+.tabs{gap:5px}
+.tab{font-size:16px;padding:6px 6px;gap:3px}
+@media (min-width:1500px){ .tabs{gap:8px} .tab{font-size:22px;padding:8px 12px} }
+.steps{margin:0;padding-left:1.4em;display:grid;gap:2px}
+.steps li{border-radius:8px;color:var(--muted)}
+.steps li.on{background:#FFF3E0;color:var(--ink);font-weight:600;box-shadow:inset 4px 0 0 var(--accent)}
+.steps li.done{color:var(--ink)}
+.steps li.done::marker{color:var(--ok)}
+.keybar .k b{font-weight:700}
+.hx{display:inline-block;width:13px;height:13px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+/* bins for sorting (3 or 6 columns) */
+.bins{display:grid;gap:8px;width:100%}
+.bins.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bins.c6{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bins .slot{min-height:64px;align-content:start}
+.bins .slot .tile{width:100%;font-size:16px;padding:3px 6px;min-height:0}
+.bins .slot .sname{font-size:15px;display:flex;gap:6px;align-items:center}
+.bins .slot.multi.full{border-style:dashed;border-color:#90A4AE}
+.bins .slot.multi.hot{border-style:solid;border-color:var(--focus)}
+.bins .slot.done{border-style:solid;border-color:var(--ok);background:#F1F8E9}
+.sbank{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px;border-radius:12px;background:var(--sunk);min-height:56px}
+.sbank:empty::after{content:"✔ All placed";color:var(--muted);align-self:center}
+.sbank .tile{font-size:17px;padding:4px 10px;min-height:38px}
+@media (max-width:699px){ .bins.c3,.bins.c6{grid-template-columns:repeat(2,minmax(0,1fr))} }
+/* flow diagrams with slots */
+.flowgrid{display:grid;gap:6px;width:100%}
+.flowrow{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:4px;align-items:stretch}
+.flowrow .rh{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:800;text-align:center;border-radius:8px;padding:4px 2px;color:#fff;font-size:15px}
+.flowrow .slot{min-height:58px;position:relative;align-content:center;padding:3px}
+.flowrow .slot:not(:last-child)::after{content:"→";position:absolute;right:-12px;top:50%;transform:translateY(-50%);font-weight:900;color:var(--navy);z-index:2}
+.flowrow .slot .tile{width:100%;font-size:15px;padding:3px 5px;min-height:0}
+.flowrow .slot .sname{font-size:13px}
+@media (max-width:699px){ .flowrow{grid-template-columns:minmax(0,1fr)} .flowrow .rh{writing-mode:horizontal-tb;transform:none} .flowrow .slot:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-14px} }
+.tc3{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;width:100%;align-items:start}
+.tc3 .col{display:grid;gap:6px;border-radius:12px;padding:8px}
+.tc3 .col h3{font-size:19px;text-align:center}
+.tc3 .col.hot{background:#FBE9E7} .tc3 .col.hot h3{color:var(--hot)}
+.tc3 .col.cold{background:#E3F2FD} .tc3 .col.cold h3{color:var(--cold)}
+.tc3 .mid{align-self:center;text-align:center;font-weight:800;color:var(--ok);font-size:20px;border:3px solid var(--ok);border-radius:50%;width:110px;height:110px;display:grid;place-items:center;background:#fff;line-height:1.15}
+.tc3 .slot{min-height:40px;align-content:center;padding:3px}
+.tc3 .row{display:grid;gap:5px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.tc3 .col{gap:4px!important;padding:6px!important}
+.tc3 .slot .tile{width:100%;font-size:16px;padding:3px 6px;min-height:0}
+.tc3 .sub{font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+@media (max-width:699px){ .tc3{grid-template-columns:minmax(0,1fr)} .tc3 .mid{justify-self:center} }
+/* chips that toggle (scenario responses) */
+.pickset{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pick{font:inherit;font-size:17px;font-weight:600;border:2px solid var(--line);background:#fff;border-radius:10px;padding:4px 10px;min-height:40px;cursor:pointer;text-align:left;line-height:1.2}
+.pick[aria-pressed="true"]{border-color:var(--navy);background:#E8EAF6}
+.pick.right{border-color:var(--ok);background:#E8F5E9}
+.pick.wrong{border-color:var(--bad);background:#FFEBEE}
+.pick:disabled{cursor:default}
+/* info cards */
+.icard{border-radius:12px;padding:8px 12px;background:#fff;border:2px solid var(--line);display:grid;gap:4px;font-size:19px}
+.icard h3{font-size:20px;color:var(--navy)}
+.meters{display:grid;gap:6px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px}
+.btn.ins{background:var(--ins);border-color:var(--ins);color:#fff;font-weight:700}
+.btn.glu{background:var(--glu);border-color:var(--glu);color:#fff;font-weight:700}
+.bigbtn{min-height:60px;font-size:22px!important;padding:8px 18px}
+.btn.hit{animation:hit .35s ease-out}
+@keyframes hit{40%{transform:scale(1.09);filter:brightness(1.35)}}
+.gstat{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:19px;font-weight:600}
+.gstat b{color:var(--navy)}
+.dsteps{display:flex;flex-wrap:wrap;gap:6px}
+.dsteps span{padding:4px 11px;border-radius:99px;background:var(--sunk);color:#606A72;font-size:16px;font-weight:700}
+.dsteps .on{background:var(--navy);color:#fff}
+.dsteps .ok{background:#C8E6C9;color:#1B5E20}
+.cats.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:699px){ .cats.three{grid-template-columns:minmax(0,1fr)} }
+.typecards{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.typecards div{border-radius:10px;padding:6px 10px;background:var(--sunk);font-size:17px}
+.typecards .tt{display:block;color:var(--navy);font-weight:700}
+@media (max-width:699px){ .typecards,.pickset{grid-template-columns:minmax(0,1fr)} }
+.sheet .badges{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pulse{animation:pulse 0.6s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+.shiver{animation:shiv .12s infinite alternate}
+@keyframes shiv{from{transform:translateX(-1.5px)}to{transform:translateX(1.5px)}}
+@media (prefers-reduced-motion:reduce){ .pulse,.shiver,.btn.hit{animation:none} }
+.beat,.pulse{transform-box:fill-box;transform-origin:center}
+
+#lpWrap .slot{width:31%;min-height:52px} #lpWrap .slot .tile{font-size:14px;padding:2px 4px}
+/* bigger letters (teacher, 31 Oct 2026): one place for the sizes. Laptop · board 1500 px+ · phone */
+:root{--t:23px;--t2:21px;--t3:19px;--small:18px;--tabf:18px}
+@media (min-width:1500px){ :root{--t:26px;--t2:24px;--t3:21px;--small:19px;--tabf:24px} }
+@media (max-width:759px){ :root{--t:20px;--t2:18px;--t3:16px;--small:15px;--tabf:19px} }
+header{padding-top:3px;padding-bottom:3px}
+header h1{font-size:24px;line-height:1.15}
+header .sub{font-size:16px}
+.credit{font-size:14px}
+.hbtns .btn{min-height:38px;padding:3px 10px;font-size:18px}
+.keybar{font-size:var(--t3);padding:2px 16px}
+.spexbar{min-height:58px}
+.spex{width:56px;height:56px}
+.bubble{font-size:var(--t);padding:4px 12px;line-height:1.3}
+.bubble::before{top:16px}
+.bubble::after{top:18px}
+.tab{font-size:var(--tabf);padding:4px 6px;min-height:44px}
+.tab .ic{font-size:calc(var(--tabf) + 3px)}
+.subsw{gap:6px}
+.subsw .chip{min-height:42px;padding:3px 12px;font-size:var(--t2)}
+main .btn,.overlay .btn,.cat,.obj,.chip,.tile,.pick,.word{font-size:var(--t)}
+.mini .chip{font-size:var(--t2);min-height:42px}
+.read,.feedback,.didyou,.slide{font-size:var(--t);line-height:1.32}
+.fit .read{font-size:var(--t);padding:5px 10px}
+.steps li{font-size:var(--t2);line-height:1.28}
+.label,.hint,.slider .ends,.tag,.stop{font-size:var(--t3)}
+.qtext{font-size:calc(var(--t) + 2px)} .qhead h2{font-size:var(--t)}
+.card > h2{font-size:var(--t)}
+.big{font-size:calc(var(--t) + 2px)}
+.bigread{font-size:calc(var(--t) + 3px)!important}
+.gstat{font-size:var(--t)}
+.jobcard{font-size:var(--t)}
+.icard{font-size:var(--t2)}
+table.rec{font-size:var(--t2)}
+.typecards div{font-size:var(--t3)}
+.dsteps span{font-size:var(--t3)}
+.labwrap .slot{font-size:var(--small)}
+.labwrap .slot .tile,.labbank .tile,.sbank .tile{font-size:var(--small)}
+.bins .slot .tile,.tc3 .slot .tile,.flowrow .slot .tile{font-size:var(--small)}
+.slot .sname,.bins .slot .sname,.flowrow .slot .sname,.tc3 .sub{font-size:16px}
+.flowrow .rh{font-size:var(--small)}
+.tc3 .col h3{font-size:var(--t2)}
+.tc3 .mid{font-size:var(--t2)}
+.sheet .t1{font-size:max(17px,2.2cqw)} .sheet .t2{font-size:max(30px,5.2cqw)} .sheet .who{font-size:max(27px,4.8cqw)}
+.sheet .for{font-size:max(16px,2cqw)} .sheet .foot{font-size:max(14px,1.7cqw)}
+.badge{font-size:max(13px,1.55cqw)} .badge .how{font-size:max(12px,1.25cqw)}
+#present .box,#present .bubble{font-size:1.45rem}
+#present .slide h3{font-size:2.2rem}
+#wyPick .chip{font-size:var(--t3);padding:3px 8px}
+.fit:has(.feedback:not(:empty)) .steps,.fit:has(.feedback:not(:empty)) .fr > .typecards{display:none}
+@media (min-width:900px) and (max-height:820px){ .fit .cats .cat.wrong,.fit .cats .cat[disabled]:not(.right),.fit:has(#scNext:not([hidden])) #scRead{display:none} }
+footer{font-size:16px}
+
+
+/* ===== Waves (26 Nov 2026) ===== */
+:root{ --red:#E53935; --en:#2E7D32; --osc:#8E24AA; --rope:#1565C0 }
+/* 8 tabs in one row on a 1366 px laptop */
+.tabs{gap:5px}
+.tab{padding:4px 7px;gap:3px}
+@media (min-width:1500px){ .tabs{gap:8px} .tab{font-size:22px;padding:6px 12px} .tab .ic{font-size:25px} }
+.bins.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bins .slot.mech{background:#FFF8E1} .bins .slot.em{background:#F3E5F5}
+.bins .slot.tr{background:#E3F2FD} .bins .slot.lo{background:#E8F5E9}
+#wsBins .slot,#lcBins .slot{min-height:110px}
+/* words explained on tap */
+.w{border-bottom:2px dotted var(--focus);cursor:help}
+.w:hover{background:#E3F2FD}
+/* number answers */
+.numrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.numf{display:inline-flex;gap:6px;align-items:center;font-weight:700;color:var(--navy);font-size:var(--t)}
+.word.num{width:130px;text-align:center;font-size:var(--t)}
+.word.num.okv{border:2px solid var(--ok);background:#E8F5E9}
+.word.num.badv{border:2px solid var(--bad);background:#FFEBEE}
+.word.num:disabled{color:var(--ink)}
+/* the 5-part worked solution */
+.five{display:grid;gap:3px;border:2px solid var(--navy);border-radius:12px;padding:6px 12px;background:#fff;font-size:var(--t3)}
+.five > div{display:grid;grid-template-columns:minmax(110px,150px) 1fr;gap:8px;align-items:baseline}
+.five > div > b{color:var(--accent)}
+.five .eq{font-weight:700;color:var(--navy)}
+.readout{font-size:calc(var(--t) + 2px);font-weight:700;color:var(--navy);display:flex;flex-wrap:wrap;gap:4px 18px}
+.readout span{white-space:nowrap}
+.mission{border:2px solid #F9A825;background:#FFF8E1;border-radius:12px;padding:6px 12px;font-size:var(--t);display:grid;gap:6px}
+.mission .mh{font-size:var(--t3);font-weight:800;color:#E65100;text-transform:uppercase;letter-spacing:.04em}
+.need{color:#6D4C41;font-weight:600}
+.ctlrow{display:flex;flex-wrap:wrap;gap:6px}
+.ctlrow .chip{min-height:42px;font-size:var(--t2);padding:3px 11px}
+.slider label{font-size:var(--t2)}
+.slider input[type=range]{height:30px}
+#alWrap .slot{width:20%}
+.calcq{font-size:calc(var(--t) + 2px);font-weight:600}
+.mpic{display:block;width:100%;max-width:460px;margin:0 auto}
+.sheet .badges{grid-template-columns:repeat(6,minmax(0,1fr))}
+.lab2{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){ .lab2{grid-template-columns:max-content minmax(300px,1fr);align-items:start} }
+.dragme{cursor:grab;touch-action:none}
+.dragme:active{cursor:grabbing}
+
+/* ===== Mirrors and lenses (27 Nov 2026) ===== */
+.tabs{gap:5px}
+.tab{padding:4px 7px;gap:3px}
+.mission .mh{display:flex;gap:8px;align-items:center}
+.sheet .badges{grid-template-columns:repeat(5,minmax(0,1fr))}
+.bins.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bins.c4 .slot{min-height:120px}
+@media (max-width:899px){ .bins.c4{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.props{display:flex;flex-wrap:wrap;gap:6px}
+.props span{border-radius:99px;padding:2px 10px;font-weight:700;font-size:var(--t3);background:var(--sunk);color:var(--navy)}
+.props span.on{background:#C8E6C9;color:#1B5E20}
+.need.ok{color:#2E7D32}
+.tab{font-size:16px;padding:4px 6px}
+@media (min-width:1500px){ .tab{font-size:21px;padding:6px 10px} }
+</style>
+</head>
+<body>
+<!-- ============================ 2 MARKUP ============================ -->
+<header>
+  <div>
+    <h1>Mirrors &amp; lenses</h1>
+    <div class="sub"><a class="home" href="https://school.taneski.com/science/g08/#physics" title="Back to Grade 8 science">← All Grade 8 science</a> · IB MYP 3 · Unit 2 Waves · with Marie</div>
+  </div>
+  <div class="grow"></div>
+  <div class="hbtns">
+    <button class="btn" id="guideBtn">📖 Marie's guide</button>
+    <button class="btn" id="soundBtn" aria-pressed="false" aria-label="Sound on or off">🔇 Sound</button>
+    <button class="btn" id="helpBtn" aria-label="How to use">? How to use</button>
+  </div>
+  <div class="credit">Biljana Taneska · Science teacher<br><a href="mailto:btaneska@vis.ac.at">btaneska@vis.ac.at</a></div>
+</header>
+
+<div class="keybar" aria-label="Key">
+  <span class="k"><i style="background:#1E88E5"></i>Object</span>
+  <span class="k"><i style="background:#E65100"></i>Image (solid = real, dashed = virtual)</span>
+  <span class="k"><i style="background:#E53935"></i>Light ray</span>
+  <span class="k"><b>F</b> focus · <b>2F</b> twice the focal length</span>
+  <span class="k hint">dotted words: tap for the meaning</span>
+  <div class="tools"><span class="sum" id="starSum">★ 0</span></div>
+</div>
+
+<main>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-cl" aria-selected="true" aria-controls="cl"><span class="ic">🔍</span>1<span class="full"> · Convex lens</span><span class="tstar" data-ts="cl"></span></button>
+    <button class="tab" role="tab" id="tab-dl" aria-selected="false" aria-controls="dl"><span class="ic">👓</span>2<span class="full"> · Concave lens</span><span class="tstar" data-ts="dl"></span></button>
+    <button class="tab" role="tab" id="tab-cm" aria-selected="false" aria-controls="cm"><span class="ic">🥄</span>3<span class="full"> · Concave mirror</span><span class="tstar" data-ts="cm"></span></button>
+    <button class="tab" role="tab" id="tab-vm" aria-selected="false" aria-controls="vm"><span class="ic">🚗</span>4<span class="full"> · Convex mirror</span><span class="tstar" data-ts="vm"></span></button>
+    <button class="tab" role="tab" id="tab-eye" aria-selected="false" aria-controls="eye"><span class="ic">👁️</span>5<span class="full"> · The eye</span><span class="tstar" data-ts="eye"></span></button>
+    <button class="tab" role="tab" id="tab-test" aria-selected="false" aria-controls="test"><span class="ic">🏆</span>6<span class="full"> · Test yourself</span><span class="tstar" data-ts="test"></span></button>
+    <button class="tab" role="tab" id="tab-cert" aria-selected="false" aria-controls="cert"><span class="ic">🏅</span>7<span class="full"> · Certificate</span></button>
+  </div>
+
+  <!-- 1 CONVEX LENS -->
+  <section class="panel" id="cl" role="tabpanel" aria-labelledby="tab-cl">
+    <div class="spexbar" data-spex="cl"></div>
+    <div class="subsw" data-subs="cl">
+      <button class="chip" data-sub="clIntro" aria-pressed="true">▶ How it works</button>
+      <button class="chip" data-sub="clLab" aria-pressed="false">🎯 Image challenges · 5</button>
+      <button class="chip" data-sub="clCheck" aria-pressed="false">✅ Check <span class="st" data-cs="cl"></span></button>
+    </div>
+    <div class="card fitcard" id="clIntro">
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="clIntroSvg" viewBox="0 0 700 380" data-maxw="860" aria-label="Parallel rays pass through a convex lens and meet at the principal focus F"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="clIntroSteps"></ol>
+          <div class="player hideq" id="clIntroCtl"></div>
+          <div id="clIntroAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="clIntroQ"></p><div class="cats one" id="clIntroCats"></div></div>
+          <div class="feedback" id="clIntroFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="clLab" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="clLabSvg" viewBox="0 30 700 330" data-maxw="1000" aria-label="A convex lens with F and 2F marked; drag the blue object arrow and watch the rays and the image"></svg></div>
+        <div class="fr">
+          <div class="slider"><label for="clLabU"><span>Object position</span><span id="clLabUv"></span></label><input type="range" id="clLabU" min="0" max="1000" step="1" value="200"></div>
+          <div class="ctlrow"><button class="chip" id="clLabHint" aria-pressed="false">💡 Show the zones</button></div>
+          <div class="props" id="clLabProps"></div>
+          <div class="mission" id="clLabMission"></div>
+          <div class="feedback" id="clLabFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="clCheck" hidden><div class="cb" data-check="cl"></div></div>
+  </section>
+
+  <!-- 2 CONCAVE LENS -->
+  <section class="panel" id="dl" role="tabpanel" aria-labelledby="tab-dl" hidden>
+    <div class="spexbar" data-spex="dl"></div>
+    <div class="subsw" data-subs="dl">
+      <button class="chip" data-sub="dlIntro" aria-pressed="true">▶ How it works</button>
+      <button class="chip" data-sub="dlLab" aria-pressed="false">🎯 Drag the object · 2</button>
+      <button class="chip" data-sub="dlCheck" aria-pressed="false">✅ Check <span class="st" data-cs="dl"></span></button>
+    </div>
+    <div class="card fitcard" id="dlIntro">
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="dlIntroSvg" viewBox="0 0 700 380" data-maxw="860" aria-label="Parallel rays spread out after a concave lens, as if they came from the focus F"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="dlIntroSteps"></ol>
+          <div class="player hideq" id="dlIntroCtl"></div>
+          <div id="dlIntroAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="dlIntroQ"></p><div class="cats one" id="dlIntroCats"></div></div>
+          <div class="feedback" id="dlIntroFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="dlLab" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="dlLabSvg" viewBox="0 30 700 330" data-maxw="1000" aria-label="A concave lens; drag the object arrow and watch the image"></svg></div>
+        <div class="fr">
+          <div class="slider"><label for="dlLabU"><span>Object position</span><span id="dlLabUv"></span></label><input type="range" id="dlLabU" min="0" max="1000" step="1" value="200"></div>
+          <div class="ctlrow"><button class="chip" id="dlLabHint" aria-pressed="false">💡 Show the zones</button></div>
+          <div class="props" id="dlLabProps"></div>
+          <div class="mission" id="dlLabMission"></div>
+          <div class="feedback" id="dlLabFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="dlCheck" hidden><div class="cb" data-check="dl"></div></div>
+  </section>
+
+  <!-- 3 CONCAVE MIRROR -->
+  <section class="panel" id="cm" role="tabpanel" aria-labelledby="tab-cm" hidden>
+    <div class="spexbar" data-spex="cm"></div>
+    <div class="subsw" data-subs="cm">
+      <button class="chip" data-sub="cmIntro" aria-pressed="true">▶ How it works</button>
+      <button class="chip" data-sub="cmLab" aria-pressed="false">🎯 Image challenges · 4</button>
+      <button class="chip" data-sub="cmCheck" aria-pressed="false">✅ Check <span class="st" data-cs="cm"></span></button>
+    </div>
+    <div class="card fitcard" id="cmIntro">
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="cmIntroSvg" viewBox="0 0 700 380" data-maxw="860" aria-label="Parallel rays reflect from a concave mirror and meet at the focus; a bulb at the focus makes a parallel beam"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="cmIntroSteps"></ol>
+          <div class="player hideq" id="cmIntroCtl"></div>
+          <div id="cmIntroAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="cmIntroQ"></p><div class="cats one" id="cmIntroCats"></div></div>
+          <div class="feedback" id="cmIntroFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="cmLab" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="cmLabSvg" viewBox="0 30 700 330" data-maxw="1000" aria-label="A concave mirror with F and C marked; drag the object arrow and watch the image"></svg></div>
+        <div class="fr">
+          <div class="slider"><label for="cmLabU"><span>Object position</span><span id="cmLabUv"></span></label><input type="range" id="cmLabU" min="0" max="1000" step="1" value="200"></div>
+          <div class="ctlrow"><button class="chip" id="cmLabHint" aria-pressed="false">💡 Show the zones</button></div>
+          <div class="props" id="cmLabProps"></div>
+          <div class="mission" id="cmLabMission"></div>
+          <div class="feedback" id="cmLabFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="cmCheck" hidden><div class="cb" data-check="cm"></div></div>
+  </section>
+
+  <!-- 4 CONVEX MIRROR -->
+  <section class="panel" id="vm" role="tabpanel" aria-labelledby="tab-vm" hidden>
+    <div class="spexbar" data-spex="vm"></div>
+    <div class="subsw" data-subs="vm">
+      <button class="chip" data-sub="vmIntro" aria-pressed="true">▶ How it works</button>
+      <button class="chip" data-sub="vmLab" aria-pressed="false">🎯 Drag the object · 2</button>
+      <button class="chip" data-sub="vmSort" aria-pressed="false">🃏 Which one is used?</button>
+      <button class="chip" data-sub="vmCheck" aria-pressed="false">✅ Check <span class="st" data-cs="vm"></span></button>
+    </div>
+    <div class="card fitcard" id="vmIntro">
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="vmIntroSvg" viewBox="0 0 700 380" data-maxw="860" aria-label="Parallel rays reflect from a convex mirror and spread out; a car wing mirror shows a wide view"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="vmIntroSteps"></ol>
+          <div class="player hideq" id="vmIntroCtl"></div>
+          <div id="vmIntroAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="vmIntroQ"></p><div class="cats one" id="vmIntroCats"></div></div>
+          <div class="feedback" id="vmIntroFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="vmLab" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="vmLabSvg" viewBox="0 30 700 330" data-maxw="1000" aria-label="A convex mirror; drag the object arrow and watch the image behind the mirror"></svg></div>
+        <div class="fr">
+          <div class="slider"><label for="vmLabU"><span>Object position</span><span id="vmLabUv"></span></label><input type="range" id="vmLabU" min="0" max="1000" step="1" value="200"></div>
+          <div class="ctlrow"><button class="chip" id="vmLabHint" aria-pressed="false">💡 Show the zones</button></div>
+          <div class="props" id="vmLabProps"></div>
+          <div class="mission" id="vmLabMission"></div>
+          <div class="feedback" id="vmLabFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="vmSort" hidden>
+      <div class="cb">
+        <p class="read">Which lens or mirror does each job? Drag each card to its group (or tap, then tap).</p>
+        <div class="bins c4" id="vsBins"></div>
+        <div class="sbank" id="vsBank"></div>
+        <div class="feedback" id="vsFb" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="card fitcard" id="vmCheck" hidden><div class="cb" data-check="vm"></div></div>
+  </section>
+
+  <!-- 5 THE EYE & GLASSES -->
+  <section class="panel" id="eye" role="tabpanel" aria-labelledby="tab-eye" hidden>
+    <div class="spexbar" data-spex="eye"></div>
+    <div class="subsw" data-subs="eye">
+      <button class="chip" data-sub="eyIntro" aria-pressed="true">▶ How the eye focuses</button>
+      <button class="chip" data-sub="eyLab" aria-pressed="false">👓 Fix the vision · 4 missions</button>
+      <button class="chip" data-sub="eyCheck" aria-pressed="false">✅ Check <span class="st" data-cs="eye"></span></button>
+    </div>
+    <div class="card fitcard" id="eyIntro">
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="eyIntroSvg" viewBox="0 0 700 380" data-maxw="860" aria-label="Light from a far and a near object is focused by the eye lens onto the retina; the lens changes shape"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="eyIntroSteps"></ol>
+          <div class="player hideq" id="eyIntroCtl"></div>
+          <div id="eyIntroAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="eyIntroQ"></p><div class="cats one" id="eyIntroCats"></div></div>
+          <div class="feedback" id="eyIntroFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="eyLab" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="eySvg" viewBox="0 0 700 360" data-maxw="900" aria-label="An eye with glasses in front; rays from an object are focused in front of, on or behind the retina"></svg></div>
+        <div class="fr">
+          <div class="mini" id="eyWho"></div>
+          <div class="mini" id="eyGl"></div>
+          <div class="slider"><label for="eyS"><span>Strength of the glasses</span><span id="eySv"></span></label><input type="range" id="eyS" min="1" max="5" step="1" value="1"></div>
+          <div class="readout" id="eyRead"></div>
+          <div class="mission" id="eyMission"></div>
+          <div class="feedback" id="eyFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="eyCheck" hidden><div class="cb" data-check="eye"></div></div>
+  </section>
+
+  <!-- 6 TEST YOURSELF -->
+  <section class="panel" id="test" role="tabpanel" aria-labelledby="tab-test" hidden>
+    <div class="spexbar" data-spex="test"></div>
+    <div class="card"><div class="cb" id="testBox"></div></div>
+  </section>
+
+  <!-- 7 CERTIFICATE -->
+  <section class="panel" id="cert" role="tabpanel" aria-labelledby="tab-cert" hidden>
+    <div class="spexbar" data-spex="cert"></div>
+    <div class="card">
+      <h2>My certificate</h2>
+      <div class="cb certwrap">
+        <label>Your name: <input class="word" id="certName" autocomplete="off" maxlength="40" style="max-width:300px"></label>
+        <div class="sheet" id="certSheet"></div>
+        <div class="controls">
+          <button class="btn primary" id="certPrint">🖨 Print my certificate</button>
+          <button class="btn" id="resetAll">↺ Start again (delete my progress)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- overlays -->
+<div class="overlay" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="box">
+    <h3 id="helpTitle">How to use this simulation</h3>
+    <ol>
+      <li><b>Marie</b> is your guide. <b>📖 Marie's guide</b> (top right) explains all the key words. <span class="w" data-w="dotted">Dotted</span> words: tap them for the meaning.</li>
+      <li>Tabs <b>1–4</b>: a convex lens, a concave lens, a concave mirror and a convex mirror. <b>▶ How it works</b> shows what happens to light; in <b>🎯</b> you <b>drag the blue object</b> (or use the slider) until the image matches the challenge.</li>
+      <li><b>5 · Eye &amp; glasses</b>: how the eye focuses, and fix a short-sighted and a long-sighted eye with the right glasses.</li>
+      <li><b>Animations</b>: <b>👣 Step by step</b> plays one step at a time; <b>▶ Play all</b> plays everything, with a stop after each step.</li>
+      <li><b>✅ Check</b> (in tabs 1–5) has 3 quick questions. <b>6 · Test yourself</b> mixes everything (12 questions).</li>
+      <li><b>Wrong answer?</b> The first time you get a tip. The second time the simulation shows the answer.
+        Stars: right first time ★★★ · right after a tip ★★ · answer shown: no stars. Win 5 badges and print your
+        <b>7 · 🏅 Certificate</b>. Your progress is saved in this browser.</li>
+    </ol>
+    <h3>The physics</h3>
+    <ul>
+      <li><b>Convex</b> lens = converging: brings rays together at the focus F. <b>Concave</b> lens = diverging: spreads rays out.</li>
+      <li><b>Concave</b> mirror: brings rays together (torch reflector, make-up mirror). <b>Convex</b> mirror: spreads them out (wide view: wing mirrors).</li>
+      <li><b>Short sight</b>: far things blurry, image in front of the retina → concave lens. <b>Long sight</b>: near things blurry, image behind the retina → convex lens.</li>
+    </ul>
+    <p class="hint">The drawings are models: not to scale.</p>
+    <p style="text-align:right"><button class="btn primary" data-close="help">Close</button></p>
+  </div>
+</div>
+
+<div class="overlay" id="present" role="dialog" aria-modal="true" aria-label="Marie's guide">
+  <div class="box">
+    <div class="spexbar" data-spex="present"></div>
+    <div id="presentSlide"></div>
+    <div class="slidenav">
+      <button class="btn" id="pPrev">← Back</button>
+      <span class="pg" id="pPg"></span>
+      <button class="btn primary" id="pNext">Next →</button>
+      <button class="btn" data-close="present">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<div id="printArea"></div>
+
+<footer>Convex lens / concave mirror: converge. Concave lens / convex mirror: diverge. Short sight → concave lens; long sight → convex lens.</footer>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const TEACHER = /[?&#]teacher\b/i.test(location.search + location.hash);   // teacher preview
+
+  /* ============================ 3 CONFIG ============================ */
+  const PRAISE = "You really understand mirrors and lenses.";
+  const Q = (id, em, text, opts, tip, why) => ({ id, em, text, ans: "a", opts: opts.map((o, i) => [String.fromCharCode(97 + i), o]), tip, why });
+  const CHECKS = {
+    cl: [
+      Q("c1", "🔍", "A convex lens is also called a…", ["converging lens", "diverging lens", "plane lens", "mirror lens"], "What does it do to parallel rays?", "It brings rays together: a <b>converging</b> lens."),
+      Q("c2", "📽️", "A projector makes a big, upside-down image on a screen. The object (the slide) is…", ["between F and 2F", "beyond 2F", "at F", "inside F"], "Bigger and real.", "Between F and 2F: the image is <b>bigger, upside down and real</b>."),
+      Q("c3", "🔎", "You look through a magnifying glass. The object is…", ["inside F (closer than F)", "at 2F", "beyond 2F", "at F"], "The image is upright and virtual.", "Inside F: <b>bigger, upright, virtual</b> image."),
+    ],
+    dl: [
+      Q("c1", "👓", "A concave lens is also called a…", ["diverging lens", "converging lens", "magnifying lens", "camera lens"], "It spreads rays out.", "It spreads rays out: a <b>diverging</b> lens."),
+      Q("c2", "📏", "A concave lens is…", ["thinner in the middle than at the edges", "thicker in the middle", "the same thickness everywhere", "a curved mirror"], "Concave: caved in.", "<b>Thinner in the middle</b>, thicker at the edges."),
+      Q("c3", "🖼️", "The image made by a concave lens is always…", ["upright, smaller and virtual", "upside down and bigger", "real and on a screen", "the same size"], "Remember the drag lab.", "Always <b>upright, smaller, virtual</b>."),
+    ],
+    cm: [
+      Q("c1", "🥄", "A concave mirror curves…", ["inwards, like the inside of a spoon", "outwards, like the back of a spoon", "not at all", "in a zig-zag"], "Concave: caved in.", "Like the <b>inside of a spoon</b>."),
+      Q("c2", "🔦", "Why is there a concave mirror behind a torch bulb?", ["With the bulb at F, the light comes out as a strong parallel beam", "It makes the bulb hotter", "It makes the light coloured", "It spreads the light in all directions"], "Bulb at the focus.", "Bulb at F → reflected rays are <b>parallel</b>: a beam."),
+      Q("c3", "💄", "In a make-up mirror you see a bigger, upright face. You are…", ["closer than F to a concave mirror", "far away from a convex mirror", "at F of a concave mirror", "behind the mirror"], "Inside F.", "Inside F of a <b>concave</b> mirror: bigger, upright, virtual."),
+    ],
+    vm: [
+      Q("c1", "🚗", "Car wing mirrors are convex because…", ["they give a wide field of view", "they make things look bigger", "they make a real image", "they are cheaper"], "You see more of the road.", "A convex mirror shows a <b>wide view</b> (images smaller, so cars are closer than they appear)."),
+      Q("c2", "🖼️", "The image in a convex mirror is always…", ["upright, smaller and virtual", "upside down and bigger", "real", "the same size"], "Remember the drag lab.", "Always <b>upright, smaller, virtual</b> (behind the mirror)."),
+      Q("c3", "🔦", "Which of these is NOT a use of a concave mirror?", ["A shop security mirror", "A torch reflector", "A make-up mirror", "A telescope mirror"], "Which one needs a wide view?", "A shop security mirror is <b>convex</b> (wide view)."),
+    ],
+    eye: [
+      Q("c1", "👁️", "A short-sighted person sees…", ["near things clearly, far things blurry", "far things clearly, near things blurry", "everything clearly", "nothing at all"], "Short sight: only short distances are sharp.", "Short-sighted: <b>near</b> is sharp, <b>far</b> is blurry."),
+      Q("c2", "👓", "Short sight is corrected with…", ["a concave (diverging) lens", "a convex (converging) lens", "a plane mirror", "a prism"], "The image is in front of the retina: spread the rays a bit.", "A <b>concave</b> lens moves the focus back onto the retina."),
+      Q("c3", "📖", "A long-sighted person needs glasses for reading. They have…", ["convex (converging) lenses", "concave lenses", "no lenses", "coloured lenses"], "The image is behind the retina.", "A <b>convex</b> lens helps bring the focus forward onto the retina."),
+    ],
+  };
+  const QBANK = [
+    Q("t1", "🔍", "A convex lens is thicker…", ["in the middle", "at the edges", "at the top only", "nowhere: it's flat"], "Converging lens shape.", "Convex lenses are <b>thicker in the middle</b>."),
+    Q("t2", "🎯", "Parallel rays through a convex lens meet at the…", ["principal focus F", "centre of the lens", "2F", "they never meet"], "F.", "They meet at the <b>principal focus F</b>."),
+    Q("t3", "📏", "The distance from the lens to F is the…", ["focal length", "wavelength", "image distance", "amplitude"], "Focal…", "The <b>focal length</b>."),
+    Q("t4", "📷", "In a camera (and in your eye) the image is…", ["smaller, upside down and real", "bigger and upright", "virtual", "the same size"], "The object is far away, beyond 2F.", "Object beyond 2F: <b>smaller, upside down, real</b>."),
+    Q("t5", "🖨️", "An object at 2F of a convex lens gives an image that is…", ["the same size, upside down, at 2F on the other side", "bigger and upright", "smaller and virtual", "not formed"], "Same size.", "At 2F: <b>same size</b>, inverted, real."),
+    Q("t6", "🚫", "An object at F of a convex lens…", ["gives no image: the rays come out parallel", "gives a tiny image", "gives the same size image", "gives an upright image"], "Parallel rays never meet.", "At F the rays leave <b>parallel</b>: no image."),
+    Q("t7", "🔎", "A magnifying glass gives an image that is…", ["bigger, upright and virtual", "smaller and upside down", "real and on a screen", "the same size"], "You look through it.", "<b>Bigger, upright, virtual</b>."),
+    Q("t8", "🌗", "A real image…", ["can be caught on a screen", "can never be caught on a screen", "is always upright", "is always bigger"], "Projectors.", "Light really meets there, so a <b>screen</b> can show it."),
+    Q("t9", "👓", "Parallel rays through a concave lens…", ["spread out as if they came from F", "meet at F", "go back", "stop"], "Diverging.", "They <b>diverge</b>, as if from F."),
+    Q("t10", "🚪", "A door peep-hole uses a…", ["concave (diverging) lens: wide view, small upright image", "convex lens", "concave mirror", "plane mirror"], "Small image, wide view.", "A <b>diverging</b> lens."),
+    Q("t11", "🛰️", "Big telescopes use a large concave mirror because it…", ["collects light and brings it to a focus", "spreads light out", "makes things smaller", "reflects only red light"], "Converging mirror.", "It <b>collects</b> lots of light and focuses it."),
+    Q("t12", "🏪", "A shop security mirror in a corner is…", ["convex, to show a wide area", "concave, to make things bigger", "a plane mirror", "a lens"], "Wide view.", "<b>Convex</b>: wide field of view."),
+    Q("t13", "👁️", "In a short-sighted eye, light from far away focuses…", ["in front of the retina", "behind the retina", "on the retina", "on the lens"], "The eyeball is too long.", "<b>In front of</b> the retina: blurry."),
+    Q("t14", "📖", "In a long-sighted eye, light from a near book focuses…", ["behind the retina", "in front of the retina", "on the retina", "in the lens"], "The eyeball is too short (or the lens too weak).", "<b>Behind</b> the retina: blurry."),
+    Q("t15", "🔁", "To see near objects, the lens of the eye becomes…", ["fatter (more curved)", "thinner (flatter)", "longer", "darker"], "A stronger lens bends more.", "The muscles let it get <b>fatter</b>: stronger."),
+    Q("t16", "🧑‍🦳", "Grandad holds his newspaper far away to read it. He is…", ["long-sighted: he needs convex lenses", "short-sighted: he needs concave lenses", "colour-blind", "normal-sighted"], "Near things are blurry.", "Near things blurry → <b>long sight</b> → <b>convex</b> glasses."),
+  ];
+  const FIRST_ROUND = ["t1", "t2", "t4", "t6", "t7", "t8", "t9", "t11", "t12", "t13", "t14", "t16"];
+  const WORDS = {
+    convex: "Curving outwards (thicker in the middle for a lens, like the back of a spoon for a mirror).",
+    concave: "Curving inwards, caved in (thinner in the middle for a lens, like the inside of a spoon for a mirror).",
+    converging: "Bringing light rays together.", diverging: "Spreading light rays apart.",
+    "principal focus": "The point F where parallel rays meet after a convex lens (or concave mirror).",
+    "focal length": "The distance from the centre of the lens (or the mirror) to F.",
+    real: "A real image is where light really meets: you can catch it on a screen.", virtual: "A virtual image is where light only seems to come from: no screen can catch it.",
+    inverted: "Upside down.", upright: "The right way up.",
+    retina: "The light-sensitive layer at the back of the eye. A sharp image must form here.",
+    cornea: "The clear front of the eye. It does most of the bending of light.",
+    "short-sighted": "Sees near things clearly but far things blurry. Corrected with a concave lens.",
+    "long-sighted": "Sees far things clearly but near things blurry. Corrected with a convex lens.",
+    dotted: "Like this one! Tap any dotted word to see what it means.",
+  };
+
+    /* ============================ 4 ENGINE ============================ */
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs = {}, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const bigger = (n) => (n >= 20 ? n : n <= 13 ? 16 : n <= 15 ? 17 : 18);   // letters in the pictures (teacher, 31 Oct 2026); emoji and big numbers stay
+  const txt = (parent, x, y, s, attrs = {}) => { const t = el("text", { x, y, ...attrs }, parent); if (attrs["font-size"]) t.setAttribute("font-size", bigger(+attrs["font-size"])); t.textContent = s; return t; };
+  const h = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+  const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const reduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // ANIM.k: the step player slows moves down (1.5) or fast-forwards earlier steps for ↺ Replay step (0)
+  const ANIM = { k: 1 };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms * ANIM.k));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // tween: calls f(t) with t from 0 to 1 over ms milliseconds
+  function tween(ms, f) {
+    return new Promise((res) => {
+      if (reduced()) { f(1); return res(); }
+      ms *= ANIM.k;
+      if (ms <= 0) { requestAnimationFrame(() => { f(1); res(); }); return; }
+      const t0 = performance.now();
+      const step = (now) => { const t = Math.min(1, (now - t0) / ms); f(t); if (t < 1) requestAnimationFrame(step); else res(); };
+      requestAnimationFrame(step);
+    });
+  }
+  const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const pathD = (pts) => "M" + pts.map((p) => p.join(" ")).join(" L");
+
+  /* Marie, the guide (same drawing as in the Grade 7 simulations) */
+  const SPEX = `<svg class="spex" viewBox="0 0 100 100" data-mood="talk" aria-hidden="true">
+    <circle cx="50" cy="50" r="49" fill="#DCE3EA"/>
+    <path d="M24 47 Q20 15 50 13 Q80 14 77 47 L78 63 Q73 67 68 60 L32 60 Q27 66 22 61Z" fill="#3B2A22"/>
+    <path d="M10 100 Q12 76 50 71 Q88 76 90 100Z" fill="#7F8C6B"/>
+    <rect x="44.5" y="60" width="11" height="13" rx="3" fill="#E6BFA3"/>
+    <path d="M41 71 L50 86 L35 82Z" fill="#8E9B79" stroke="#6B775A" stroke-width="1"/><path d="M59 71 L50 86 L65 82Z" fill="#8E9B79" stroke="#6B775A" stroke-width="1"/>
+    <circle cx="50" cy="93" r="1.6" fill="#A1887F"/>
+    <circle cx="29.5" cy="47" r="4" fill="#E6BFA3"/><circle cx="70.5" cy="47" r="4" fill="#E6BFA3"/><circle cx="29.3" cy="52.5" r="1.4" fill="#26A69A"/>
+    <ellipse cx="50" cy="45" rx="20.5" ry="23" fill="#F0CDB4"/>
+    <path d="M29.5 41 Q29 20 45 18.5 Q63 16.5 72 30 Q74 38 72.5 47 Q67 34 57 31 Q49 29 45 25.5 Q39 31 29.5 41Z" fill="#3B2A22"/>
+    <path d="M44.5 19.5 Q47 23 45.5 27" stroke="#A8A29E" stroke-width="1.6" fill="none"/><path d="M50 21 Q63 21 70 32" stroke="#5A463C" stroke-width="1.2" fill="none"/>
+    <circle cx="37" cy="54" r="3.3" fill="#F48FB1" opacity=".35"/><circle cx="63" cy="54" r="3.3" fill="#F48FB1" opacity=".35"/>
+    <g class="brow" stroke="#3B2A22" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M35 35.5 q5 -2.5 10 -0.5"/><path d="M55 35 q5 -2 10 0.5"/></g>
+    <circle cx="41" cy="44" r="2.2" fill="#4E342E"/><circle cx="59" cy="44" r="2.2" fill="#4E342E"/>
+    <path d="M50 46 q-2.2 5 0 6.2" stroke="#D49F82" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <rect class="lens" x="32" y="37.5" width="16.5" height="13.5" rx="6" stroke="#B98A70" stroke-width="1.2"/>
+    <rect class="lens" x="51.5" y="37.5" width="16.5" height="13.5" rx="6" stroke="#B98A70" stroke-width="1.2"/>
+    <path d="M48.5 42 q1.5 -1.6 3 0 M32 41 L28 40 M68 41 L72 40" stroke="#B98A70" stroke-width="1.1" fill="none"/>
+    <ellipse class="m m-talk" cx="50" cy="58.5" rx="3.6" ry="2.6" fill="#B5545C"/>
+    <path class="m m-happy" d="M43 56.5 Q50 63.5 57 56.5Z" fill="#B5545C"/>
+    <path class="m m-think" d="M45.5 59 h8" stroke="#B5545C" stroke-width="2" stroke-linecap="round"/>
+    <circle class="m m-wow" cx="50" cy="59" r="3.2" fill="#B5545C"/>
+    <path class="m m-hmm" d="M44 59.5 q3 -2.2 6 0 t6 0" stroke="#B5545C" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>`;
+  function spexBar(name) {
+    const bar = document.querySelector(`[data-spex="${name}"]`);
+    if (bar && !bar.firstChild) bar.innerHTML = SPEX + `<div class="bubble" aria-live="polite"></div>`;
+    return bar;
+  }
+  function say(name, html, mood = "talk", cls = "") {
+    const bar = spexBar(name); if (!bar) return;
+    bar.querySelector(".spex").dataset.mood = mood;
+    const b = bar.querySelector(".bubble"); b.className = "bubble" + (cls ? " " + cls : ""); b.innerHTML = html;
+  }
+
+  /* sound: off by default; tiny tones made in the browser */
+  let actx = null;
+  function beep(f, d, type = "sine", v = 0.06, when = 0) {
+    if (!P.sound || ANIM.k === 0) return;   // silent while fast-forwarding
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + when;
+      o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + 0.02);
+    } catch (e) {}
+  }
+  const SND = {
+    zap: () => beep(880, 0.08, "square", 0.03),
+    pop: () => beep(520, 0.07, "sine", 0.05),
+    star: () => { beep(660, 0.12); beep(990, 0.18, "sine", 0.06, 0.1); },
+    tip: () => beep(250, 0.22, "triangle", 0.07),
+    badge: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.18, "sine", 0.06, i * 0.11)),
+  };
+
+  /* progress: stars, badges – saved in this browser */
+  const STORE = "g8-optics-v1";
+  const TABK = ["cl", "dl", "cm", "vm", "eye", "test"];
+  const P = { stars: Object.fromEntries(TABK.map((t) => [t, {}])), done: {}, badges: {}, name: "", sound: false, seenIntro: false, testRounds: 0 };
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(P)); } catch (e) {} }
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORE) || "{}");
+      for (const k in d) if (k in P) P[k] = d[k];
+      for (const t of TABK) P.stars[t] = P.stars[t] || {};
+      P.done = P.done || {};
+    } catch (e) {}
+  }
+  const starsOf = (st) => (st.revealed ? 0 : st.mistakes ? 2 : 3);
+  const starsHTML = (n, of = 3) => `<span class="stars" aria-label="${n} stars">${"★".repeat(n)}<span class="off">${"★".repeat(Math.max(0, of - n))}</span></span>`;
+  const tabStars = (t) => Object.values(P.stars[t]).reduce((s, n) => s + n, 0);
+  const has = (t, id) => id in P.stars[t];
+  const all = (t, list, pre) => list.every((c) => has(t, pre + c.id));
+  const BADGES = [
+    { id: "cl", em: "🔍", name: "Lens wizard", how: "how a convex lens works, 5 image challenges", got: () => has("cl", "intro") && all("cl", CLM, "") },
+    { id: "dl", em: "👓", name: "Light spreader", how: "how a concave lens works, 2 challenges", got: () => has("dl", "intro") && all("dl", DLM, "") },
+    { id: "cm", em: "🥄", name: "Spoon scientist", how: "how a concave mirror works, 4 challenges", got: () => has("cm", "intro") && all("cm", CMM, "") },
+    { id: "vm", em: "🚗", name: "Wide-view driver", how: "convex mirror, 2 challenges, which one is used", got: () => has("vm", "intro") && all("vm", VMM, "") && has("vm", "sort") },
+    { id: "eye", em: "👁️", name: "Optician", how: "how the eye focuses, fix both eyes", got: () => has("eye", "intro") && all("eye", EYM, "") },
+  ];
+    function toast(msg) { const t = $("toast"); t.innerHTML = msg; t.classList.remove("on"); void t.offsetWidth; t.classList.add("on"); clearTimeout(toast.k); toast.k = setTimeout(() => t.classList.remove("on"), 3200); }
+  let curTab = "cl";
+  function refreshStars() {
+    let total = 0;
+    for (const t in P.stars) { const n = tabStars(t); total += n; const s = document.querySelector(`[data-ts="${t}"]`); if (s) s.textContent = n ? "★" + n : ""; }
+    $("starSum").textContent = "★ " + total;
+    for (const t in CHECKS) {
+      const n = CHECKS[t].reduce((s, q) => s + (P.stars[t]["chk-" + q.id] ?? 0), 0), any = CHECKS[t].some((q) => has(t, "chk-" + q.id));
+      const c = document.querySelector(`[data-cs="${t}"]`); if (c) c.textContent = any ? "★" + n : "";
+    }
+    for (const b of BADGES) if (!P.badges[b.id] && b.got()) {
+      P.badges[b.id] = new Date().toISOString().slice(0, 10);
+      toast(`${b.em} New badge: <b>${b.name}</b>!`); SND.badge();
+      if (curTab !== "cert") setTimeout(() => say(curTab, `${b.em} You won the <b>${b.name}</b> badge! See 🏅 Certificate.`, "happy", "good"), 900);
+    }
+    save();
+  }
+  function addStars(tab, id, n) {
+    P.stars[tab][id] = Math.max(P.stars[tab][id] ?? -1, n);
+    if (n) SND.star();
+    refreshStars();
+  }
+  function fbSet(e, cls, html) { e.className = "feedback " + cls; e.innerHTML = html; }
+
+  /* questions: 1st wrong → a tip, 2nd wrong → the answer is shown.
+     opts = [value, html] makes buttons in box; or items = existing elements with data-v (e.g. the body labels) */
+  const setDis = (b, v) => { if ("disabled" in b) b.disabled = v; else if (v) b.setAttribute("data-dis", ""); else b.removeAttribute("data-dis"); };
+  const isDis = (b) => ("disabled" in b ? b.disabled : b.hasAttribute("data-dis"));
+  function ask({ box, fb, opts, items, correct, tip, answer, good, cls = "cat", spex, onDone }) {
+    const st = { mistakes: 0, revealed: false, done: false };
+    let btns;
+    if (items) { btns = items; btns.forEach((b) => { setDis(b, false); b.classList.remove("right", "wrong"); }); box.classList.add("ask"); }
+    else { box.replaceChildren(); btns = opts.map(([v, html]) => { const b = h(`<button class="${cls}" data-v="${v}">${html}</button>`); box.appendChild(b); return b; }); }
+    btns.forEach((b) => {
+      b.onclick = () => { if (!isDis(b)) pick(b.dataset.v, b); };
+      b.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && !("disabled" in b)) { e.preventDefault(); b.onclick(); } };
+    });
+    function finish() { st.done = true; box.classList.remove("ask"); btns.forEach((b) => setDis(b, true)); onDone && onDone(st); }
+    function pick(v, b) {
+      if (st.done) return;
+      if (correct.includes(v)) {
+        b.classList.add("right");
+        fbSet(fb, "good", `✔ ${typeof good === "function" ? good(v) : good}`);
+        spex && say(spex, st.mistakes ? "Yes! You got it after the tip. ★★" : "Brilliant – right first time! ★★★", "happy", "good");
+        return finish();
+      }
+      st.mistakes++; b.classList.add("wrong"); setDis(b, true); SND.tip();
+      if (st.mistakes === 1) { fbSet(fb, "tip", "💡 Tip: " + (typeof tip === "function" ? tip(v) : tip)); spex && say(spex, "Hmm, not quite. Read my tip and try again!", "hmm", "tip"); }
+      else {
+        st.revealed = true;
+        btns.forEach((x) => correct.includes(x.dataset.v) && x.classList.add("right"));
+        fbSet(fb, "ans", "The answer: " + answer);
+        spex && say(spex, "Here is the answer – read why, and you'll get the next one!", "think", "ans");
+        finish();
+      }
+    }
+    return st;
+  }
+
+  /* drag, or tap then tap (as in the Salt naming simulation) */
+  let SEL = null;
+  function unselect() { if (SEL) SEL.classList.remove("sel"); SEL = null; }
+  function pickable(tile, slotSel, drop) {
+    tile.addEventListener("click", (e) => {
+      if (tile.dataset.dragged) { delete tile.dataset.dragged; e.stopPropagation(); return; }
+      if (tile.dataset.locked) return;
+      e.stopPropagation();
+      const same = SEL === tile; unselect();
+      if (!same) { SEL = tile; tile.classList.add("sel"); tile._drop = drop; }
+    });
+    tile.addEventListener("pointerdown", (e) => {
+      if (e.button > 0 || tile.dataset.locked) return;
+      const sx = e.clientX, sy = e.clientY;
+      let ghost = null, hot = null;
+      try { tile.setPointerCapture(e.pointerId); } catch (er) {}
+      const at = (x, y) => { const t = document.elementFromPoint(x, y); const s = t && t.closest(slotSel); return s && !s.classList.contains("full") ? s : null; };
+      const move = (ev) => {
+        if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) {
+          ghost = tile.cloneNode(true); ghost.classList.add("drag-ghost"); ghost.classList.remove("sel");
+          ghost.style.width = tile.offsetWidth + "px";
+          document.body.appendChild(ghost); tile.classList.add("lifting");
+        }
+        if (!ghost) return;
+        ghost.style.left = ev.clientX + "px"; ghost.style.top = ev.clientY + "px";
+        const s = at(ev.clientX, ev.clientY);
+        if (s !== hot) { hot && hot.classList.remove("hot"); hot = s; hot && hot.classList.add("hot"); }
+      };
+      const up = (ev) => {
+        tile.removeEventListener("pointermove", move); tile.removeEventListener("pointerup", up); tile.removeEventListener("pointercancel", up);
+        if (!ghost) return;
+        tile.dataset.dragged = "1"; setTimeout(() => delete tile.dataset.dragged, 0);
+        ghost.remove(); tile.classList.remove("lifting"); hot && hot.classList.remove("hot");
+        const s = ev.type === "pointerup" && at(ev.clientX, ev.clientY);
+        if (s) { unselect(); drop(tile, s); }
+      };
+      tile.addEventListener("pointermove", move); tile.addEventListener("pointerup", up); tile.addEventListener("pointercancel", up);
+    });
+  }
+  // a tapped slot receives the selected tile
+  document.addEventListener("click", (e) => {
+    const s = e.target.closest(".slot");
+    if (s && SEL && !s.classList.contains("full") && SEL._drop && SEL._slots && SEL._slots.includes(s)) { const t = SEL; unselect(); t._drop(t, s); }
+  });
+  const shakeEl = (e) => { e.classList.remove("shake", "bounce"); void e.offsetWidth; e.classList.add(e.classList.contains("tile") ? "bounce" : "shake"); setTimeout(() => e.classList.remove("shake", "bounce"), 450); };
+
+  /* a drop task: tiles go into slots.
+     fits(tile, slot) → true if right. mode "task": one tip for the whole task, the 2nd mistake fills everything in;
+     mode "tile": each tile has its own tip → answer (stars per tile). */
+  function dropTask({ tiles, slots, fits, home, place, tip, fb, spex, mode = "task", onTile, onDone }) {
+    const st = { mistakes: 0, revealed: false, done: false };
+    const left = new Set(tiles);
+    for (const t of tiles) {
+      t._st = { mistakes: 0, revealed: false };
+      t._slots = slots;
+      pickable(t, slots.map((s) => "#" + s.id).join(","), drop);
+    }
+    function lock(t, s, shown) {
+      t.dataset.locked = "1"; t.classList.remove("sel"); t.classList.add(shown ? "shown" : "locked");
+      place(t, s); left.delete(t);
+      if (onTile) onTile(t, s);
+      if (!left.size || ![...left].some((x) => home(x))) finishAll();
+    }
+    function finishAll() { if (st.done) return; st.done = true; onDone && onDone(st); }
+    function revealAll() { st.revealed = true; for (const t of [...left]) { const s = home(t); if (s) lock(t, s, true); } }
+    function drop(t, s) {
+      if (st.done || t.dataset.locked) return;
+      if (fits(t, s)) {
+        SND.pop(); lock(t, s, false);
+        if (mode === "task" && !st.done) fb && fbSet(fb, "good", "✔ Right!");
+        return;
+      }
+      SND.tip(); shakeEl(s); shakeEl(t);
+      if (mode === "tile") {
+        t._st.mistakes++;
+        if (t._st.mistakes === 1) { fbSet(fb, "tip", "💡 Tip: " + tip(t, s)); spex && say(spex, "Hmm, not quite. Read my tip and try again!", "hmm", "tip"); }
+        else { t._st.revealed = true; const hs = home(t); fbSet(fb, "ans", "The answer: " + tip(t, s, true)); spex && say(spex, "I've put that one in the right place for you.", "think", "ans"); lock(t, hs, true); }
+        return;
+      }
+      st.mistakes++;
+      if (st.mistakes === 1) { fbSet(fb, "tip", "💡 Tip: " + tip(t, s)); spex && say(spex, "Hmm, not quite. Read my tip and try again!", "hmm", "tip"); }
+      else { revealAll(); fbSet(fb, "ans", "The answer is shown: the blue cards were placed for you. Read them carefully!"); spex && say(spex, "Here is the answer – read it, and you'll get the next one!", "think", "ans"); }
+    }
+    return st;
+  }
+
+  /* a short quiz (Checks and Test yourself): one question at a time, tip → answer */
+  function quiz({ root, tab, list, prefix, spex, title, onEnd, again }) {
+    let qi = 0; const QR = [];
+    root.innerHTML = `<div class="qhead"><h2></h2><div class="dots"></div></div><div class="qbody"></div><div class="feedback" aria-live="polite"></div>
+      <div class="controls"><button class="btn primary" hidden>Next question →</button></div>`;
+    const [hd, dots, body, fb, next] = [root.querySelector("h2"), root.querySelector(".dots"), root.querySelector(".qbody"), root.querySelector(".feedback"), root.querySelector(".btn")];
+    const paint = () => { dots.innerHTML = list.map((_, k) => { const r = QR[k]; return `<span class="dot${k === qi ? " now" : ""}${r ? (r.n > 0 ? " done" : " zero") : ""}">${k + 1}</span>`; }).join(""); };
+    function loadQ() {
+      const q = list[qi];
+      hd.textContent = `${title} · question ${qi + 1} of ${list.length}`; paint();
+      fb.className = "feedback"; fb.innerHTML = ""; next.hidden = true; body.replaceChildren();
+      body.appendChild(h(`<div class="qpic"><div class="em">${q.em}</div><p class="qtext">${q.text}</p></div>`));
+      const box = h(`<div class="cats"></div>`); body.appendChild(box);
+      const right = q.opts.find(([v]) => v === q.ans)[1];
+      ask({ box, fb, spex, opts: shuffle(q.opts), correct: [q.ans], tip: q.tip, answer: `<b>${right}</b>. ${q.why}`, good: q.why,
+        onDone: (st) => { const n = starsOf(st); QR[qi] = { label: q.text, n }; paint();
+          if (prefix) addStars(tab, prefix + q.id, n);
+          next.hidden = false; next.textContent = qi < list.length - 1 ? "Next question →" : "See my result →"; next.focus({ preventScroll: true }); } });
+    }
+    next.addEventListener("click", () => { if (qi < list.length - 1) { qi++; loadQ(); } else end(); });
+    function end() {
+      const right = QR.filter((r) => r.n === 3).length, stars = QR.reduce((s, r) => s + r.n, 0), max = list.length * 3;
+      root.innerHTML = `<h2 style="color:var(--navy)">${title} · your result</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:end"><div><div class="score">${right}/${list.length}</div><div class="hint">right first time</div></div>
+        <div><div class="score" style="color:var(--star)">★ ${stars}</div><div class="hint">stars out of ${max}</div></div></div>
+        <p>${stars >= max * 0.9 ? "Outstanding! " + PRAISE : stars >= max * 0.66 ? "Well done! Look again at the questions without ★★★." : "Good try! Read Marie's guide (📖, top right), then play again."}</p>
+        <ul class="review">${QR.map((r, k) => `<li><span>${k + 1}. ${r.label}</span>${starsHTML(r.n)}</li>`).join("")}</ul>
+        <div class="controls"><button class="btn primary">${again}</button></div>`;
+      root.querySelector(".btn").addEventListener("click", () => onEnd(true));
+      onEnd(false, stars);
+    }
+    loadQ();
+  }
+  function runCheck(tab) {
+    const root = document.querySelector(`[data-check="${tab}"]`);
+    quiz({ root, tab, list: CHECKS[tab], prefix: "chk-", spex: tab, title: "Check", again: "↺ Try the Check again",
+      onEnd: (restart, stars) => { if (restart) runCheck(tab); else say(tab, `Check finished: <b>★ ${stars}</b> out of 9!`, "happy", "good"); } });
+  }
+
+
+  /* ============================ STEP PLAYER ============================ */
+  // every numbered-step animation: "👣 Step by step" (Next step ▶ · ↺ Replay step) or "▶ Play all" (slower, a 3 s stop after each step, ⏸ Pause)
+  const SLOW = 1.5, STOP_MS = 3000;
+  function stepper(o) {
+    // o: { host, list, steps: [async (ctx) => …], start: () => ctx, end(ctx), first, playLabel, nextLabel(i), onBusy(b), hold }
+    const host = $(o.host), n = o.steps.length;
+    host.innerHTML = `<div class="mini modesw" role="group" aria-label="How to watch"><button class="chip" data-m="step">👣 Step by step</button><button class="chip" data-m="play">▶ Play all</button></div>
+      <div class="controls"><button class="btn primary" data-b="go"></button><button class="btn" data-b="two"></button></div><div class="stepn" aria-live="polite"></div>`;
+    const go = host.querySelector('[data-b="go"]'), two = host.querySelector('[data-b="two"]'), num = host.querySelector(".stepn");
+    const S = { mode: "step", i: 0, ctx: null, busy: false, playing: false, stopReq: false, held: false };
+    const mark = (k) => { if (o.list) [...$(o.list).children].forEach((x, j) => { x.classList.toggle("on", j === k); x.classList.toggle("done", j < k); }); };
+    const busy = (b) => { S.busy = b; if (o.onBusy) o.onBusy(b); paint(); };
+    function paint() {
+      host.querySelectorAll(".modesw .chip").forEach((c) => { c.setAttribute("aria-pressed", c.dataset.m === S.mode); c.disabled = S.busy && c.dataset.m !== S.mode; });
+      if (S.mode === "step") {
+        go.textContent = S.i === 0 ? o.first : S.i >= n ? "↺ Start again" : (o.nextLabel && o.nextLabel(S.i)) || "Next step ▶";
+        go.disabled = S.busy; two.textContent = "↺ Replay step"; two.disabled = S.busy || S.i === 0;
+      } else if (!S.playing) {
+        go.textContent = S.i === 0 ? o.playLabel : S.i >= n ? "↺ Play again" : "▶ Go on"; go.disabled = false;
+        two.textContent = "⏸ Pause"; two.disabled = true;
+      } else {
+        go.textContent = S.held ? "▶ Go on" : o.playLabel; go.disabled = !S.held;
+        two.textContent = S.stopReq ? "⏸ Stopping after this step…" : "⏸ Pause"; two.disabled = S.held || S.stopReq;
+      }
+    }
+    function reset() {
+      if (S.ctx && S.ctx.stop) S.ctx.stop();
+      S.ctx = o.start(); S.i = 0; S.playing = S.stopReq = S.held = false; mark(-1); num.textContent = ""; paint();
+    }
+    async function run(k) {
+      mark(k); num.textContent = `Step ${k + 1} of ${n}`;
+      ANIM.k = SLOW;
+      try { await o.steps[k](S.ctx); } finally { ANIM.k = 1; }
+      S.i = k + 1;
+      if (S.i >= n) { mark(n); num.textContent = `✔ All ${n} steps`; o.end(S.ctx); }
+    }
+    async function next() {
+      if (S.busy) return;
+      if (S.i >= n) reset();
+      busy(true); await run(S.i); busy(false);
+    }
+    async function replay() {   // redraw, fast-forward the earlier steps, then play the last step again
+      if (S.busy || S.i === 0) return;
+      const k = S.i - 1; busy(true);
+      if (S.ctx && S.ctx.stop) S.ctx.stop();
+      S.ctx = o.start(); ANIM.k = 0;
+      try { for (let j = 0; j < k; j++) { mark(j); await o.steps[j](S.ctx); } } finally { ANIM.k = 1; }
+      await run(k); busy(false);
+    }
+    const hold = () => new Promise((r) => { const t0 = performance.now(); let held = 0, last = t0;
+      const tick = () => { const now = performance.now(); if (S.held) held += now - last; last = now;
+        if (S.stopReq || now - t0 - held >= STOP_MS) return r(); setTimeout(tick, 100); }; tick(); });
+    async function play() {
+      if (S.held) { S.held = false; if (S.ctx) S.ctx.hold = false; paint(); return; }
+      if (S.busy) return;
+      if (S.i >= n) reset();
+      S.playing = true; S.stopReq = false; busy(true);
+      while (S.i < n && !S.stopReq) { await run(S.i); if (S.i < n && !S.stopReq) await hold(); }
+      S.playing = S.stopReq = S.held = false; busy(false);
+    }
+    function pause() {
+      if (!S.playing) return;
+      if (o.hold) { S.held = true; S.ctx.hold = true; }   // stops at once (the day of glucose)
+      else S.stopReq = true;                              // stops at the end of this step
+      paint();
+    }
+    host.querySelectorAll(".modesw .chip").forEach((c) => c.addEventListener("click", () => { if (S.busy || S.mode === c.dataset.m) return; S.mode = c.dataset.m; reset(); }));
+    go.addEventListener("click", () => (S.mode === "step" ? next() : play()));
+    two.addEventListener("click", () => (S.mode === "step" ? replay() : pause()));
+    reset();
+    return { reset, S };
+  }
+
+  const hl = (on) => { document.querySelectorAll(".part-on").forEach((x) => x.classList.remove("part-on")); (Array.isArray(on) ? on : [on]).forEach((e) => e && e.classList.add("part-on")); };
+  // a dot (hormone, glucose…) moved along a polyline
+  async function travel(g, pts, ms, { r = 6, fill = "#E53935", stroke = "#fff", keep = false } = {}) {
+    const d = el("circle", { r, fill, stroke, "stroke-width": 1.5, cx: pts[0][0], cy: pts[0][1] }, g);
+    const p = el("path", { d: pathD(pts), fill: "none" }, g), L = p.getTotalLength();
+    await tween(ms, (t) => { const q = p.getPointAtLength(L * t); d.setAttribute("cx", q.x); d.setAttribute("cy", q.y); });
+    p.remove(); if (!keep) d.remove();
+    return d;
+  }
+  const label = (g, x, y, s, size = 15, fill = "#1F3A5F", extra = {}) => txt(g, x, y, s, { "text-anchor": "middle", "font-size": size, "font-weight": 700, fill, stroke: "#fff", "stroke-width": 4, "paint-order": "stroke", ...extra });
+  // a smooth closed (or open) curve through points (Catmull-Rom → Bézier)
+  function smooth(pts, closed = true) {
+    const n = pts.length, P = (i) => pts[(i + n) % n], f = (v) => v.toFixed(1);
+    let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
+      const p0 = closed ? P(i - 1) : pts[Math.max(0, i - 1)], p1 = P(i), p2 = P(i + 1), p3 = closed ? P(i + 2) : pts[Math.min(n - 1, i + 2)];
+      d += ` C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+    }
+    return d + (closed ? "Z" : "");
+  }
+
+    /* ============================ 5 DRAWING HELPERS (from Simulation 01) ============================ */
+    const growTo = (ms, f) => tween(ms, (t) => f(ease(t)));
+
+  // the standard animation view: steps, step player, one question at the end
+  function animSetup(A) {
+    const id = A.sub;
+    $(id + "Steps").innerHTML = A.steps.map((s) => `<li>${s}</li>`).join("");
+    stepper({ host: id + "Ctl", list: id + "Steps", first: A.first, playLabel: "▶ Play all",
+      start: () => { $(id + "Ask").hidden = true; asking(id, false); fbSet($(id + "Fb"), "", ""); return A.draw($(id + "Svg")); },
+      steps: A.run, end: (C) => {
+        if (A.endSay) say(A.tab, A.endSay, "happy");
+        if (A.end) A.end(C);
+        if (has(A.tab, A.star)) return;
+        $(id + "Q").innerHTML = A.q; $(id + "Ask").hidden = false; asking(id, true);
+        ask({ box: $(id + "Cats"), fb: $(id + "Fb"), spex: A.tab, opts: shuffle(A.opts.map((t, i) => [String.fromCharCode(97 + i), t])), correct: ["a"], tip: A.tip,
+          answer: `<b>${A.opts[0]}</b>. ${A.good}`, good: A.good, onDone: (st) => { addStars(A.tab, A.star, starsOf(st)); asking(id, false); } });
+      } });
+  }
+
+  const TAU = 2 * Math.PI;
+  const RED = "#E53935", ROPE = "#1565C0", EN = "#2E7D32", OSC = "#8E24AA", REST = "#90A4AE", COIL = "#546E7A";
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const f2 = (v) => (Math.round(v * 100) / 100).toString();
+  const fmt = (v) => String(+v.toPrecision(3));
+  // an arrow from (x1,y1) to (x2,y2); both = a head at each end
+  function arrow(g, x1, y1, x2, y2, col, { w = 4, head = 13, both = false, dash = null } = {}) {
+    const a = Math.atan2(y2 - y1, x2 - x1), c = Math.cos(a), s = Math.sin(a), k = head * 0.75;
+    const w0 = el("g", {}, g);
+    el("line", { x1: both ? x1 + k * c : x1, y1: both ? y1 + k * s : y1, x2: x2 - k * c, y2: y2 - k * s, stroke: col, "stroke-width": w, "stroke-linecap": "round", ...(dash ? { "stroke-dasharray": dash } : {}) }, w0);
+    const tri = (x, y, b) => el("path", { d: `M${x} ${y} L${x - head * Math.cos(b - 0.42)} ${y - head * Math.sin(b - 0.42)} L${x - head * Math.cos(b + 0.42)} ${y - head * Math.sin(b + 0.42)}Z`, fill: col }, w0);
+    tri(x2, y2, a); if (both) tri(x1, y1, a + Math.PI);
+    return w0;
+  }
+  const restLine = (g, x1, x2, y) => el("line", { x1, y1: y, x2, y2: y, stroke: REST, "stroke-width": 2, "stroke-dasharray": "8 6" }, g);
+  // a travelling wave that starts at time 0 at x = 0 and moves the source UP first. Returns the displacement.
+  const wv = (x, t, W) => { const tt = t - x / W.v; return tt <= 0 ? 0 : W.A * Math.sin(TAU * W.f * tt); };
+  const curve = (fy, x1, x2, step = 3) => { let d = ""; for (let x = x1; x <= x2 + 0.01; x += step) d += (d ? " L" : "M") + x.toFixed(1) + " " + fy(x).toFixed(1); return d; };
+  // a wave source with a memory, for the live labs (the frequency and amplitude can change while it runs)
+  function makeSrc(A, f) { return { t: 0, ph: 0, A, Ae: A, f, y: 0, h: [[0, 0]], manual: null }; }
+  function srcStep(S, dt, keep = 8) {
+    S.t += dt;
+    if (S.manual !== null) S.y = S.manual;
+    else { S.ph += TAU * S.f * dt; S.Ae += (S.A - S.Ae) * Math.min(1, dt * 4); S.y = S.Ae * Math.sin(S.ph); }
+    S.h.push([S.t, S.y]);
+    while (S.h.length > 2 && S.h[1][0] < S.t - keep) S.h.shift();
+  }
+  function srcAt(S, tq) {
+    const h = S.h; if (tq <= h[0][0]) return tq < 0 ? 0 : h[0][1];
+    if (tq >= h[h.length - 1][0]) return h[h.length - 1][1];
+    let lo = 0, hi = h.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (h[m][0] <= tq) lo = m; else hi = m; }
+    const [t0, y0] = h[lo], [t1, y1] = h[hi];
+    return y0 + ((y1 - y0) * (tq - t0)) / (t1 - t0 || 1);
+  }
+  // one animation loop for every live lab: it runs only while its card is on screen
+  const LOOPS = new Set();
+  let loopRaf = 0, loopLast = 0;
+  function loopTick(now) {
+    const dt = Math.min(0.05, (now - loopLast) / 1000); loopLast = now;
+    let any = false;
+    for (const L of LOOPS) if (L.box.getClientRects().length) { any = true; L.tick(dt); }
+    loopRaf = any ? requestAnimationFrame(loopTick) : 0;
+  }
+  function wakeLoops() { if (!loopRaf) { loopLast = performance.now(); loopRaf = requestAnimationFrame(loopTick); } }
+  function svgPoint(svg, e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+
+  // a rope with beads (transverse). fy(x) = displacement in px (up = +)
+  function makeRope(g, { x0, x1, y, n, red = -1, col = ROPE, beadR = 6 }) {
+    const path = el("path", { fill: "none", stroke: col, "stroke-width": 4, "stroke-linecap": "round" }, g);
+    const xs = [...Array(n)].map((_, i) => x0 + ((x1 - x0) * i) / (n - 1));
+    const beads = xs.map((x, i) => el("circle", { cx: x, cy: y, r: i === red ? beadR + 2 : beadR, fill: i === red ? RED : "#fff", stroke: i === red ? "#B71C1C" : col, "stroke-width": 2.5 }, g));
+    return { xs, beads, draw(fy) { path.setAttribute("d", curve((x) => y - fy(x), x0, x1, 4)); beads.forEach((b, i) => b.setAttribute("cy", (y - fy(xs[i])).toFixed(1))); } };
+  }
+  // a slinky drawn as coils. mode "T": coils move up/down; "L": coils move left/right. fd(x) = displacement in px
+  function makeCoils(g, { x0, x1, y, n, h = 34, red = -1, mode = "L" }) {
+    const xs = [...Array(n)].map((_, i) => x0 + ((x1 - x0) * i) / (n - 1));
+    const line = el("path", { fill: "none", stroke: "#B0BEC5", "stroke-width": 2 }, g);
+    const coils = xs.map((x, i) => el("ellipse", { cx: x, cy: y, rx: 4.5, ry: h, fill: "none", stroke: i === red ? RED : COIL, "stroke-width": i === red ? 4.5 : 3 }, g));
+    return { xs, coils, draw(fd) {
+      const P = xs.map((x) => (mode === "L" ? [x + fd(x), y] : [x, y - fd(x)]));
+      coils.forEach((c, i) => { c.setAttribute("cx", P[i][0].toFixed(1)); c.setAttribute("cy", P[i][1].toFixed(1)); });
+      line.setAttribute("d", "M" + P.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L"));
+    } };
+  }
+  // a hand holding the end of a rope or slinky
+  function hand(g) {
+    const w = el("g", {}, g);
+    el("path", { d: "M-46 -14 Q-60 -14 -62 0 Q-60 14 -46 14 L-14 14 Q-4 14 -4 6 L-4 -6 Q-4 -14 -14 -14Z", fill: "#F0CDB4", stroke: "#B98A70", "stroke-width": 2 }, w);
+    for (let i = 0; i < 3; i++) el("path", { d: `M-30 ${-9 + i * 9} h14`, stroke: "#B98A70", "stroke-width": 1.5 }, w);
+    el("rect", { x: -100, y: -12, width: 42, height: 24, rx: 6, fill: "#5C6BC0" }, w);
+    return { g: w, at: (x, y) => w.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`) };
+  }
+  // stick-figure students for the people model
+  function person(g, x, y, red) {
+    const w = el("g", {}, g), c = red ? RED : "#37474F";
+    el("circle", { cx: 0, cy: -58, r: 10, fill: red ? "#FFCDD2" : "#ECEFF1", stroke: c, "stroke-width": 3 }, w);
+    el("path", { d: "M0 -48 L0 -18 M0 -40 L-13 -26 M0 -40 L13 -26 M0 -18 L-10 0 M0 -18 L10 0", stroke: c, "stroke-width": 3.5, "stroke-linecap": "round", fill: "none" }, w);
+    return { g: w, x, y, at(dx, dy) { w.setAttribute("transform", `translate(${(x + dx).toFixed(1)} ${(y - dy).toFixed(1)})`); } };
+  }
+  // tap a dotted word → its meaning
+  document.addEventListener("click", (e) => {
+    const w = e.target.closest(".w"); if (!w) return;
+    const k = (w.dataset.w || w.textContent).trim().toLowerCase(), d = WORDS[k];
+    if (d) { toast(`📘 <b>${esc(w.dataset.w || w.textContent)}</b>: ${d}`); SND.pop(); }
+  });
+  const W = (word, key) => `<span class="w"${key ? ` data-w="${key}"` : ""}>${word}</span>`;
+
+  /* number answers: 1st wrong → a tip, 2nd wrong → the answer is shown */
+  const num = (s) => parseFloat(String(s).replace(",", ".").replace(/[^0-9.\-eE]/g, ""));
+  function numTask({ box, fb, fields, tip, answer, good, spex, onDone }) {
+    box.innerHTML = fields.map((f, i) => `<label class="numf">${f.label} <input class="word num" data-i="${i}" inputmode="decimal" autocomplete="off" aria-label="${f.aria || f.label}"> ${f.unit}</label>`).join("") + `<button class="btn primary">✔ Check</button>`;
+    const ins = [...box.querySelectorAll("input")], btn = box.querySelector("button");
+    const st = { mistakes: 0, revealed: false, done: false };
+    const finish = () => { st.done = true; ins.forEach((i) => (i.disabled = true)); btn.disabled = true; onDone && onDone(st); };
+    btn.onclick = () => {
+      if (st.done) return;
+      const vals = ins.map((i, k) => (fields[k].parse || num)(i.value));
+      if (vals.some((v) => isNaN(v))) { fbSet(fb, "info", "Type a number in every box first."); return; }
+      const ok = fields.map((f, i) => Math.abs(vals[i] - f.ans) <= f.tol);
+      ins.forEach((inp, i) => { inp.classList.toggle("okv", ok[i]); inp.classList.toggle("badv", !ok[i]); });
+      if (ok.every(Boolean)) {
+        SND.pop(); fbSet(fb, "good", "✔ " + good);
+        spex && say(spex, st.mistakes ? "Yes! You got it after the tip. ★★" : "Brilliant – right first time! ★★★", "happy", "good");
+        return finish();
+      }
+      st.mistakes++; SND.tip();
+      if (st.mistakes === 1) { fbSet(fb, "tip", "💡 Tip: " + tip(vals, ok)); spex && say(spex, "Hmm, not quite. Read my tip and try again!", "hmm", "tip"); }
+      else {
+        st.revealed = true;
+        ins.forEach((inp, i) => { inp.value = fields[i].show ?? fields[i].ans; inp.classList.remove("badv"); inp.classList.add("okv"); });
+        fbSet(fb, "ans", "The answer: " + answer);
+        spex && say(spex, "Here is the answer – read why, and you'll get the next one!", "think", "ans");
+        finish();
+      }
+    };
+    ins.forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); btn.click(); } }));
+    return st;
+  }
+  // a set of dots for a series of tasks
+  const dotsHTML = (list, cur, tab, pre) => list.map((w, k) => { const n = P.stars[tab][pre + w.id]; return `<span class="dot${k === cur ? " now" : ""}${n === undefined ? "" : n > 0 ? " done" : " zero"}">${k + 1}</span>`; }).join("");
+
+    /* ============================ 5b OPTICS HELPERS ============================ */
+  const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+  const RAY = "#E53935", INC = "#1565C0", OUTC = "#2E7D32";
+  // refraction of unit vector d at a surface with unit normal N pointing back towards the incoming ray; eta = n1 / n2
+  function refrV(d, N, eta) { const c = -(d[0] * N[0] + d[1] * N[1]), k = 1 - eta * eta * (1 - c * c); if (k < 0) return null; const s = eta * c - Math.sqrt(k); return [eta * d[0] + s * N[0], eta * d[1] + s * N[1]]; }
+  const reflV = (d, N) => { const k = 2 * (d[0] * N[0] + d[1] * N[1]); return [d[0] - k * N[0], d[1] - k * N[1]]; };
+  const norm = (v) => { const l = Math.hypot(v[0], v[1]); return [v[0] / l, v[1] / l]; };
+  // a ray from p1 to p2 with an arrow head half way
+  function rayLine(g, p1, p2, col = RAY, w = 4, op = 1) { const m = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2]; const a = arrow(g, p1[0], p1[1], m[0], m[1], col, { w, head: 12 }); a.setAttribute("opacity", op); const l = el("line", { x1: m[0], y1: m[1], x2: p2[0], y2: p2[1], stroke: col, "stroke-width": w, "stroke-linecap": "round", opacity: op }, g); return [a, l]; }
+  // an angle arc between two directions (screen angles in radians) with a label
+  function angArc(g, c, r, a0, a1, col, text, halo = "#fff") {
+    let d = a1 - a0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < 0.01) return;
+    const p = (a) => [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)], [x0, y0] = p(a0), [x1, y1] = p(a0 + d);
+    el("path", { d: `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 ${d > 0 ? 1 : 0} ${x1.toFixed(1)} ${y1.toFixed(1)}`, fill: "none", stroke: col, "stroke-width": 2.5 }, g);
+    if (text) { const m = a0 + d / 2, [lx, ly] = [c[0] + (r + 14) * Math.cos(m), c[1] + (r + 14) * Math.sin(m)], cx = Math.cos(m); label(g, lx, ly + 5, text, 15, col, { "text-anchor": cx < -0.02 ? "end" : cx > 0.02 ? "start" : "middle", stroke: halo }); }
+  }
+  const dash = (g, x1, y1, x2, y2, col = "#455A64") => el("line", { x1, y1, x2, y2, stroke: col, "stroke-width": 2, "stroke-dasharray": "7 6" }, g);
+  // a mission panel (one question at a time; some need the student to set the lab first)
+  function missions({ id, tab, list }) {
+    const S = { i: Math.max(0, list.findIndex((m) => !has(tab, m.id))), waiting: false };
+    const M = () => $(id + "Mission");
+    S.load = () => { const m = list[S.i]; fbSet($(id + "Fb"), "", "");
+      M().innerHTML = `<div class="mh">Mission ${S.i + 1} of ${list.length} <span class="dots">${dotsHTML(list, S.i, tab, "")}</span></div><div>${m.text}</div><div class="need" data-need></div><div data-ans></div>`;
+      if (m.need()) S.show(); else { S.waiting = true; M().querySelector("[data-need]").innerHTML = m.needTxt; } };
+    S.poll = () => { if (S.waiting && list[S.i].need()) { S.waiting = false; S.show(); } };
+    S.show = () => {
+      const m = list[S.i], box0 = M().querySelector("[data-ans]"); M().querySelector("[data-need]").innerHTML = "";
+      const done = (st) => { addStars(tab, m.id, starsOf(st)); M().querySelector(".dots").innerHTML = dotsHTML(list, S.i, tab, "");
+        const b = h(`<button class="btn primary" style="margin-top:6px">${S.i < list.length - 1 ? "Next mission →" : "↺ Back to mission 1"}</button>`); box0.appendChild(b); b.onclick = () => { S.i = (S.i + 1) % list.length; S.load(); }; };
+      if (m.num) { const box = h(`<div class="numrow"></div>`); box0.appendChild(box);
+        numTask({ box, fb: $(id + "Fb"), spex: tab, fields: [{ label: m.num.label, ans: m.num.ans, tol: m.num.tol, unit: m.num.unit }], tip: () => m.tip, answer: m.good, good: m.good, onDone: done }); }
+      else { const box = h(`<div class="cats one"></div>`); box0.appendChild(box);
+        ask({ box, fb: $(id + "Fb"), spex: tab, opts: shuffle(m.opts.map((t, i) => [String.fromCharCode(97 + i), t])), correct: ["a"], tip: m.tip, answer: `<b>${m.opts[0]}</b>. ${m.good}`, good: m.good, onDone: done }); }
+    };
+    S.load(); return S;
+  }
+  const run = (C, s) => { const t0 = C.t; return tween(s * 1000, (k) => { C.t = t0 + s * k; C.draw(); }); };
+
+
+  /* ============================ 5c RAY-DIAGRAM ENGINE ============================ */
+  // thin lens / mirror on an axis; 1/u + 1/v = 1/f (real is positive), m = -v/u
+  const AX = 200, OH = 55, OBJ = "#1E88E5", IMG = "#E65100";
+  function lensShape(g, X, conv) {
+    const t = conv ? 16 : -10, w = conv ? 2 : 14;
+    el("path", { d: `M${X - w} 60 Q${X - w - t * 2} ${AX} ${X - w} 340 L${X + w} 340 Q${X + w + t * 2} ${AX} ${X + w} 60Z`, fill: "#B3E5FC", "fill-opacity": 0.6, stroke: "#0288D1", "stroke-width": 2.5 }, g);
+  }
+  function mirrorShape(g, X, conc) {
+    const e = conc ? -16 : 16;
+    el("path", { d: `M${X + e} 50 Q${X - e} ${AX} ${X + e} 350`, fill: "none", stroke: "#455A64", "stroke-width": 6 }, g);
+    for (let y = 60; y < 345; y += 14) { const t = (y - 50) / 300, x = (1 - t) * (1 - t) * (X + e) + 2 * t * (1 - t) * (X - e) + t * t * (X + e); el("line", { x1: x + 3, y1: y, x2: x + 14, y2: y - 9, stroke: "#90A4AE", "stroke-width": 2 }, g); }
+  }
+  function solve(L) {
+    const u = L.X - L.xo;
+    if (L.conv && Math.abs(u - L.f) < 0.5) return { none: true, u };
+    const v = 1 / (1 / L.f - 1 / u), m = -v / u, xi = L.kind === "lens" ? L.X + v : L.X - v;
+    return { u, v, m, xi, real: v > 0, up: m > 0, big: Math.abs(m) > 1.1, small: Math.abs(m) < 0.9 };
+  }
+  function zoneOf(L) {
+    if (!L.conv) return "";
+    const u = L.X - L.xo, f = L.f, nm2 = L.kind === "mirror" ? "C" : "2F";
+    return Math.abs(u - 2 * f) < 0.5 ? `object at ${nm2}` : Math.abs(u - f) < 0.5 ? "object at F" : u > 2 * f ? `object beyond ${nm2}` : u > f ? `object between F and ${nm2}` : "object inside F";
+  }
+  // a ray: polyline of points; virtual: dashed extension
+  const rline = (g, a, b, dashd = false, col = RAY) => el("line", { x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1), stroke: col, "stroke-width": dashd ? 2 : 3, "stroke-dasharray": dashd ? "6 5" : "none", opacity: dashd ? 0.8 : 1 }, g);
+  const toX = (p, d, x) => { const t = (x - p[0]) / d[0]; return [x, p[1] + t * d[1]]; };
+  function drawLab(L) {
+    const svg = L.svg; svg.replaceChildren();
+    el("rect", { x: 0, y: 0, width: 700, height: 380, fill: "#FAFBFD" }, svg);
+    const fa = Math.abs(L.f), sgnSide = L.kind === "mirror" ? -1 : 1;
+    if (L.hint && L.conv) { const z = [[L.xmin, L.X - 2 * fa, "#E3F2FD", "smaller"], [L.X - 2 * fa, L.X - fa, "#FFF3E0", "bigger"], [L.X - fa, L.X, "#E8F5E9", "virtual"]];
+      z.forEach(([a, b, c, n]) => { el("rect", { x: Math.max(a, 0), y: 30, width: Math.max(0, b - Math.max(a, 0)), height: 330, fill: c }, svg); label(svg, (Math.max(a, 0) + b) / 2, 330, n, 16, "#455A64"); }); }
+    if (L.kind === "mirror") { el("rect", { x: L.X, y: 30, width: 700 - L.X, height: 330, fill: "#ECEFF1" }, svg); label(svg, L.X + 34, 346, "behind the mirror", 15, "#78909C", { "text-anchor": "start" }); }
+    el("line", { x1: 0, y1: AX, x2: 700, y2: AX, stroke: "#90A4AE", "stroke-width": 1.5 }, svg);
+    if (L.kind === "lens") lensShape(svg, L.X, L.conv); else mirrorShape(svg, L.X, L.conv);
+    // focus marks
+    const marks = L.kind === "lens" ? [[L.X - fa, "F"], [L.X + fa, "F"], [L.X - 2 * fa, "2F"], [L.X + 2 * fa, "2F"]] : L.conv ? [[L.X - fa, "F"], [L.X - 2 * fa, "C"]] : [[L.X + fa, "F (behind the mirror)"]];
+    marks.forEach(([x, n]) => { if (x < 4 || x > 696) return; el("circle", { cx: x, cy: AX, r: 4, fill: "#263238" }, svg); label(svg, x, AX + 26, n, 18, "#263238"); });
+    const S = solve(L), T = [L.xo, AX - OH], g = el("g", {}, svg);
+    // the three principal rays
+    const out = [], X = L.X, f = L.f, refl = L.kind === "mirror";
+    const xEnd = refl ? 4 : 696;
+    // 1 parallel to the axis
+    { const P1 = [X, T[1]]; rline(g, T, P1); const d = refl ? norm([-f, AX - T[1]].map((c) => c * Math.sign(f))) : norm([f, AX - T[1]].map((c) => c * Math.sign(f))); out.push([P1, d]); }
+    // 2 through the centre (lens) / to the pole (mirror)
+    { const P2 = [X, AX], d = norm(refl ? [-(X - T[0]), AX - T[1]] : [X - T[0], AX - T[1]]); rline(g, T, P2); out.push([P2, d]); }
+    // 3 towards (or from) the near focus, comes out parallel
+    { const Fx = refl ? X - f : X - f; if (Math.abs(T[0] - Fx) > 2) { const y3 = AX + (T[1] - AX) * (X - Fx) / (T[0] - Fx); if (Math.abs(y3 - AX) < 160) { rline(g, T, [X, y3]); out.push([[X, y3], [refl ? -1 : 1, 0]]); } } }
+    // virtual image: dashed construction lines back to where they meet – the image top, and (diverging) ray 1 back to F
+    const I = !S.none && !S.real ? [S.xi, AX - S.m * OH] : null, Ivis = I && I[0] > 0 && I[0] < 700 && I[1] > 0 && I[1] < 380;
+    const Fv = [L.kind === "lens" ? X + f : X - f, AX];
+    out.forEach(([p, d], k) => { const e = toX(p, d, xEnd); rline(g, p, e);
+      if (I) { const to = !L.conv && k === 0 ? Fv : Ivis ? I : toX(p, d, refl ? 696 : 4); rline(g, p, to, true, "#E57373"); } });
+    if (I && !L.conv) { el("circle", { cx: Fv[0], cy: AX, r: 7, fill: "none", stroke: "#C62828", "stroke-width": 2.5 }, g);
+      if (refl) { label(svg, L.X + 34, AX + 70, "the dashed lines meet", 14, "#C62828", { "text-anchor": "start" }); label(svg, L.X + 34, AX + 90, "behind the mirror", 14, "#C62828", { "text-anchor": "start" }); }
+      else label(svg, Fv[0] + 4, AX + 50, "the dashed lines meet in front of the lens", 13, "#C62828", { "text-anchor": "start" }); }
+    // object
+    const ob = el("g", { class: "dragme" }, svg);
+    arrow(ob, T[0], AX, T[0], T[1], OBJ, { w: 5, head: 14 }); el("circle", { cx: T[0], cy: AX - OH / 2, r: 22, fill: "transparent" }, ob); label(svg, T[0], AX - OH - 16, "object", 17, OBJ);
+    // image
+    let note = "";
+    if (S.none) note = "no image: the rays come out parallel";
+    else { const hi = S.m * OH;
+      if (S.xi < 0 || S.xi > 700 || Math.abs(hi) > 175) note = S.real ? "image very far away (off the screen)" : "image very far behind (off the screen)";
+      else { const a = arrow(svg, S.xi, AX, S.xi, AX - hi, IMG, { w: 5, head: 14, dash: S.real ? null : "8 6" }); void a; label(svg, S.real && L.kind === "lens" ? S.xi - 6 : S.xi, hi > 0 ? AX - hi - 16 : AX - hi + 30, S.real ? "real image" : "virtual image", 17, IMG, S.real && L.kind === "lens" ? { "text-anchor": "end" } : {});
+        if (S.real && L.kind === "lens") el("rect", { x: S.xi + 6, y: AX - Math.max(60, Math.abs(hi) + 20), width: 6, height: 2 * Math.max(60, Math.abs(hi) + 20), fill: "#ECEFF1", stroke: "#B0BEC5" }, svg); } }
+    if (note) label(svg, 350, 56, note, 18, IMG);
+    // properties
+    const tag = (t, on) => `<span class="${on ? "on" : ""}">${t}</span>`;
+    $(L.id + "Props").innerHTML = S.none ? tag("no image", true) + (L.conv ? tag(zoneOf(L), true) : "") :
+      [zoneOf(L) && tag(zoneOf(L), true), tag(S.real ? "real" : "virtual", true), tag(S.up ? "upright" : "upside down", true), tag(S.big ? "bigger" : S.small ? "smaller" : "same size", true)].filter(Boolean).join("");
+    $(L.id + "Uv").textContent = L.conv ? zoneOf(L).replace("object ", "") : `${Math.round((L.X - L.xo) / Math.abs(L.f) * 10) / 10} × focal length`;
+    L.S = S;
+  }
+  // a lab: drag the object (or the slider), missions with targets
+  function makeLab(o) {
+    const L = { ...o, svg: $(o.id + "Svg"), hint: false, xo: o.start, seenMin: 9e9, seenMax: -9e9 };
+    L.conv = L.f > 0;
+    const sl = $(L.id + "U"), toS = (x) => Math.round(((x - L.xmin) / (L.xmax - L.xmin)) * 1000), fromS = (v) => L.xmin + (v / 1000) * (L.xmax - L.xmin);
+    const snap = (x) => { const fa = Math.abs(L.f); for (const k of L.conv ? [1, 2] : []) if (Math.abs(L.X - x - k * fa) < 6) return L.X - k * fa; return x; };
+    const set = (x) => { L.xo = snap(clamp(x, L.xmin, L.xmax)); L.seenMin = Math.min(L.seenMin, L.xo); L.seenMax = Math.max(L.seenMax, L.xo); sl.value = toS(L.xo); drawLab(L); };
+    const done = () => { L.M.poll(); const m = L.list[L.M.i], nd = $(L.id + "Mission").querySelector("[data-need]"); if (!L.M.waiting && m.okTxt && nd && !nd.textContent) { nd.innerHTML = m.okTxt; nd.classList.add("ok"); } };
+    sl.oninput = () => set(fromS(+sl.value)); sl.onchange = done;
+    let drag = false;
+    L.svg.addEventListener("pointerdown", (e) => { drag = true; try { L.svg.setPointerCapture(e.pointerId); } catch (er) {} set(svgPoint(L.svg, e).x); e.preventDefault(); });
+    L.svg.addEventListener("pointermove", (e) => { if (drag) set(svgPoint(L.svg, e).x); });
+    const up = () => { if (drag) { drag = false; done(); } }; L.svg.addEventListener("pointerup", up); L.svg.addEventListener("pointercancel", up); L.svg.style.touchAction = "none";
+    $(L.id + "Hint").onclick = () => { L.hint = !L.hint; $(L.id + "Hint").setAttribute("aria-pressed", L.hint); drawLab(L); };
+    if (!L.conv) $(L.id + "Hint").hidden = true;
+    LABS[L.id] = L; set(L.xo); L.M = missions({ id: L.id, tab: L.tab, list: L.list }); L.set = set; L.done = done;
+    return L;
+  }
+  const LABS = {};
+  const sz = (L) => (L && L.S) || {};
+  const CLM = [
+    { id: "a", text: "🎯 Drag the object until the image is <b>smaller</b> and <b>upside down</b>.", needTxt: "👉 Drag the blue arrow (or use the slider).", need: () => { const S = sz(LABS.clLab); return S.real && S.small && !S.none; },
+      okTxt: "✔ Done! Look where the object is.", opts: ["Beyond 2F – a camera (and your eye) works like this", "At F – a torch", "Inside F – a magnifying glass", "Between F and 2F – a projector"], tip: "Look at the zone in the readout.", good: "Object <b>beyond 2F</b>: smaller, upside down, real – a <b>camera</b> and the <b>eye</b>." },
+    { id: "b", text: "🎯 Make an image that is the <b>same size</b> as the object.", needTxt: "👉 Drag the object. Same size means just as tall.", need: () => { const S = sz(LABS.clLab); return S.real && !S.big && !S.small; },
+      okTxt: "✔ Same size!", opts: ["At 2F – the image is at 2F on the other side, upside down", "At F", "Inside F", "Very far away"], tip: "Where is the object now?", good: "At <b>2F</b>: same size, upside down, real, at 2F on the other side (used in photocopiers)." },
+    { id: "c", text: "🎯 Make a <b>bigger, upside-down</b> image that you can catch on a <b>screen</b>.", needTxt: "👉 Drag the object. The image must be real (solid) and bigger.", need: () => { const S = sz(LABS.clLab); return S.real && S.big && Math.abs(S.m) < 4 && S.xi < 700; },
+      okTxt: "✔ A big image on the screen!", opts: ["Between F and 2F – a projector", "Beyond 2F – a camera", "At F – a torch", "Inside F – a magnifying glass"], tip: "Bigger and real.", good: "Between <b>F and 2F</b>: bigger, upside down, real – a <b>projector</b>." },
+    { id: "d", text: "🎯 Put the object where <b>no image</b> is formed.", needTxt: "👉 Drag the object until the rays come out parallel.", need: () => sz(LABS.clLab).none,
+      okTxt: "✔ No image!", opts: ["At F: the rays come out parallel and never meet", "At 2F: the rays stop", "Beyond 2F: the image is too small", "Inside F: the lens is too weak"], tip: "Look at the rays on the right.", good: "At <b>F</b> the rays leave <b>parallel</b>: they never meet, so there is no image." },
+    { id: "e", text: "🎯 Make the lens a <b>magnifying glass</b>: a bigger, upright image.", needTxt: "👉 Drag the object closer to the lens.", need: () => { const S = sz(LABS.clLab); return !S.none && !S.real && S.big; },
+      okTxt: "✔ A magnifying glass!", opts: ["Bigger, upright and virtual: you see it by looking through the lens", "Smaller and upside down", "Real: you can catch it on a screen", "The same size"], tip: "Is the image arrow dashed?", good: "Object <b>inside F</b>: <b>bigger, upright, virtual</b>. No screen can catch it – you look through the lens." },
+  ];
+  const DLM = [
+    { id: "a", text: "🎯 Drag the object to <b>many different places</b>. What is the image like?", needTxt: "👉 Drag the object from far away to close to the lens.", need: () => { const L = LABS.dlLab; return L && L.seenMax - L.seenMin > 200; },
+      opts: ["Always upright, smaller and virtual", "Sometimes upside down", "Always bigger", "Always real"], tip: "Did the image ever turn upside down?", good: "A concave lens always gives an <b>upright, smaller, virtual</b> image." },
+    { id: "b", text: "Where are concave lenses used?", needTxt: "", need: () => true,
+      opts: ["Glasses for short-sighted people and door peep-holes", "Magnifying glasses", "Projectors", "Cameras only"], tip: "Small images, wide view… and tab 5!", good: "<b>Glasses for short sight</b> and <b>door peep-holes</b>." },
+  ];
+  const CMM = [
+    { id: "a", text: "🎯 Make a <b>smaller, upside-down</b> image in front of the mirror.", needTxt: "👉 Drag the object far from the mirror.", need: () => { const S = sz(LABS.cmLab); return S.real && S.small && !S.none; },
+      okTxt: "✔ Done!", opts: ["Real, upside down and smaller – the object is beyond C", "Virtual and bigger", "Upright and the same size", "No image"], tip: "Look at the readout.", good: "Beyond <b>C</b>: real, upside down, smaller (like a telescope mirror looking at far stars)." },
+    { id: "b", text: "🎯 Make it a <b>make-up / shaving mirror</b>: a bigger, upright face.", needTxt: "👉 Drag the object very close to the mirror.", need: () => { const S = sz(LABS.cmLab); return !S.none && !S.real && S.big; },
+      okTxt: "✔ A bigger face!", opts: ["You must be closer than F; the image is virtual, behind the mirror", "You must be beyond C", "You must be at F", "It works anywhere"], tip: "Where is the object?", good: "<b>Inside F</b>: bigger, upright, virtual – a make-up or shaving mirror." },
+    { id: "c", text: "🎯 You are building a <b>torch</b>. Put the bulb (the object) where the light comes out as a <b>parallel beam</b>.", needTxt: "👉 Drag the object until the reflected rays are parallel.", need: () => sz(LABS.cmLab).none,
+      okTxt: "✔ A parallel beam!", opts: ["At F – torches and car headlights work like this", "At C", "Very far away", "Behind the mirror"], tip: "Look at the reflected rays.", good: "Bulb at <b>F</b> → reflected rays are parallel: a strong beam (torch, headlight)." },
+    { id: "d", text: "🎯 Make an image the <b>same size</b> as the object.", needTxt: "👉 Drag the object.", need: () => { const S = sz(LABS.cmLab); return S.real && !S.big && !S.small; },
+      okTxt: "✔ Same size!", opts: ["At C, the centre of curvature (2F)", "At F", "Inside F", "Very far away"], tip: "Where is the object?", good: "At <b>C</b> (= 2F): same size, upside down, real – the image is at C too." },
+  ];
+  const VMM = [
+    { id: "a", text: "🎯 Drag the object to <b>many different places</b>. What is the image like?", needTxt: "👉 Drag the object from far away to close to the mirror.", need: () => { const L = LABS.vmLab; return L && L.seenMax - L.seenMin > 250; },
+      opts: ["Always upright, smaller and virtual (behind the mirror)", "Sometimes upside down", "Always bigger", "Always real"], tip: "Did it ever turn upside down or get bigger?", good: "A convex mirror always gives an <b>upright, smaller, virtual</b> image." },
+    { id: "b", text: "Why do car wing mirrors and road-corner mirrors use convex mirrors?", needTxt: "", need: () => true,
+      opts: ["They show a wide area (wide field of view)", "They make cars look bigger", "They make a real image", "They don't reflect sunlight"], tip: "Smaller images = more fits in the mirror.", good: "Convex mirrors give a <b>wide field of view</b>. Cars look smaller, so they are <b>closer than they appear</b>!" },
+  ];
+
+  /* ============================ 6 INTRO ANIMATIONS ============================ */
+  function beam(g, pts, ms, col = RAY, dashd = false) {
+    const pl = el("polyline", { points: pts.map((q) => q.map((v) => v.toFixed(1)).join(",")).join(" "), fill: "none", stroke: col, "stroke-width": dashd ? 2 : 3 }, g);
+    const len = pts.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), 0);
+    pl.setAttribute("stroke-dasharray", dashd ? "6 5" : `${len} ${len}`);
+    if (dashd) { pl.setAttribute("opacity", 0); return tween(ms, (k) => pl.setAttribute("opacity", k)); }
+    pl.setAttribute("stroke-dashoffset", len); return tween(ms, (k) => pl.setAttribute("stroke-dashoffset", (len * (1 - k)).toFixed(1)));
+  }
+  function stage(svg, kind, conv, X, f) {
+    svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 700, height: 380, fill: "#FAFBFD" }, svg);
+    el("line", { x1: 0, y1: AX, x2: 700, y2: AX, stroke: "#90A4AE", "stroke-width": 1.5 }, svg);
+    if (kind === "lens") lensShape(svg, X, conv); else mirrorShape(svg, X, conv);
+    return { svg, fx: el("g", {}, svg), X, f };
+  }
+  const HS = [-80, -40, 0, 40, 80];
+  const CL_RUN = [
+    async (C) => { label(C.fx, 380, 40, "thicker in the middle", 15, "#0277BD"); await wait(600); },
+    async (C) => { C.fx.replaceChildren(); await Promise.all(HS.map((y) => beam(C.fx, [[10, AX + y], [C.X, AX + y], [C.X + C.f, AX], toX([C.X, AX + y], norm([C.f, -y]), 690)], 1800))); },
+    async (C) => { el("circle", { cx: C.X + C.f, cy: AX, r: 6, fill: "#263238" }, C.fx); label(C.fx, C.X + C.f, AX + 28, "F (principal focus)", 15, "#263238");
+      arrow(C.fx, C.X, AX + 60, C.X + C.f, AX + 60, "#00897B", { both: true, w: 3, head: 10 }); label(C.fx, C.X + C.f / 2, AX + 82, "focal length", 14, "#00897B"); await wait(700); },
+    async (C) => { el("circle", { cx: C.X - C.f, cy: AX, r: 6, fill: "#263238" }, C.fx); label(C.fx, C.X - C.f, AX + 28, "F", 15, "#263238"); label(C.fx, C.X - C.f, AX - 20, "light from the right focuses here", 13, "#455A64"); await wait(700); },
+    async (C) => { label(C.fx, 380, 362, "converging lens: brings rays together", 16, "#C62828"); SND.star(); await wait(500); },
+  ];
+  const DL_RUN = [
+    async (C) => { label(C.fx, 380, 40, "thinner in the middle", 15, "#0277BD"); await wait(600); },
+    async (C) => { C.fx.replaceChildren(); await Promise.all(HS.map((y) => beam(C.fx, [[10, AX + y], [C.X, AX + y], toX([C.X, AX + y], norm([-C.f, y]), 690)], 1800))); },
+    async (C) => { await Promise.all(HS.filter((y) => y).map((y) => beam(C.fx, [[C.X, AX + y], [C.X + C.f, AX]], 900, "#EF9A9A", true))); el("circle", { cx: C.X + C.f, cy: AX, r: 6, fill: "#263238" }, C.fx); label(C.fx, C.X + C.f, AX + 28, "F", 15, "#263238");
+      label(C.fx, C.X + C.f - 10, AX - 110, "the rays seem to come from F", 14, "#C62828", { "text-anchor": "end" }); },
+    async (C) => { label(C.fx, 380, 362, "diverging lens: spreads rays out", 16, "#C62828"); await wait(600); },
+    async (C) => { label(C.fx, 580, 60, "uses: glasses for short sight, peep-holes", 14, "#1F3A5F"); SND.star(); await wait(500); },
+  ];
+  const CM_RUN = [
+    async (C) => { label(C.fx, 500, 34, "curves inwards, like the inside of a spoon", 15, "#455A64"); await wait(600); },
+    async (C) => { C.fx.replaceChildren(); await Promise.all(HS.map((y) => beam(C.fx, [[10, AX + y], [C.X, AX + y], [C.X - C.f, AX], toX([C.X, AX + y], norm([-C.f, -y]), 4)], 1800))); },
+    async (C) => { el("circle", { cx: C.X - C.f, cy: AX, r: 6, fill: "#263238" }, C.fx); label(C.fx, C.X - C.f, AX + 28, "F", 15, "#263238"); label(C.fx, 200, 40, "parallel rays reflect through F: converging mirror", 15, "#C62828"); await wait(700); },
+    async (C) => { C.fx.replaceChildren(); el("circle", { cx: C.X - C.f, cy: AX, r: 10, fill: "#FDD835", stroke: "#F57F17", "stroke-width": 2 }, C.fx); label(C.fx, C.X - C.f, AX + 30, "bulb at F", 14, "#F57F17");
+      await Promise.all(HS.filter((y) => y).map((y) => beam(C.fx, [[C.X - C.f, AX], [C.X, AX + y], [10, AX + y]], 1600, "#FBC02D"))); label(C.fx, 200, 40, "a bulb at F → a parallel beam: torch, headlight", 15, "#E65100"); },
+    async (C) => { label(C.fx, 220, 362, "also: make-up mirrors, telescopes, satellite dishes", 15, "#1F3A5F"); SND.star(); await wait(500); },
+  ];
+  const VM_RUN = [
+    async (C) => { label(C.fx, 470, 34, "curves outwards, like the back of a spoon", 15, "#455A64"); await wait(600); },
+    async (C) => { C.fx.replaceChildren(); await Promise.all(HS.map((y) => beam(C.fx, [[10, AX + y], [C.X, AX + y], toX([C.X, AX + y], norm([C.f, y]), 4)], 1800))); },
+    async (C) => { await Promise.all(HS.filter((y) => y).map((y) => beam(C.fx, [[C.X, AX + y], [C.X - C.f, AX]], 900, "#EF9A9A", true))); el("circle", { cx: C.X - C.f, cy: AX, r: 6, fill: "#263238" }, C.fx); label(C.fx, C.X - C.f - 6, AX + 28, "F (behind the mirror)", 15, "#263238", { "text-anchor": "end" });
+      label(C.fx, 220, 40, "rays spread out, as if from F behind the mirror", 15, "#C62828"); },
+    async (C) => { const g = C.fx; [[60, 300, "🚗"], [180, 90, "🚙"], [250, 330, "🛵"]].forEach(([x, y, e]) => txt(g, x, y, e, { "font-size": 30, "text-anchor": "middle" }));
+      el("path", { d: `M${C.X - 4} 80 L10 10 L10 380 L${C.X - 4} 320Z`, fill: "#FFEB3B", opacity: 0.15 }, g); label(g, 250, 362, "a wide field of view", 16, "#E65100"); await wait(700); },
+    async (C) => { label(C.fx, 250, 92, "car wing mirrors, shop and road-corner mirrors", 15, "#1F3A5F"); SND.star(); await wait(500); },
+  ];
+  const introQ = {
+    cl: { q: "Why is a convex lens called a converging lens?", opts: ["It brings parallel rays together at a focus", "It spreads rays out", "It reflects light", "It makes light faster"], tip: "Watch the rays after the lens.", good: "It brings rays <b>together</b> at the principal focus F." },
+    dl: { q: "After a concave lens, parallel rays…", opts: ["spread out, as if they came from F", "meet at F", "go straight back", "stop"], tip: "Look at the dashed lines.", good: "They <b>diverge</b>, as if they came from F." },
+    cm: { q: "Where must the bulb in a torch be?", opts: ["At the focus F of the concave mirror", "At C", "Behind the mirror", "Anywhere"], tip: "Reverse the rays.", good: "At <b>F</b>: the reflected light makes a parallel beam." },
+    vm: { q: "Why are convex mirrors used on dangerous road corners?", opts: ["They show a wide area, so drivers see more", "They make cars bigger", "They focus sunlight", "They are flat"], tip: "Wide view.", good: "A <b>wide field of view</b>: drivers can see round the corner." },
+  };
+  function setupIntro(key, sub, kind, conv, X, f, run, steps, first, endSay) {
+    const q = introQ[key];
+    animSetup({ sub, tab: key, star: "intro", first, draw: (svg) => stage(svg, kind, conv, X, f), run, steps, endSay, q: q.q, opts: q.opts, tip: q.tip, good: q.good });
+  }
+
+  /* ============================ 7 TAB 4 · SORT THE USES ============================ */
+  const KINDS = [["cl", "🔍 Convex lens"], ["dl", "👓 Concave lens"], ["cm", "🥄 Concave mirror"], ["vm", "🚗 Convex mirror"]];
+  const USES = [
+    { id: "a", t: "🔎 Magnifying glass", k: "cl" }, { id: "b", t: "📷 Camera", k: "cl" }, { id: "c", t: "📽️ Projector", k: "cl" }, { id: "d", t: "📖 Glasses for long sight", k: "cl" },
+    { id: "e", t: "🕶️ Glasses for short sight", k: "dl" }, { id: "f", t: "🚪 Door peep-hole", k: "dl" },
+    { id: "g", t: "🔦 Torch / headlight reflector", k: "cm" }, { id: "h", t: "💄 Make-up mirror", k: "cm" }, { id: "i", t: "🔭 Telescope mirror", k: "cm" },
+    { id: "j", t: "🚗 Car wing mirror", k: "vm" }, { id: "k", t: "🏪 Shop security mirror", k: "vm" },
+  ];
+  function setupSort() {
+    $("vsBins").innerHTML = KINDS.map(([k, n]) => `<div class="slot multi" id="vs-${k}" data-k="${k}"><span class="sname">${n}</span></div>`).join("");
+    $("vsBank").replaceChildren(); fbSet($("vsFb"), "", "");
+    const tiles = shuffle(USES).map((c) => { const t = h(`<div class="tile" data-k="${c.k}" data-id="${c.id}" role="button" tabindex="0">${c.t}</div>`); $("vsBank").appendChild(t); return t; });
+    dropTask({ tiles, slots: KINDS.map(([k]) => $("vs-" + k)), spex: "vm", fb: $("vsFb"), mode: "tile",
+      fits: (t, s) => t.dataset.k === s.dataset.k, home: (t) => $("vs-" + t.dataset.k), place: (t, s) => s.appendChild(t),
+      tip: (t, s, final) => { const c = USES.find((x) => x.id === t.dataset.id); return final ? `${c.t}: <b>${KINDS.find(([k]) => k === c.k)[1].slice(3)}</b>.` : "Bigger/upright (look into it)? Parallel beam? Wide view? Lens or mirror?"; },
+      onTile: (t) => { if (!t._st.revealed) fbSet($("vsFb"), "good", "✔ Right!"); },
+      onDone: () => { const rev = tiles.filter((t) => t._st.revealed).length, mis = tiles.some((t) => t._st.mistakes);
+        addStars("vm", "sort", rev ? (rev <= 2 ? 1 : 0) : mis ? 2 : 3);
+        fbSet($("vsFb"), "good", "✔ All sorted! Converging: convex lens, concave mirror. Diverging: concave lens, convex mirror. <button class=\"btn small\" id=\"vsAgain\">↺ Again</button>"); $("vsAgain").onclick = setupSort;
+        say("vm", "Four shapes, many jobs!", "happy", "good"); } });
+  }
+
+  /* ============================ 8 TAB 5 · THE EYE ============================ */
+  function eyeBall(g, EX, R0, D) {
+    el("path", { d: `M${EX - 10} ${AX - 90} Q${EX + D / 2} ${AX - 135} ${EX + D + 6} ${AX - 40} Q${EX + D + 22} ${AX} ${EX + D + 6} ${AX + 40} Q${EX + D / 2} ${AX + 135} ${EX - 10} ${AX + 90}`, fill: "#FFF8E1", stroke: "#BCAAA4", "stroke-width": 3 }, g);
+    el("path", { d: `M${EX + D} ${AX - 70} Q${EX + D + 10} ${AX} ${EX + D} ${AX + 70}`, fill: "none", stroke: "#C62828", "stroke-width": 6 }, g);
+    el("path", { d: `M${EX - 14} ${AX - 60} Q${EX - 34} ${AX} ${EX - 14} ${AX + 60}`, fill: "none", stroke: "#81D4FA", "stroke-width": 4 }, g);
+    el("path", { d: `M${EX + D + 8} ${AX - 8} L${EX + D + 60} ${AX - 14} L${EX + D + 60} ${AX + 14} L${EX + D + 8} ${AX + 8}Z`, fill: "#FFCC80" }, g);
+    void R0;
+  }
+  function eyeLens(g, EX, fat) { el("ellipse", { cx: EX, cy: AX, rx: 7 + 7 * fat, ry: 46, fill: "#B3E5FC", "fill-opacity": 0.85, stroke: "#0288D1", "stroke-width": 2 }, g); }
+  // paraxial trace through [glasses] and the eye lens; returns the drawn polylines and the blur on the retina
+  function traceEye(g, src, GX, fg, EX, fe, RX, hs, draw = true) {
+    let blur = 0, xf = null;
+    hs.forEach((h0) => {
+      let x0 = src === "far" ? 10 : src, y0 = src === "far" ? h0 : 0, s = src === "far" ? 0 : h0 / (GX - x0);
+      const pts = [[x0, AX - y0]]; let h = src === "far" ? h0 : h0;
+      if (fg) { pts.push([GX, AX - h]); s -= h / fg; }
+      h = h + s * (EX - GX); pts.push([EX, AX - h]); s -= h / fe;
+      const hr = h + s * (RX - EX); blur = Math.max(blur, Math.abs(hr)); if (s !== 0) xf = EX - h / s;
+      pts.push([RX, AX - hr]);
+      if (draw) { el("polyline", { points: pts.map((q) => q.map((v) => v.toFixed(1)).join(",")).join(" "), fill: "none", stroke: RAY, "stroke-width": 2.5 }, g);
+        if (xf > RX + 2) el("line", { x1: RX, y1: AX - hr, x2: Math.min(xf, 695), y2: AX - (hr + s * (Math.min(xf, 695) - RX)), stroke: "#EF9A9A", "stroke-width": 2, "stroke-dasharray": "5 5" }, g); }
+    });
+    return { blur, xf };
+  }
+  const EYI = { EX: 360, D: 150 };
+  function eyeIntroDraw(svg) {
+    svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 700, height: 380, fill: "#FAFBFD" }, svg);
+    const C = { svg, g: el("g", {}, svg), fx: el("g", {}, svg) }; eyeBall(svg, EYI.EX, 0, EYI.D); C.lens = el("g", {}, svg); eyeLens(C.lens, EYI.EX, 0); svg.appendChild(C.g); svg.appendChild(C.fx);
+    label(svg, EYI.EX - 26, AX - 74, "cornea", 13, "#0277BD"); label(svg, EYI.EX + 6, AX + 66, "lens", 13, "#0277BD"); label(svg, EYI.EX + EYI.D + 6, AX - 82, "retina", 13, "#C62828"); label(svg, EYI.EX + EYI.D + 70, AX + 34, "optic nerve", 12, "#E65100");
+    return C;
+  }
+  const EYE_RUN = [
+    async (C) => { label(C.fx, 160, 40, "the eye: cornea and lens focus light on the retina", 15, "#1F3A5F"); await wait(700); },
+    async (C) => { C.g.replaceChildren(); txt(C.g, 30, AX - 70, "🏔️", { "font-size": 30 }); traceEye(C.g, "far", EYI.EX - 40, 0, EYI.EX, EYI.D, EYI.EX + EYI.D, [-40, -20, 20, 40]); label(C.fx, 20, 330, "far object: thin lens → sharp on the retina", 15, "#2E7D32", { "text-anchor": "start" }); await wait(900); },
+    async (C) => { C.g.replaceChildren(); C.fx.replaceChildren(); txt(C.g, 100, AX + 10, "🌼", { "font-size": 26, "text-anchor": "middle" }); traceEye(C.g, 110, EYI.EX - 40, 0, EYI.EX, EYI.D, EYI.EX + EYI.D, [-40, -20, 20, 40]); label(C.fx, 20, 330, "near object, same lens: focus behind the retina → blurry", 15, "#C62828", { "text-anchor": "start" }); await wait(900); },
+    async (C) => { C.g.replaceChildren(); C.fx.replaceChildren(); txt(C.g, 100, AX + 10, "🌼", { "font-size": 26, "text-anchor": "middle" }); await tween(900, (k) => { C.lens.replaceChildren(); eyeLens(C.lens, EYI.EX, k); });
+      const fe = 1 / (1 / (EYI.EX - 110) + 1 / EYI.D); traceEye(C.g, 110, EYI.EX - 40, 0, EYI.EX, fe, EYI.EX + EYI.D, [-40, -20, 20, 40]); label(C.fx, 20, 330, "the lens gets FATTER (stronger) → sharp again", 15, "#2E7D32", { "text-anchor": "start" }); },
+    async (C) => { label(C.fx, 230, 40, "ciliary muscles change the shape of the lens", 15, "#1F3A5F"); SND.star(); await wait(500); },
+  ];
+  function setupEyeIntro() {
+    animSetup({ sub: "eyIntro", tab: "eye", star: "intro", first: "▶ Look far away", draw: eyeIntroDraw, run: EYE_RUN,
+      steps: [`Light enters the eye through the ${W("cornea")} and the lens. Together they focus the light to make a sharp image on the ${W("retina")}.`,
+        "Looking at something far away: the rays arrive parallel. A thin lens focuses them exactly on the retina: sharp.",
+        "Now look at something near: the rays spread out more. With the same lens they would focus behind the retina: blurry.",
+        "So the eye muscles let the lens get <b>fatter</b> (more curved, stronger). Now the near object is sharp too.",
+        "The image on the retina is small, upside down and real (like a camera). The brain turns it the right way up."],
+      endSay: "A healthy eye can focus near and far by changing the shape of its lens.",
+      q: "To focus on a near object, the eye lens becomes…", opts: ["fatter (more curved, stronger)", "thinner", "darker", "it doesn't change"], tip: "Watch step 4.", good: "The lens gets <b>fatter</b> to bend the light more." });
+  }
+
+  // 👓 fix the vision
+  const EY = { who: "short", gl: "none", s: 1, GX: 200, EX: 240 };
+  const EYES = { short: { D: 170, fe: 140, src: "far", t: "😟 Short-sighted (looking far)" }, long: { D: 115, fe: 100, src: 60, t: "🧓 Long-sighted (reading near)" } };
+  const GLS = { concave: [1200, 753, 520, 380, 300], convex: [600, 400, 250, 173.4, 130] };
+  function setupEyeLab() {
+    $("eyWho").innerHTML = Object.entries(EYES).map(([k, e]) => `<button class="chip" data-w="${k}">${e.t}</button>`).join("");
+    $("eyGl").innerHTML = `Glasses: <button class="chip" data-g="none">none</button><button class="chip" data-g="concave">concave lens</button><button class="chip" data-g="convex">convex lens</button>`;
+    $("eyWho").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { EY.who = b.dataset.w; EY.gl = "none"; eyDraw(); EY.M.poll(); }));
+    $("eyGl").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { EY.gl = b.dataset.g; eyDraw(); EY.M.poll(); }));
+    $("eyS").oninput = () => { EY.s = +$("eyS").value; eyDraw(); }; $("eyS").onchange = () => EY.M.poll();
+    eyDraw(); EY.M = missions({ id: "ey", tab: "eye", list: EYM });
+  }
+  function eyDraw() {
+    const svg = $("eySvg"), E = EYES[EY.who]; svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 700, height: 360, fill: "#FAFBFD" }, svg);
+    $("eyWho").querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", b.dataset.w === EY.who)); $("eyGl").querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", b.dataset.g === EY.gl));
+    $("eyS").disabled = EY.gl === "none"; $("eySv").textContent = EY.gl === "none" ? "–" : EY.s;
+    el("line", { x1: 0, y1: AX, x2: 560, y2: AX, stroke: "#CFD8DC", "stroke-width": 1 }, svg);
+    eyeBall(svg, EY.EX, 0, E.D); eyeLens(svg, EY.EX, EY.who === "long" ? 1 : 0.2);
+    if (E.src === "far") { txt(svg, 30, AX - 80, "🏔️", { "font-size": 30 }); label(svg, 60, AX + 110, "far away", 13, "#455A64"); } else { txt(svg, E.src, AX + 10, "📖", { "font-size": 26, "text-anchor": "middle" }); label(svg, E.src, AX + 40, "near", 13, "#455A64"); }
+    const fg = EY.gl === "none" ? 0 : EY.gl === "concave" ? -GLS.concave[EY.s - 1] : GLS.convex[EY.s - 1];
+    if (fg) { el("ellipse", { cx: EY.GX, cy: AX, rx: 6, ry: 56, fill: "#E1F5FE", stroke: "#455A64", "stroke-width": 3 }, svg); label(svg, EY.GX, AX - 66, EY.gl + " glasses", 13, "#455A64"); }
+    const g = el("g", {}, svg), R = traceEye(g, E.src === "far" ? "far" : E.src, EY.GX, fg, EY.EX, E.fe, EY.EX + E.D, [-40, -20, 20, 40]);
+    EY.sharp = R.blur < 1.5; EY.blur = R.blur;
+    const where = EY.sharp ? "ON the retina: sharp ✔" : R.xf !== null && R.xf < EY.EX + E.D ? "IN FRONT OF the retina: blurry" : "BEHIND the retina: blurry";
+    if (R.xf !== null && R.xf < 695 && R.xf > EY.EX) el("circle", { cx: R.xf, cy: AX, r: 5, fill: EY.sharp ? "#2E7D32" : "#C62828" }, svg);
+    // what the person sees
+    const vx = 560, vy = 20; el("rect", { x: vx, y: vy, width: 130, height: 110, rx: 10, fill: "#fff", stroke: "#B0BEC5", "stroke-width": 2 }, svg);
+    const defs = el("defs", {}, svg), fl = el("filter", { id: "eyb", x: "-20%", y: "-20%", width: "140%", height: "140%" }, defs); el("feGaussianBlur", { stdDeviation: Math.min(6, EY.blur * 0.35).toFixed(2) }, fl);
+    const vg = el("g", { filter: "url(#eyb)" }, svg); txt(vg, vx + 65, vy + 50, E.src === "far" ? "🏔️" : "Aa", { "font-size": E.src === "far" ? 40 : 36, "text-anchor": "middle", "font-weight": 800, fill: "#263238" });
+    txt(vg, vx + 65, vy + 82, E.src === "far" ? "BUS 42" : "read me", { "font-size": 16, "text-anchor": "middle", "font-weight": 700, fill: "#263238" });
+    label(svg, vx + 65, vy + 128, "what they see", 12, "#455A64");
+    $("eyRead").innerHTML = `<span>focus: ${where}</span>`;
+  }
+  const EYM = [
+    { id: "m1", text: "Choose the <b>short-sighted</b> eye, <b>no glasses</b>. Where do the rays from the far mountain meet?", needTxt: "👉 Choose 😟 Short-sighted and glasses: none.", need: () => EY.who === "short" && EY.gl === "none",
+      opts: ["In front of the retina, so far things look blurry", "Behind the retina", "On the retina: sharp", "They never meet"], tip: "Find the red dot.", good: `${W("short-sighted")}: the eyeball is too long, so light from far away focuses <b>in front of</b> the retina.` },
+    { id: "m2", text: "Fix it! Choose glasses and a strength until the mountain is <b>sharp</b>.", needTxt: "👉 Try concave and convex glasses and move the strength slider.", need: () => EY.who === "short" && EY.gl !== "none" && EY.sharp,
+      opts: ["A concave (diverging) lens", "A convex (converging) lens", "No lens at all", "Any lens works"], tip: "Which glasses made it sharp?", good: "A <b>concave</b> lens spreads the rays a little, so they meet further back – on the retina." },
+    { id: "m3", text: "Now the <b>long-sighted</b> eye reading a book, <b>no glasses</b>. Where do the rays meet?", needTxt: "👉 Choose 🧓 Long-sighted and glasses: none.", need: () => EY.who === "long" && EY.gl === "none",
+      opts: ["Behind the retina, so near things look blurry", "In front of the retina", "On the retina: sharp", "Inside the lens"], tip: "Follow the dashed lines.", good: `${W("long-sighted")}: the eyeball is too short (or the lens too weak), so light from near things focuses <b>behind</b> the retina.` },
+    { id: "m4", text: "Fix it! Make the book <b>sharp</b>.", needTxt: "👉 Try the glasses and the strength slider.", need: () => EY.who === "long" && EY.gl !== "none" && EY.sharp,
+      opts: ["A convex (converging) lens", "A concave (diverging) lens", "A mirror", "No lens"], tip: "Which glasses made it sharp?", good: "A <b>convex</b> lens bends the rays together a little before the eye, so they meet on the retina." },
+  ];
+
+  /* ============================ 11 UI ============================ */
+  // every view fits on one screen: --avail = the height left for the activity; pictures shrink to it
+  function asking(id, on) { const f = $(id) && $(id).querySelector(".fit"); if (f) f.classList.toggle("asking", on); }
+  const boardZoom = () => (innerWidth >= 1500 ? 1.3 : 1);   // bigger pictures on the board
+  function fitHeight() {
+    const wide = innerWidth >= 900;
+    document.body.classList.toggle("fitmode", wide && !["test", "cert"].includes(curTab));
+    const card = [...document.querySelectorAll(".fitcard")].find((c) => c.offsetParent);
+    if (!card) return;
+    const ft = document.querySelector("footer"), below = parseFloat(getComputedStyle(document.querySelector("main")).paddingBottom) + (ft.offsetParent ? ft.offsetHeight : 0);
+    const avail = Math.max(180, Math.floor(innerHeight - (card.getBoundingClientRect().top + scrollY) - below - 26));
+    document.documentElement.style.setProperty("--avail", avail + "px");
+    card.querySelectorAll(".fitsvg").forEach((s) => {
+      if (!wide) { s.style.width = s.style.height = ""; return; }
+      const [, , vw, vh] = s.getAttribute("viewBox").split(" ").map(Number);
+      const extra = [...s.parentNode.children].filter((x) => x !== s).reduce((n, x) => { const hh = x.getBoundingClientRect().height; return n + (hh ? hh + 8 : 0); }, 0);
+      const hh = Math.max(120, Math.min(avail - (+s.dataset.reserve || extra), (+s.dataset.maxw * boardZoom() * vh) / vw, (innerWidth * 0.56 * vh) / vw));
+      s.style.height = hh + "px"; s.style.width = (hh * vw) / vh + "px";
+    });
+    card.querySelectorAll(".fitlab").forEach((w) => {
+      if (!wide) { w.style.width = ""; return; }
+      const [, , vw, vh] = w.querySelector("svg").getAttribute("viewBox").split(" ").map(Number);
+      w.style.width = Math.min(+w.dataset.maxw * boardZoom(), (avail * vw) / vh, innerWidth * 0.56) + "px";
+    });
+  }
+  addEventListener("resize", fitHeight);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => fitHeight()); document.querySelectorAll("header, .spexbar, .subsw, .tabs").forEach((e) => ro.observe(e)); }
+  const TABS = ["cl", "dl", "cm", "vm", "eye", "test", "cert"];
+  const SUBS = {}; document.querySelectorAll("[data-subs]").forEach((w) => (SUBS[w.dataset.subs] = [...w.querySelectorAll("[data-sub]")].map((b) => b.dataset.sub)));
+  const curSub = { cl: "clIntro", dl: "dlIntro", cm: "cmIntro", vm: "vmIntro", eye: "eyIntro" };
+  const ready = {};
+  const SUB_SAY = {
+    clIntro: ["cl", "What does a convex lens do to light? Press <b>▶ Shine the light</b>."],
+    clLab: ["cl", "Drag the <b>blue object</b> (or use the slider). Watch the rays and the image. Do the <b>5 challenges</b>!"],
+    dlIntro: ["dl", "A concave lens does the opposite. Press <b>▶ Shine the light</b>."],
+    dlLab: ["dl", "Drag the object. Can you make the image turn upside down?"],
+    cmIntro: ["cm", "The inside of a spoon is a concave mirror! Press <b>▶ Shine the light</b>."],
+    cmLab: ["cm", "Drag the object in front of the concave mirror. 4 challenges!"],
+    vmIntro: ["vm", "The back of a spoon is a convex mirror. Press <b>▶ Shine the light</b>."],
+    vmLab: ["vm", "Drag the object in front of the convex mirror."],
+    vmSort: ["vm", "Which lens or mirror does each job?"],
+    eyIntro: ["eye", "How does your eye see near and far? Press <b>▶ Look far away</b>."],
+    eyLab: ["eye", "You are the optician! Find the right glasses for each eye."],
+  };
+  const INIT = {
+    clIntro: () => setupIntro("cl", "clIntro", "lens", true, 380, 120, CL_RUN, ["A convex lens is thicker in the middle than at the edges.", "Parallel rays of light pass through it. Each ray is refracted (bent) towards the middle…",
+      `…and they all meet at one point: the ${W("principal focus")} F. The distance from the lens to F is the ${W("focal length")}.`, "Light can come from either side, so a lens has a focus F on each side.",
+      `A convex lens is a ${W("converging")} lens. A fatter lens bends light more: shorter focal length, stronger lens.`], "▶ Shine the light", "Convex = converging. Now try the image challenges!"),
+    dlIntro: () => setupIntro("dl", "dlIntro", "lens", false, 380, -120, DL_RUN, ["A concave lens is thinner in the middle than at the edges.", "Parallel rays pass through it and are bent away from the middle: they spread out.",
+      "Trace them back: they seem to come from a point F in front of the lens (a virtual focus).", `A concave lens is a ${W("diverging")} lens.`, "Uses: glasses for short-sighted people, door peep-holes."], "▶ Shine the light", "Concave lens = diverging."),
+    cmIntro: () => setupIntro("cm", "cmIntro", "mirror", true, 600, 150, CM_RUN, ["A concave mirror curves inwards, like the inside of a spoon.", "Parallel rays reflect from it (i = r at every point)…",
+      "…and all pass through the focus F: a converging mirror.", "Turn it round: a bulb at F sends light to the mirror, which reflects it as a parallel beam – a torch or a car headlight.",
+      "Concave mirrors are also used as make-up and shaving mirrors, in telescopes and in satellite dishes."], "▶ Shine the light", "Concave mirror = converging."),
+    vmIntro: () => setupIntro("vm", "vmIntro", "mirror", false, 520, -120, VM_RUN, ["A convex mirror curves outwards, like the back of a spoon.", "Parallel rays reflect from it and spread out.",
+      "Traced back, they seem to come from a focus F behind the mirror (virtual).", "Because the rays spread out, you see a big area in a small mirror: a wide field of view.",
+      "Uses: car wing mirrors, shop security mirrors, mirrors on dangerous road corners. The images are small, so cars are closer than they appear!"], "▶ Shine the light", "Convex mirror = diverging, wide view."),
+    clLab: () => makeLab({ id: "clLab", tab: "cl", kind: "lens", X: 380, f: 90, xmin: 20, xmax: 368, start: 80, list: CLM }),
+    dlLab: () => makeLab({ id: "dlLab", tab: "dl", kind: "lens", X: 380, f: -90, xmin: 20, xmax: 368, start: 120, list: DLM }),
+    cmLab: () => makeLab({ id: "cmLab", tab: "cm", kind: "mirror", X: 520, f: 110, xmin: 20, xmax: 508, start: 80, list: CMM }),
+    vmLab: () => makeLab({ id: "vmLab", tab: "vm", kind: "mirror", X: 430, f: -150, xmin: 20, xmax: 418, start: 150, list: VMM }),
+    vmSort: setupSort, eyIntro: setupEyeIntro, eyLab: setupEyeLab,
+    clCheck: () => runCheck("cl"), dlCheck: () => runCheck("dl"), cmCheck: () => runCheck("cm"), vmCheck: () => runCheck("vm"), eyCheck: () => runCheck("eye"),
+  };
+  function showSub(tab, sub) {
+    unselect();
+    curSub[tab] = sub;
+    if (curTab !== tab) return showTab(tab);
+    for (const s of SUBS[tab]) $(s).hidden = s !== sub;
+    document.querySelectorAll(`[data-subs="${tab}"] [data-sub]`).forEach((b) => b.setAttribute("aria-pressed", b.dataset.sub === sub));
+    if (SUB_SAY[sub]) say(...SUB_SAY[sub]);
+    else if (sub.endsWith("Check")) say(tab, "Three quick questions. Tip first, then the answer.");
+    fitHeight();
+    if (!ready[sub] && INIT[sub]) { ready[sub] = 1; INIT[sub](); fitHeight(); }
+    wakeLoops();
+  }
+  document.querySelectorAll("[data-subs] [data-sub]").forEach((b) => b.addEventListener("click", () => showSub(b.closest("[data-subs]").dataset.subs, b.dataset.sub)));
+  let testReady = false;
+  function showTab(which) {
+    curTab = which; unselect();
+    for (const t of TABS) { $("tab-" + t).setAttribute("aria-selected", t === which); $(t).hidden = t !== which; }
+    if (curSub[which]) showSub(which, curSub[which]);
+    fitHeight();
+    if (which === "test" && !testReady) { testReady = true; newRound(); }
+    if (which === "cert") renderCert();
+  }
+  for (const t of TABS) $("tab-" + t).addEventListener("click", () => showTab(t));
+
+  let roundNo = 0;
+  function newRound() {
+    roundNo++;
+    const list = roundNo === 1 ? FIRST_ROUND.map((id) => QBANK.find((q) => q.id === id)) : shuffle(QBANK).slice(0, 12);
+    quiz({ root: $("testBox"), tab: "test", list, prefix: null, spex: "test", title: "Test yourself", again: "Play again (new questions)",
+      onEnd: (restart, stars) => {
+        if (restart) return newRound();
+        P.testRounds++; addStars("test", "best", stars);
+        say("test", `Round finished: <b>★ ${stars}</b> out of 36! ${stars >= 32 ? "Outstanding!" : "Look at the questions without ★★★ again."}`, "happy", "good");
+      } });
+    say("test", "12 questions about mirrors, lenses and the eye. A tip first, then the answer. Good luck!");
+  }
+
+  function closeOv(id) { $(id).classList.remove("on"); if (id === "present" && !P.seenIntro) { P.seenIntro = true; save(); } }
+  document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeOv(b.dataset.close)));
+  document.querySelectorAll(".overlay").forEach((o) => o.addEventListener("click", (e) => { if (e.target === o) closeOv(o.id); }));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".overlay.on").forEach((o) => closeOv(o.id)); });
+  $("helpBtn").addEventListener("click", () => $("help").classList.add("on"));
+  $("soundBtn").addEventListener("click", () => { P.sound = !P.sound; save(); markSound(); if (P.sound) SND.star(); });
+  const markSound = () => { $("soundBtn").setAttribute("aria-pressed", P.sound); $("soundBtn").textContent = P.sound ? "🔊 Sound" : "🔇 Sound"; };
+
+  const SLIDES = [
+    { say: "Hi, I'm <b>Marie</b>! Lenses refract light, curved mirrors reflect it – both can make images.",
+      html: `<h3>1 · Convex lens (converging)</h3><div class="kw">
+        <div><b>Shape</b>Thicker in the middle. Parallel rays meet at the principal focus <strong>F</strong>.</div>
+        <div><b>Beyond 2F</b>Smaller, upside down, real: <strong>camera, eye</strong>.</div>
+        <div><b>At 2F · between F and 2F</b>Same size · bigger, upside down, real: <strong>projector</strong>.</div>
+        <div><b>At F · inside F</b>No image (parallel rays) · bigger, upright, virtual: <strong>magnifying glass</strong>.</div></div>` },
+    { say: "The concave lens spreads light out.",
+      html: `<h3>2 · Concave lens (diverging)</h3><div class="kw">
+        <div><b>Shape</b>Thinner in the middle. Parallel rays spread out as if from F.</div>
+        <div><b>Image</b>Always upright, smaller, virtual.</div>
+        <div><b>Uses</b>Glasses for short sight, door peep-holes.</div>
+        <div><b>Real or virtual?</b>Real: light really meets, a screen can show it. Virtual: light only seems to come from there.</div></div>` },
+    { say: "Curved mirrors work like lenses – but they reflect.",
+      html: `<h3>3 · Concave and convex mirrors</h3><div class="kw">
+        <div><b>Concave (inside of a spoon)</b>Converging. Bulb at F → parallel beam (torch, headlight). Inside F → bigger, upright face (make-up mirror). Telescopes.</div>
+        <div><b>Convex (back of a spoon)</b>Diverging. Always upright, smaller, virtual image.</div>
+        <div><b>Wide view</b>Car wing mirrors, shop and road-corner mirrors.</div>
+        <div><b>Careful</b>Objects in a convex mirror are closer than they appear!</div></div>` },
+    { say: "And our eyes have lenses too!",
+      html: `<h3>4 · The eye, short and long sight</h3><div class="kw">
+        <div><b>The eye</b>Cornea + lens focus light on the retina. The lens gets fatter for near objects.</div>
+        <div><b>Short sight</b>Far things blurry: focus in front of the retina (eyeball too long). Corrected with a <strong>concave</strong> lens.</div>
+        <div><b>Long sight</b>Near things blurry: focus behind the retina (eyeball too short). Corrected with a <strong>convex</strong> lens.</div>
+        <div><b>Glasses</b>Move the focus back onto the retina.</div></div>` },
+  ];
+  let pi = 0;
+  function showPresent(i) {
+    pi = Math.max(0, Math.min(SLIDES.length - 1, i));
+    $("presentSlide").innerHTML = `<div class="slide">${SLIDES[pi].html}</div>`;
+    say("present", SLIDES[pi].say, pi === 0 ? "happy" : "talk");
+    $("pPg").textContent = `${pi + 1} / ${SLIDES.length}`; $("pPrev").disabled = pi === 0;
+    $("pNext").textContent = pi === SLIDES.length - 1 ? "Let's start! ✓" : "Next →";
+  }
+  $("pPrev").addEventListener("click", () => showPresent(pi - 1));
+  $("pNext").addEventListener("click", () => pi === SLIDES.length - 1 ? closeOv("present") : showPresent(pi + 1));
+  function openPresent(i = 0) { $("present").classList.add("on"); showPresent(i); }
+  $("guideBtn").addEventListener("click", () => openPresent(0));
+
+  function certHTML() {
+    const total = Object.keys(P.stars).reduce((s, t) => s + tabStars(t), 0);
+    const won = BADGES.filter((b) => P.badges[b.id]).length;
+    return `<div class="seal">★ ${total}</div>
+      <div class="marie">${SPEX.replace('data-mood="talk"', 'data-mood="happy"').replace('class="spex"', 'class="spex" style="width:100%;height:auto"')}</div>
+      <div class="t1">Certificate · Mirrors &amp; lenses</div>
+      <div class="t2">Optics Engineer</div>
+      <div><div class="for">This certificate is awarded to</div><div class="who">${esc(P.name) || "&nbsp;"}</div>
+        <div class="for" style="margin-top:.6%">for exploring mirrors, lenses and the eye with Marie: ${won} of ${BADGES.length} badges · ★ ${total} stars</div></div>
+      <div class="badges">${BADGES.map((b) => `<div class="badge${P.badges[b.id] ? " on" : ""}"><span class="em">${b.em}</span><b>${b.name}</b><span class="how">${P.badges[b.id] ? "✓ " + new Date(P.badges[b.id]).toLocaleDateString() : "to earn: " + b.how}</span></div>`).join("")}</div>
+      <div class="foot"><span>Grade 8 · Physics · Unit 2 Waves · ${new Date().toLocaleDateString()}</span><span class="sig">Biljana Taneska · Science teacher</span></div>`;
+  }
+  function renderCert() {
+    $("certName").value = P.name || "";
+    $("certSheet").innerHTML = certHTML();
+    const won = BADGES.filter((b) => P.badges[b.id]).length;
+    say("cert", !P.name ? "Type your <b>name</b>, then print your certificate!" : won === BADGES.length ? `All ${BADGES.length} badges: you are an optics engineer! 🎉 Print your certificate.` : `You have <b>${won} of ${BADGES.length}</b> badges. Grey badges are still to earn – or print it now!`, won === BADGES.length ? "happy" : "talk", won === BADGES.length ? "good" : "");
+  }
+  $("certName").addEventListener("input", (e) => { P.name = e.target.value.slice(0, 40); save(); $("certSheet").innerHTML = certHTML(); });
+  $("certPrint").addEventListener("click", () => { $("printArea").innerHTML = `<div class="sheet">${certHTML()}</div>`; window.print(); });
+  $("resetAll").addEventListener("click", () => {
+    if (!confirm("Delete all your stars and badges in this browser?")) return;
+    try { localStorage.removeItem(STORE); } catch (e) {}
+    location.reload();
+  });
+
+  load(); markSound();
+  TABS.forEach((t) => spexBar(t)); spexBar("present");
+  if (TEACHER) document.querySelector("main").insertAdjacentHTML("beforebegin", `<div class="tbanner">👩‍🏫 Teacher preview: all tabs are open; the intro guide does not open by itself. Students don't see this.</div>`);
+  refreshStars();
+  showTab("cl");
+  say("cl", "Hi, I'm <b>Marie</b>! Let's see how lenses and curved mirrors make images – and how glasses help our eyes. Press <b>▶ Shine the light</b>!", "happy");
+  if (!P.seenIntro && !TEACHER) openPresent(0);
+
+  window.__OPT = { P, showTab, showSub, CHECKS, QBANK, BADGES, LABS, EY, EYM, CLM, CMM, solve };
+})();
+</script>
+<script data-goatcounter="https://physics-taneska.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

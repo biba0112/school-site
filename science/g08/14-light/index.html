@@ -1,0 +1,2122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Light Simulation</title>
+<!--
+  IB MYP 3 Sciences · Grade 8 · Physics Unit 2 Waves · Simulation 04
+  Light: reflection (law of reflection, plane-mirror images, specular and diffuse reflection); refraction (bending
+  towards/away from the normal because the speed changes, the "broken" pencil); total internal reflection (critical
+  angle, conditions, optical fibres, endoscopes, periscopes); how we see colour (reflection and absorption, coloured
+  light on coloured objects); dispersion in a prism and how a rainbow forms.
+  Goes with Lessons 4-8 (unit slides 48-90) and the Waves workbook sections 14-17 (pp. 22-31); colour and the rainbow
+  were added at the teacher's request (27 Nov 2026). Lenses (Lesson 9) are left for a later simulation (teacher's choice).
+  Self-contained: no internet, no external libraries or fonts. Open in any modern browser.
+  The guide is Marie, as in the other Grade 7-8 simulations. No read aloud (teacher, 27 Oct 2026).
+
+  Science kept correct (teacher notes, not shown to students):
+    · Ray tracing uses Snell's law n1 sin i = n2 sin r (refractive indices: water 1.33, glass 1.50, diamond 2.42);
+      Snell's law itself is not taught (slide 78 mentions it only as "want to know more").
+    · Critical angle: glass 41.8° (≈ 42°), water 48.8°. The weak partial reflection is drawn below the critical angle.
+    · Dispersion in the prism and the raindrop: the difference between red and violet is EXAGGERATED (prism n = 1.48 to
+      1.56; drop n = 1.33 to 1.37) so the colours separate clearly on screen. Real values: glass 1.51-1.53,
+      water 1.331-1.343. Rainbow angles quoted are the real ones: red about 42°, violet about 40°.
+    · Colour model: pure red, green and blue light; an object reflects its own colour(s) and absorbs the rest
+      (real dyes reflect a band of wavelengths, so real objects in coloured light can look dark rather than black).
+  The drawings are models: not to scale.
+
+  File sections: 1 STYLE · 2 MARKUP (7 tabs) · 3 CONFIG · 4 ENGINE · 5 DRAWING HELPERS · 6-10 TABS 1-5 · 11 UI
+-->
+<style>
+/* ============================ 1 STYLE ============================ */
+:root{
+  --navy:#1F3A5F; --accent:#E65100; --ink:#263238; --muted:#606A72;
+  --bg:#F2F5F9; --card:#FFFFFF; --line:#DDE6F0; --sunk:#EEF2F7; --soft-blue:#E3F2FD;
+  --star:#F9A825; --ok:#2E7D32; --bad:#C62828; --focus:#1565C0;
+  --sen:#1E88E5; --rel:#8E24AA; --mot:#E53935; --nt:#43A047; --cns:#F9A825;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;font-size:18px}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:1rem/1.45 "Segoe UI",Calibri,"Helvetica Neue",Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;min-height:100dvh}
+h2,h3{margin:0}
+p{margin:0}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,[role="button"]:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* header (as in every simulation) */
+header{background:var(--navy);color:#fff;border-bottom:4px solid var(--accent);
+  display:flex;align-items:center;gap:12px;padding:8px 16px;flex-wrap:wrap;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header h1{font-size:1.25rem;margin:0;font-weight:600}
+header .sub{font-size:.85rem;opacity:.85}
+.sub a.home{color:#fff;font-weight:700;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.55);white-space:nowrap}
+header .grow{flex:1}
+.hbtns{display:flex;gap:6px;flex-wrap:wrap}
+.credit{text-align:right;font-size:.74rem;line-height:1.3;opacity:.92;white-space:nowrap}
+.credit a{color:#fff;text-decoration:underline}
+.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;
+  min-height:44px;padding:6px 14px;cursor:pointer;touch-action:manipulation}
+.btn:hover{border-color:var(--navy)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.small{min-height:36px;padding:4px 10px;font-size:.9rem}
+header .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.5);white-space:nowrap}
+header .btn[aria-pressed="true"]{background:rgba(255,255,255,.18)}
+.tbanner{background:#FFF8E1;border-bottom:2px solid #F9A825;padding:6px 16px;font-size:17px;font-weight:600}
+
+/* key bar */
+.keybar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:6px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.keybar .k{display:flex;align-items:center;gap:6px}
+.keybar .k i{display:inline-block;width:22px;height:6px;border-radius:3px}
+.keybar .k i.dot{width:12px;height:12px;border-radius:50%}
+.keybar .tools{margin-left:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.keybar .sum{font-weight:700;color:var(--navy);white-space:nowrap}
+
+/* tabs + panels */
+main{flex:1;display:flex;flex-direction:column;gap:10px;padding:10px 16px 16px;min-height:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+/* main tabs: big coloured buttons (teacher, 27 Oct 2026) */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px}
+.tab{font:inherit;font-size:19px;font-weight:700;border:2px solid var(--navy);border-radius:14px;background:#fff;color:var(--navy);
+  padding:8px 9px;min-height:54px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;
+  box-shadow:0 3px 0 #C5D0DC;transition:background .15s,transform .1s}
+.tab:hover{background:#FFF3E0}
+.tab:active{transform:translateY(2px)}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 3px 0 #BF360C}
+.tab .ic{font-size:23px;line-height:1}
+.tab .tstar{font-size:15px;color:var(--star);margin-left:2px}
+.tab[aria-selected="true"] .tstar{color:#FFE082}
+@media (max-width:1499px){ .tab .tstar{display:none} }   /* 7 tabs: per-tab stars only on big screens; the total ★ stays top right */
+@media (min-width:1500px){ .tabs{gap:10px} .tab{font-size:24px;padding:8px 14px} .tab .ic{font-size:28px} .tab .tstar{font-size:17px} }
+.panel{display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.card > h2{padding:6px 12px;background:#F7F9FC;border-bottom:1px solid var(--line);color:var(--navy);font-weight:600}
+.cb{padding:10px 12px;display:grid;gap:10px;align-content:start;min-height:0}
+.label{font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.hint{color:var(--muted)}
+.grid2{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px){ .grid2{grid-template-columns:minmax(230px,280px) minmax(0,1fr)} }
+.split{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:980px){ .split{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)} }
+.subsw{display:flex;gap:8px;flex-wrap:wrap}
+.subsw .chip{min-height:46px;padding:6px 16px;font-weight:600}
+.chip{font:inherit;border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 11px;
+  min-height:38px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;line-height:1.2}
+.chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip .st{color:var(--star);font-size:15px}
+.chip[aria-pressed="true"] .st{color:#FFE082}
+
+/* Marie, the guide */
+.spexbar{display:flex;align-items:center;gap:10px;min-height:76px}
+.spex{width:72px;height:72px;flex:none}
+.bubble{position:relative;background:#fff;border:2px solid var(--navy);border-radius:14px;padding:8px 12px;line-height:1.4;flex:1;min-width:0}
+.bubble::before{content:"";position:absolute;left:-11px;top:24px;border:10px solid transparent;border-right-color:var(--navy);border-left:0}
+.bubble::after{content:"";position:absolute;left:-7px;top:26px;border:8px solid transparent;border-right-color:#fff;border-left:0}
+.bubble.tip{background:#FFF8E1} .bubble.tip::after{border-right-color:#FFF8E1}
+.bubble.good{background:#E8F5E9} .bubble.good::after{border-right-color:#E8F5E9}
+.bubble.ans{background:var(--soft-blue)} .bubble.ans::after{border-right-color:var(--soft-blue)}
+.spex .lens{fill:#FFE0C2;fill-opacity:.45}
+.spex .m{display:none} .spex[data-mood="talk"] .m-talk,.spex[data-mood="happy"] .m-happy,.spex[data-mood="think"] .m-think,
+.spex[data-mood="wow"] .m-wow,.spex[data-mood="hmm"] .m-hmm{display:inline}
+.spex[data-mood="hmm"] .brow{transform:translateY(-2px)}
+
+/* lists to choose from */
+.obj{font:inherit;display:flex;align-items:center;gap:8px;text-align:left;border:1px solid var(--line);background:#fff;
+  border-radius:10px;padding:6px 10px;min-height:54px;cursor:pointer;line-height:1.2;width:100%}
+.obj .em{font-size:1.6rem;width:34px;text-align:center;flex:none}
+.obj .st{margin-left:auto;color:var(--star);font-size:15px;white-space:nowrap}
+.obj[aria-pressed="true"]{border:2px solid var(--accent);background:#FFF3E0}
+.cardlist{display:grid;gap:6px}
+@media (max-width:859px){ .cardlist{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))} }
+
+/* answers */
+.cats{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.cat{font:inherit;border:1px solid #B0BEC5;background:#fff;border-radius:10px;padding:8px 12px;min-height:52px;cursor:pointer;font-weight:600;line-height:1.25;text-align:left}
+.cat.right{background:#E8F5E9;border:2px solid var(--ok)}
+.cat.wrong{background:#FFEBEE;border-color:var(--bad)}
+.cat:disabled{cursor:default}
+.cats.one{grid-template-columns:minmax(0,1fr)}
+.feedback{min-height:2.4em;border-radius:10px;padding:8px 12px;background:var(--sunk)}
+.feedback:empty{display:none}
+.feedback.tip{background:#FFF8E1;border-left:4px solid #F9A825}
+.feedback.ans{background:var(--soft-blue);border-left:4px solid var(--focus)}
+.feedback.good{background:#E8F5E9;border-left:4px solid var(--ok)}
+.feedback.info{background:var(--sunk);border-left:4px solid #90A4AE}
+.feedback.stop{background:#FFEBEE;border-left:4px solid var(--bad)}
+.didyou{background:#F3E5F5;border-left:4px solid #8E24AA;border-radius:8px;padding:6px 10px}
+.stars{color:var(--star);font-size:1.2rem;letter-spacing:2px}
+.stars .off{color:var(--line)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+/* step player: 👣 Step by step | ▶ Play all */
+.player{display:grid;gap:6px}
+.modesw{justify-content:center}
+.modesw .chip{min-height:38px}
+.stepn{text-align:center;color:var(--muted);font-weight:600;font-size:15px}
+.stepn:empty{display:none}
+.read{background:var(--soft-blue);border-left:5px solid var(--navy);border-radius:10px;padding:8px 12px}
+.qlabel{font-weight:700;color:var(--navy)}
+
+/* drag or tap */
+.tile{font:inherit;border:1px solid #B0BEC5;background:#fff;border-radius:10px;padding:8px 12px;min-height:48px;text-align:left;
+  font-weight:600;line-height:1.25;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 2px 0 var(--line)}
+.tile .em{margin-right:6px}
+.tile.sel{border-color:var(--focus);box-shadow:0 0 0 3px #BBDEFB}
+.tile.lifting{opacity:.3}
+.tile.locked{cursor:default;box-shadow:none;border:2px solid var(--ok);background:#E8F5E9;touch-action:auto}
+.tile.shown{border:2px solid var(--focus);background:var(--soft-blue)}
+.tile.bounce{animation:shake .4s}
+.drag-ghost{position:fixed;z-index:80;pointer-events:none;transform:translate(-50%,-60%) rotate(-3deg);box-shadow:0 10px 24px rgba(0,0,0,.25);max-width:280px}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px;border-radius:12px;background:var(--sunk);min-height:66px}
+.bank:empty::after{content:"✔ All placed";color:var(--muted);align-self:center}
+.slot{border:2px dashed #90A4AE;border-radius:12px;background:#fff;min-height:64px;padding:6px;display:grid;gap:4px;align-content:start;cursor:pointer}
+.slot.hot{border:2px solid var(--focus);background:var(--soft-blue)}
+.slot.shake{animation:shake .4s;border-color:var(--bad)}
+.slot.full{border-style:solid;border-color:var(--ok);cursor:default}
+.slot .sname{font-size:15px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+/* tab 2: neurones */
+.nSvg{width:100%;max-width:760px;display:block;margin:0 auto}
+.labwrap{position:relative;width:100%;max-width:820px;margin:0 auto}
+.labwrap svg{width:100%;display:block}
+.labwrap .slot{position:absolute;transform:translate(-50%,-50%);width:19%;min-height:44px;padding:3px;align-content:center;text-align:center;font-size:17px}
+.labwrap .slot .tile{width:100%;padding:4px 6px;min-height:36px;text-align:center;font-size:16px}
+.labwrap .slot.full{background:#E8F5E9}
+.labwrap .slot.info{cursor:pointer}
+.labwrap .slot.info:hover{box-shadow:0 0 0 3px #BBDEFB}
+.part-on{filter:drop-shadow(0 0 6px #FFB300)}
+.race{display:grid;gap:4px}
+.stop{font-size:15px}
+
+/* quizzes */
+.qhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.qhead h2{color:var(--navy)}
+.qbody{display:grid;gap:12px;max-width:1000px;width:100%;margin:0 auto}
+.qtext{font-weight:600;text-align:center}
+.qpic{display:grid;justify-items:center;gap:6px}
+.qpic .em{font-size:3.4rem;line-height:1.1}
+.qbody .cats{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:.78rem;font-weight:600;color:var(--muted);background:#fff}
+.dot.now{border-color:var(--navy);color:var(--navy)}
+.dot.done{background:var(--star);border-color:var(--star);color:#3E2A00}
+.dot.zero{background:#CFD8DC;border-color:#CFD8DC;color:#37474F}
+.review{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.review li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:7px 12px;border:1px solid var(--line);border-radius:10px}
+.score{font-size:2.6rem;font-weight:700;line-height:1;color:var(--navy)}
+
+/* guide cards */
+.slide{display:grid;gap:10px}
+.slide h3{color:var(--navy)}
+.slide ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.slide .pic{display:grid;justify-items:center}
+.slide .pic svg{width:100%;max-width:560px}
+.slidenav{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.slidenav .pg{color:var(--muted)}
+.kw{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.kw div{border-radius:10px;padding:6px 10px;background:var(--sunk)}
+.kw b{display:block;color:var(--navy)}
+.kw svg{display:block;width:100%;max-width:420px;height:auto;margin:4px auto 0}
+.flow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;font-weight:600}
+.flow span{border-radius:8px;padding:4px 8px;background:var(--sunk)}
+.flow .s{background:#E3F2FD;color:#0D47A1} .flow .r{background:#F3E5F5;color:#6A1B9A} .flow .m{background:#FFEBEE;color:#B71C1C}
+
+/* overlays */
+.overlay{position:fixed;inset:0;background:rgba(31,58,95,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.overlay.on{display:flex}
+.overlay .box{background:#fff;border-radius:14px;max-width:780px;width:100%;max-height:92vh;overflow:auto;padding:16px 20px;display:grid;gap:10px}
+.overlay h3{margin:.1em 0 .2em;color:var(--navy)}
+.overlay li{margin:.2em 0}
+#present .box{max-width:1200px;width:96vw;height:94vh;max-height:none;font-size:1.3rem;align-content:start}
+#present .slide h3{font-size:2rem}
+#present .spex{width:110px;height:110px}
+#present .bubble{font-size:1.3rem}
+
+/* certificate */
+.certwrap{display:grid;gap:12px;justify-items:center}
+.sheet{width:100%;max-width:1000px;aspect-ratio:297/210;border:10px double var(--navy);border-radius:16px;background:#fff;
+  padding:3% 4%;display:grid;grid-template-rows:auto auto auto 1fr auto;gap:1.2%;text-align:center;position:relative;container-type:inline-size;overflow:hidden}
+.sheet .t1{font-size:max(15px,1.9cqw);letter-spacing:.2em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.sheet .t2{font-size:max(26px,4.6cqw);font-weight:800;color:var(--navy);line-height:1.1}
+.sheet .who{font-size:max(24px,4.2cqw);font-weight:700;color:var(--accent);border-bottom:2px solid var(--line);padding:0 4%;justify-self:center;min-width:50%}
+.sheet .for{font-size:max(14px,1.8cqw)}
+.sheet .badges{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.2cqw;align-content:center}
+.sheet .foot{display:flex;justify-content:space-between;align-items:end;font-size:max(12px,1.5cqw);color:var(--muted);gap:10px}
+.sheet .foot .sig{border-top:1px solid #90A4AE;padding-top:2px;min-width:30%}
+.sheet .marie{position:absolute;right:3%;top:4%;width:12%}
+.sheet .seal{position:absolute;left:3%;top:4%;width:11%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#FFE082,#F9A825);
+  display:grid;place-items:center;font-size:max(14px,2.4cqw);font-weight:800;color:#5D4037;box-shadow:0 0 0 4px #FFF8E1,0 0 0 6px #F9A825}
+.badge{display:grid;justify-items:center;gap:1px;padding:.6cqw .3cqw;border-radius:12px;border:2px dashed #CFD8DC;text-align:center;font-size:max(11px,1.35cqw);color:#90A4AE;line-height:1.15}
+.badge .em{font-size:max(22px,3.6cqw);filter:grayscale(1);opacity:.4;line-height:1.1}
+.badge.on{border:2px solid var(--star);background:#FFFDE7;color:var(--ink)}
+.badge.on .em{filter:none;opacity:1}
+.badge .how{font-size:max(10px,1.1cqw);color:var(--muted)}
+.word{font:inherit;font-size:20px;min-height:44px;padding:4px 8px;border:1px solid #B0BEC5;border-radius:8px}
+#printArea{display:none}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:12px;
+  z-index:90;box-shadow:0 8px 20px rgba(0,0,0,.25);font-weight:600;display:none}
+.toast.on{display:block;animation:pop .35s}
+@keyframes pop{from{transform:translate(-50%,20px);opacity:0}}
+footer{color:var(--muted);font-size:.85rem;padding:0 16px 12px}
+
+/* big text, as in the Grade 7 simulations: 20 px for everything students read or press, labels at least 15 px */
+.card > h2{font-size:19px}
+.keybar{font-size:16px}
+main .btn,.overlay .btn,.cat,.obj,.chip,.tile{font-size:20px}
+.read,.feedback,.didyou,.bubble,.steps li,.slide{font-size:20px}
+.label{font-size:15px} .hint{font-size:16px}
+.qtext{font-size:22px} .qhead h2{font-size:20px}
+
+@media (max-width:1099px){ header .sub{font-size:.75rem} }
+@media (max-width:759px){
+  header h1{font-size:1.05rem}
+  .credit{order:3;flex-basis:100%;text-align:left;font-size:.7rem}
+  .credit br{display:none} .credit a{margin-left:6px}
+  .keybar{font-size:14px;gap:2px 10px}
+  .keybar .tools{margin-left:0}
+  .spex{width:56px;height:56px}
+  .bubble{font-size:17px}
+  main .btn,.cat,.obj,.chip,.tile{font-size:18px}
+  .read,.feedback,.didyou,.steps li{font-size:18px}
+  .hbtns .btn{min-height:38px;padding:4px 9px;font-size:.88rem}
+  .labwrap .slot{font-size:13px;width:23%;min-height:36px}
+  .labwrap .slot .tile{font-size:13px;padding:2px 3px;min-height:30px}
+  .labwrap .slot .sname{font-size:11px}
+  .pad{font-size:22px;min-height:180px}
+}
+@media (max-width:599px){ .tab{padding:6px 10px;font-size:20px;min-height:50px} .tab .ic{font-size:22px} .tab .full{display:none} }
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  body > *:not(#printArea){display:none!important}
+  #printArea{display:block}
+  #printArea .sheet{max-width:none;width:100%;aspect-ratio:auto;height:180mm;border-width:8px}
+  #printArea .badge{font-size:11pt} #printArea .badge .em{font-size:28pt} #printArea .badge .how{font-size:8pt}
+}
+@media (prefers-reduced-motion:reduce){ .beating,.tile.bounce,.slot.shake{animation:none} }
+
+/* every view: two columns on one screen (picture left; text, buttons, question right) */
+.fit{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-items:start}
+.fl,.fr{display:grid;gap:8px;align-content:start;min-width:0}
+.fl{justify-items:center}
+.fitcard > .fit{padding:10px 12px}
+.cats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fit .cat{min-height:46px;padding:6px 10px}
+.pic{width:100%;max-width:760px;display:block;margin:0 auto;touch-action:manipulation}
+@media (min-width:900px){
+  .fit{grid-template-columns:max-content minmax(320px,1fr)}
+  .fr{max-height:var(--avail,none);overflow:auto}
+  .fitsvg{max-width:none}
+  .fit .controls,.fit .modesw{justify-content:flex-start}
+  .fit .stepn{text-align:left}
+  .fit.asking .hideq{display:none!important}
+  body.fitmode footer{display:none}
+  .fit .read{font-size:19px;padding:6px 10px}
+  .qbody{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:10px 18px}
+  .qbody .cats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qpic .em{font-size:2.4rem}
+  .review li{padding:4px 10px}
+}
+.mini{display:flex;flex-wrap:wrap;gap:6px}
+.mini .chip{min-height:40px;font-size:18px;padding:4px 12px}
+.slider{display:grid;gap:2px}
+.slider label{font-weight:700;color:var(--navy);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.slider input[type=range]{width:100%;height:34px;accent-color:var(--accent)}
+.slider .ends{display:flex;justify-content:space-between;font-size:15px;color:var(--muted)}
+.big{font-size:22px;font-weight:700;color:var(--navy)}
+.tag{display:inline-block;font-size:15px;font-weight:700;border-radius:99px;padding:1px 10px;color:#fff;background:var(--navy)}
+.tag.ok{background:var(--ok)} .tag.bad{background:var(--bad)} .tag.warn{background:#EF6C00}
+table.rec{border-collapse:collapse;width:100%;font-size:18px}
+table.rec th,table.rec td{border:1px solid var(--line);padding:3px 8px;text-align:left}
+table.rec th{background:#F7F9FC;color:var(--navy)}
+table.rec td.ok{background:#E8F5E9;font-weight:700}
+.part-on{filter:drop-shadow(0 0 6px #FFB300)}
+.lit{filter:drop-shadow(0 0 5px #FFD600)}
+svg text{font-family:"Segoe UI",Calibri,"Helvetica Neue",Arial,sans-serif}
+.hs{cursor:pointer}
+.hs circle{fill:#fff;fill-opacity:.85;stroke:#455A64;stroke-width:2.5}
+.ask .hs:not([data-dis]):hover circle{stroke:var(--focus);stroke-width:4}
+.hs.right circle{fill:var(--ok);fill-opacity:1;stroke:var(--ok)}
+.hs.wrong circle{fill:var(--bad);fill-opacity:.6;stroke:var(--bad)}
+.hs[data-dis]{cursor:default}
+.labwrap .slot{width:18%;min-height:40px;font-size:15px;padding:2px}
+.labwrap .slot .tile{font-size:15px;padding:2px 4px;min-height:34px}
+.labwrap .slot.info{cursor:pointer}
+.labbank{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px;border-radius:12px;background:var(--sunk)}
+.labbank:empty::after{content:"✔ All placed";color:var(--muted)}
+.labbank .tile{font-size:17px;padding:4px 10px;min-height:38px}
+.jobcard{border-radius:12px;padding:10px 14px;background:#FFF8E1;border:2px solid #F9A825;font-size:20px;font-weight:600}
+.steps li{font-size:18px}
+@media (min-width:900px){ .steps li{padding:3px 10px} }
+/* 8 tabs in one row on a 1366 px laptop */
+.tab{font-size:17px;padding:6px 8px;gap:4px;min-height:50px}
+.tab .ic{font-size:20px}
+@media (min-width:1500px){ .tab{font-size:22px;padding:8px 12px} .tab .ic{font-size:26px} }
+@media (max-width:599px){ .tab{padding:6px 9px;font-size:19px;min-height:48px} }
+.bigread{font-size:24px!important;line-height:1.35}
+@media (max-width:759px){ .bigread{font-size:20px!important} }
+
+/* ===== Endocrine system (30 Oct 2026) ===== */
+:root{ --ins:#1E88E5; --glu:#FB8C00; --adr:#E53935; --gluc:#FDD835; --hot:#D84315; --cold:#1565C0 }
+.tabs{gap:5px}
+.tab{font-size:16px;padding:6px 6px;gap:3px}
+@media (min-width:1500px){ .tabs{gap:8px} .tab{font-size:22px;padding:8px 12px} }
+.steps{margin:0;padding-left:1.4em;display:grid;gap:2px}
+.steps li{border-radius:8px;color:var(--muted)}
+.steps li.on{background:#FFF3E0;color:var(--ink);font-weight:600;box-shadow:inset 4px 0 0 var(--accent)}
+.steps li.done{color:var(--ink)}
+.steps li.done::marker{color:var(--ok)}
+.keybar .k b{font-weight:700}
+.hx{display:inline-block;width:13px;height:13px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+/* bins for sorting (3 or 6 columns) */
+.bins{display:grid;gap:8px;width:100%}
+.bins.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bins.c6{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bins .slot{min-height:64px;align-content:start}
+.bins .slot .tile{width:100%;font-size:16px;padding:3px 6px;min-height:0}
+.bins .slot .sname{font-size:15px;display:flex;gap:6px;align-items:center}
+.bins .slot.multi.full{border-style:dashed;border-color:#90A4AE}
+.bins .slot.multi.hot{border-style:solid;border-color:var(--focus)}
+.bins .slot.done{border-style:solid;border-color:var(--ok);background:#F1F8E9}
+.sbank{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px;border-radius:12px;background:var(--sunk);min-height:56px}
+.sbank:empty::after{content:"✔ All placed";color:var(--muted);align-self:center}
+.sbank .tile{font-size:17px;padding:4px 10px;min-height:38px}
+@media (max-width:699px){ .bins.c3,.bins.c6{grid-template-columns:repeat(2,minmax(0,1fr))} }
+/* flow diagrams with slots */
+.flowgrid{display:grid;gap:6px;width:100%}
+.flowrow{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:4px;align-items:stretch}
+.flowrow .rh{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:800;text-align:center;border-radius:8px;padding:4px 2px;color:#fff;font-size:15px}
+.flowrow .slot{min-height:58px;position:relative;align-content:center;padding:3px}
+.flowrow .slot:not(:last-child)::after{content:"→";position:absolute;right:-12px;top:50%;transform:translateY(-50%);font-weight:900;color:var(--navy);z-index:2}
+.flowrow .slot .tile{width:100%;font-size:15px;padding:3px 5px;min-height:0}
+.flowrow .slot .sname{font-size:13px}
+@media (max-width:699px){ .flowrow{grid-template-columns:minmax(0,1fr)} .flowrow .rh{writing-mode:horizontal-tb;transform:none} .flowrow .slot:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-14px} }
+.tc3{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;width:100%;align-items:start}
+.tc3 .col{display:grid;gap:6px;border-radius:12px;padding:8px}
+.tc3 .col h3{font-size:19px;text-align:center}
+.tc3 .col.hot{background:#FBE9E7} .tc3 .col.hot h3{color:var(--hot)}
+.tc3 .col.cold{background:#E3F2FD} .tc3 .col.cold h3{color:var(--cold)}
+.tc3 .mid{align-self:center;text-align:center;font-weight:800;color:var(--ok);font-size:20px;border:3px solid var(--ok);border-radius:50%;width:110px;height:110px;display:grid;place-items:center;background:#fff;line-height:1.15}
+.tc3 .slot{min-height:40px;align-content:center;padding:3px}
+.tc3 .row{display:grid;gap:5px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.tc3 .col{gap:4px!important;padding:6px!important}
+.tc3 .slot .tile{width:100%;font-size:16px;padding:3px 6px;min-height:0}
+.tc3 .sub{font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+@media (max-width:699px){ .tc3{grid-template-columns:minmax(0,1fr)} .tc3 .mid{justify-self:center} }
+/* chips that toggle (scenario responses) */
+.pickset{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pick{font:inherit;font-size:17px;font-weight:600;border:2px solid var(--line);background:#fff;border-radius:10px;padding:4px 10px;min-height:40px;cursor:pointer;text-align:left;line-height:1.2}
+.pick[aria-pressed="true"]{border-color:var(--navy);background:#E8EAF6}
+.pick.right{border-color:var(--ok);background:#E8F5E9}
+.pick.wrong{border-color:var(--bad);background:#FFEBEE}
+.pick:disabled{cursor:default}
+/* info cards */
+.icard{border-radius:12px;padding:8px 12px;background:#fff;border:2px solid var(--line);display:grid;gap:4px;font-size:19px}
+.icard h3{font-size:20px;color:var(--navy)}
+.meters{display:grid;gap:6px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px}
+.btn.ins{background:var(--ins);border-color:var(--ins);color:#fff;font-weight:700}
+.btn.glu{background:var(--glu);border-color:var(--glu);color:#fff;font-weight:700}
+.bigbtn{min-height:60px;font-size:22px!important;padding:8px 18px}
+.btn.hit{animation:hit .35s ease-out}
+@keyframes hit{40%{transform:scale(1.09);filter:brightness(1.35)}}
+.gstat{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:19px;font-weight:600}
+.gstat b{color:var(--navy)}
+.dsteps{display:flex;flex-wrap:wrap;gap:6px}
+.dsteps span{padding:4px 11px;border-radius:99px;background:var(--sunk);color:#606A72;font-size:16px;font-weight:700}
+.dsteps .on{background:var(--navy);color:#fff}
+.dsteps .ok{background:#C8E6C9;color:#1B5E20}
+.cats.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:699px){ .cats.three{grid-template-columns:minmax(0,1fr)} }
+.typecards{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.typecards div{border-radius:10px;padding:6px 10px;background:var(--sunk);font-size:17px}
+.typecards .tt{display:block;color:var(--navy);font-weight:700}
+@media (max-width:699px){ .typecards,.pickset{grid-template-columns:minmax(0,1fr)} }
+.sheet .badges{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pulse{animation:pulse 0.6s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+.shiver{animation:shiv .12s infinite alternate}
+@keyframes shiv{from{transform:translateX(-1.5px)}to{transform:translateX(1.5px)}}
+@media (prefers-reduced-motion:reduce){ .pulse,.shiver,.btn.hit{animation:none} }
+.beat,.pulse{transform-box:fill-box;transform-origin:center}
+
+#lpWrap .slot{width:31%;min-height:52px} #lpWrap .slot .tile{font-size:14px;padding:2px 4px}
+/* bigger letters (teacher, 31 Oct 2026): one place for the sizes. Laptop · board 1500 px+ · phone */
+:root{--t:23px;--t2:21px;--t3:19px;--small:18px;--tabf:18px}
+@media (min-width:1500px){ :root{--t:26px;--t2:24px;--t3:21px;--small:19px;--tabf:24px} }
+@media (max-width:759px){ :root{--t:20px;--t2:18px;--t3:16px;--small:15px;--tabf:19px} }
+header{padding-top:3px;padding-bottom:3px}
+header h1{font-size:24px;line-height:1.15}
+header .sub{font-size:16px}
+.credit{font-size:14px}
+.hbtns .btn{min-height:38px;padding:3px 10px;font-size:18px}
+.keybar{font-size:var(--t3);padding:2px 16px}
+.spexbar{min-height:58px}
+.spex{width:56px;height:56px}
+.bubble{font-size:var(--t);padding:4px 12px;line-height:1.3}
+.bubble::before{top:16px}
+.bubble::after{top:18px}
+.tab{font-size:var(--tabf);padding:4px 6px;min-height:44px}
+.tab .ic{font-size:calc(var(--tabf) + 3px)}
+.subsw{gap:6px}
+.subsw .chip{min-height:42px;padding:3px 12px;font-size:var(--t2)}
+main .btn,.overlay .btn,.cat,.obj,.chip,.tile,.pick,.word{font-size:var(--t)}
+.mini .chip{font-size:var(--t2);min-height:42px}
+.read,.feedback,.didyou,.slide{font-size:var(--t);line-height:1.32}
+.fit .read{font-size:var(--t);padding:5px 10px}
+.steps li{font-size:var(--t2);line-height:1.28}
+.label,.hint,.slider .ends,.tag,.stop{font-size:var(--t3)}
+.qtext{font-size:calc(var(--t) + 2px)} .qhead h2{font-size:var(--t)}
+.card > h2{font-size:var(--t)}
+.big{font-size:calc(var(--t) + 2px)}
+.bigread{font-size:calc(var(--t) + 3px)!important}
+.gstat{font-size:var(--t)}
+.jobcard{font-size:var(--t)}
+.icard{font-size:var(--t2)}
+table.rec{font-size:var(--t2)}
+.typecards div{font-size:var(--t3)}
+.dsteps span{font-size:var(--t3)}
+.labwrap .slot{font-size:var(--small)}
+.labwrap .slot .tile,.labbank .tile,.sbank .tile{font-size:var(--small)}
+.bins .slot .tile,.tc3 .slot .tile,.flowrow .slot .tile{font-size:var(--small)}
+.slot .sname,.bins .slot .sname,.flowrow .slot .sname,.tc3 .sub{font-size:16px}
+.flowrow .rh{font-size:var(--small)}
+.tc3 .col h3{font-size:var(--t2)}
+.tc3 .mid{font-size:var(--t2)}
+.sheet .t1{font-size:max(17px,2.2cqw)} .sheet .t2{font-size:max(30px,5.2cqw)} .sheet .who{font-size:max(27px,4.8cqw)}
+.sheet .for{font-size:max(16px,2cqw)} .sheet .foot{font-size:max(14px,1.7cqw)}
+.badge{font-size:max(13px,1.55cqw)} .badge .how{font-size:max(12px,1.25cqw)}
+#present .box,#present .bubble{font-size:1.45rem}
+#present .slide h3{font-size:2.2rem}
+#wyPick .chip{font-size:var(--t3);padding:3px 8px}
+.fit:has(.feedback:not(:empty)) .steps,.fit:has(.feedback:not(:empty)) .fr > .typecards{display:none}
+@media (min-width:900px) and (max-height:820px){ .fit .cats .cat.wrong,.fit .cats .cat[disabled]:not(.right),.fit:has(#scNext:not([hidden])) #scRead{display:none} }
+footer{font-size:16px}
+
+
+/* ===== Waves (26 Nov 2026) ===== */
+:root{ --red:#E53935; --en:#2E7D32; --osc:#8E24AA; --rope:#1565C0 }
+/* 8 tabs in one row on a 1366 px laptop */
+.tabs{gap:5px}
+.tab{padding:4px 7px;gap:3px}
+@media (min-width:1500px){ .tabs{gap:8px} .tab{font-size:22px;padding:6px 12px} .tab .ic{font-size:25px} }
+.bins.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bins .slot.mech{background:#FFF8E1} .bins .slot.em{background:#F3E5F5}
+.bins .slot.tr{background:#E3F2FD} .bins .slot.lo{background:#E8F5E9}
+#wsBins .slot,#lcBins .slot{min-height:110px}
+/* words explained on tap */
+.w{border-bottom:2px dotted var(--focus);cursor:help}
+.w:hover{background:#E3F2FD}
+/* number answers */
+.numrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.numf{display:inline-flex;gap:6px;align-items:center;font-weight:700;color:var(--navy);font-size:var(--t)}
+.word.num{width:130px;text-align:center;font-size:var(--t)}
+.word.num.okv{border:2px solid var(--ok);background:#E8F5E9}
+.word.num.badv{border:2px solid var(--bad);background:#FFEBEE}
+.word.num:disabled{color:var(--ink)}
+/* the 5-part worked solution */
+.five{display:grid;gap:3px;border:2px solid var(--navy);border-radius:12px;padding:6px 12px;background:#fff;font-size:var(--t3)}
+.five > div{display:grid;grid-template-columns:minmax(110px,150px) 1fr;gap:8px;align-items:baseline}
+.five > div > b{color:var(--accent)}
+.five .eq{font-weight:700;color:var(--navy)}
+.readout{font-size:calc(var(--t) + 2px);font-weight:700;color:var(--navy);display:flex;flex-wrap:wrap;gap:4px 18px}
+.readout span{white-space:nowrap}
+.mission{border:2px solid #F9A825;background:#FFF8E1;border-radius:12px;padding:6px 12px;font-size:var(--t);display:grid;gap:6px}
+.mission .mh{font-size:var(--t3);font-weight:800;color:#E65100;text-transform:uppercase;letter-spacing:.04em}
+.need{color:#6D4C41;font-weight:600}
+.ctlrow{display:flex;flex-wrap:wrap;gap:6px}
+.ctlrow .chip{min-height:42px;font-size:var(--t2);padding:3px 11px}
+.slider label{font-size:var(--t2)}
+.slider input[type=range]{height:30px}
+#alWrap .slot{width:20%}
+.calcq{font-size:calc(var(--t) + 2px);font-weight:600}
+.mpic{display:block;width:100%;max-width:460px;margin:0 auto}
+.sheet .badges{grid-template-columns:repeat(6,minmax(0,1fr))}
+.lab2{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){ .lab2{grid-template-columns:max-content minmax(300px,1fr);align-items:start} }
+.dragme{cursor:grab;touch-action:none}
+.dragme:active{cursor:grabbing}
+
+/* ===== Light (27 Nov 2026) ===== */
+.tabs{gap:5px}
+.tab{padding:4px 7px;gap:3px}
+.mission .mh{display:flex;gap:8px;align-items:center}
+.sheet .badges{grid-template-columns:repeat(5,minmax(0,1fr))}
+.numrow.col{flex-direction:column;align-items:flex-start;gap:6px}
+table.rec td,table.rec th{padding:2px 8px}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:4px;border:1px solid #90A4AE}
+#clLight .chip,#clObj .chip{font-size:var(--t3);padding:3px 10px}
+</style>
+</head>
+<body>
+<!-- ============================ 2 MARKUP ============================ -->
+<header>
+  <div>
+    <h1>Light</h1>
+    <div class="sub"><a class="home" href="https://school.taneski.com/science/g08/#physics" title="Back to Grade 8 science">← All Grade 8 science</a> · IB MYP 3 · Unit 2 Waves · with Marie</div>
+  </div>
+  <div class="grow"></div>
+  <div class="hbtns">
+    <button class="btn" id="guideBtn">📖 Marie's guide</button>
+    <button class="btn" id="soundBtn" aria-pressed="false" aria-label="Sound on or off">🔇 Sound</button>
+    <button class="btn" id="helpBtn" aria-label="How to use">? How to use</button>
+  </div>
+  <div class="credit">Biljana Taneska · Science teacher<br><a href="mailto:btaneska@vis.ac.at">btaneska@vis.ac.at</a></div>
+</header>
+
+<div class="keybar" aria-label="Key">
+  <span class="k"><i style="background:#E53935"></i>Light ray</span>
+  <span class="k"><i style="background:repeating-linear-gradient(90deg,#455A64 0 6px,transparent 6px 10px)"></i>Normal (at 90° to the surface)</span>
+  <span class="k"><b style="color:#1565C0">i</b> angle of incidence · <b style="color:#2E7D32">r</b> angle of reflection / refraction</span>
+  <span class="k hint">dotted words: tap for the meaning</span>
+  <div class="tools"><span class="sum" id="starSum">★ 0</span></div>
+</div>
+
+<main>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-refl" aria-selected="true" aria-controls="refl"><span class="ic">🪞</span>1<span class="full"> · Reflection</span><span class="tstar" data-ts="refl"></span></button>
+    <button class="tab" role="tab" id="tab-refr" aria-selected="false" aria-controls="refr"><span class="ic">🥤</span>2<span class="full"> · Refraction</span><span class="tstar" data-ts="refr"></span></button>
+    <button class="tab" role="tab" id="tab-tir" aria-selected="false" aria-controls="tir"><span class="ic">💎</span>3<span class="full"> · Total internal reflection</span><span class="tstar" data-ts="tir"></span></button>
+    <button class="tab" role="tab" id="tab-col" aria-selected="false" aria-controls="col"><span class="ic">🎨</span>4<span class="full"> · Colour</span><span class="tstar" data-ts="col"></span></button>
+    <button class="tab" role="tab" id="tab-rain" aria-selected="false" aria-controls="rain"><span class="ic">🌈</span>5<span class="full"> · Rainbow</span><span class="tstar" data-ts="rain"></span></button>
+    <button class="tab" role="tab" id="tab-test" aria-selected="false" aria-controls="test"><span class="ic">🏆</span>6<span class="full"> · Test yourself</span><span class="tstar" data-ts="test"></span></button>
+    <button class="tab" role="tab" id="tab-cert" aria-selected="false" aria-controls="cert"><span class="ic">🏅</span>7<span class="full"> · Certificate</span></button>
+  </div>
+
+  <!-- 1 REFLECTION -->
+  <section class="panel" id="refl" role="tabpanel" aria-labelledby="tab-refl">
+    <div class="spexbar" data-spex="refl"></div>
+    <div class="subsw" data-subs="refl">
+      <button class="chip" data-sub="rLaw" aria-pressed="true">🔦 Law of reflection</button>
+      <button class="chip" data-sub="rImage" aria-pressed="false">▶ Images in a mirror</button>
+      <button class="chip" data-sub="rDiff" aria-pressed="false">▶ Smooth or rough?</button>
+      <button class="chip" data-sub="rCheck" aria-pressed="false">✅ Check <span class="st" data-cs="refl"></span></button>
+    </div>
+    <div class="card fitcard" id="rLaw">
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="rlSvg" viewBox="0 0 640 380" data-maxw="840" aria-label="A ray box shines a ray at a plane mirror; drag the ray box to change the angle of incidence"></svg>
+          <div class="slider" style="width:100%;max-width:560px"><label for="rlI"><span>Angle of incidence i</span><span id="rlIv"></span></label><input type="range" id="rlI" min="0" max="80" step="1" value="30"></div></div>
+        <div class="fr">
+          <p class="read">Drag the ray box (or use the slider). Compare the angle of incidence <b>i</b> and the angle of reflection <b>r</b>. Then fill in the table from the workbook (p. 22).</p>
+          <div class="numrow col" id="rlBox"></div>
+          <div class="feedback" id="rlFb" aria-live="polite"></div>
+          <div id="rlAsk" hidden><p class="qlabel" style="margin-bottom:6px">So the law of reflection is…</p><div class="cats one" id="rlCats"></div><div class="feedback" id="rlFb2" aria-live="polite"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="rImage" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="rImageSvg" viewBox="0 0 640 400" data-maxw="860" aria-label="An object in front of a plane mirror; rays reflect into the eye and the brain sees an image behind the mirror"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="rImageSteps"></ol>
+          <div class="player hideq" id="rImageCtl"></div>
+          <div id="rImageAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="rImageQ"></p><div class="cats one" id="rImageCats"></div></div>
+          <div class="feedback" id="rImageFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="rDiff" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="rDiffSvg" viewBox="0 0 640 400" data-maxw="860" aria-label="Parallel rays reflect from a smooth mirror and from a rough surface"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="rDiffSteps"></ol>
+          <div class="player hideq" id="rDiffCtl"></div>
+          <div id="rDiffAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="rDiffQ"></p><div class="cats one" id="rDiffCats"></div></div>
+          <div class="feedback" id="rDiffFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="rCheck" hidden><div class="cb" data-check="refl"></div></div>
+  </section>
+
+  <!-- 2 REFRACTION -->
+  <section class="panel" id="refr" role="tabpanel" aria-labelledby="tab-refr" hidden>
+    <div class="spexbar" data-spex="refr"></div>
+    <div class="subsw" data-subs="refr">
+      <button class="chip" data-sub="fLab" aria-pressed="true">🔦 Refraction lab · 4 missions</button>
+      <button class="chip" data-sub="fWhy" aria-pressed="false">▶ Why does light bend?</button>
+      <button class="chip" data-sub="fPencil" aria-pressed="false">▶ The broken pencil</button>
+      <button class="chip" data-sub="fCheck" aria-pressed="false">✅ Check <span class="st" data-cs="refr"></span></button>
+    </div>
+    <div class="card fitcard" id="fLab">
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="flSvg" viewBox="0 0 640 400" data-maxw="840" aria-label="A ray of light crosses the boundary between air and a second material and bends"></svg></div>
+        <div class="fr">
+          <div class="slider"><label for="flI"><span>Angle of incidence i</span><span id="flIv"></span></label><input type="range" id="flI" min="0" max="80" step="1" value="40"></div>
+          <div class="mini" id="flMed"></div>
+          <div class="mini" id="flDir"></div>
+          <div class="readout" id="flRead"></div>
+          <div class="mission" id="flMission"></div>
+          <div class="feedback" id="flFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="fWhy" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="fWhySvg" viewBox="0 0 640 400" data-maxw="860" aria-label="A row of soldiers marches from a road onto mud at an angle; the row turns because one end slows down first"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="fWhySteps"></ol>
+          <div class="player hideq" id="fWhyCtl"></div>
+          <div id="fWhyAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="fWhyQ"></p><div class="cats one" id="fWhyCats"></div></div>
+          <div class="feedback" id="fWhyFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="fPencil" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="fPencilSvg" viewBox="0 0 640 400" data-maxw="860" aria-label="A pencil in a glass of water looks broken because light from the pencil refracts at the water surface"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="fPencilSteps"></ol>
+          <div class="player hideq" id="fPencilCtl"></div>
+          <div id="fPencilAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="fPencilQ"></p><div class="cats one" id="fPencilCats"></div></div>
+          <div class="feedback" id="fPencilFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="fCheck" hidden><div class="cb" data-check="refr"></div></div>
+  </section>
+
+  <!-- 3 TOTAL INTERNAL REFLECTION -->
+  <section class="panel" id="tir" role="tabpanel" aria-labelledby="tab-tir" hidden>
+    <div class="spexbar" data-spex="tir"></div>
+    <div class="subsw" data-subs="tir">
+      <button class="chip" data-sub="tLab" aria-pressed="true">🔦 Critical angle lab · 4 missions</button>
+      <button class="chip" data-sub="tUses" aria-pressed="false">▶ Optical fibres &amp; periscopes</button>
+      <button class="chip" data-sub="tCheck" aria-pressed="false">✅ Check <span class="st" data-cs="tir"></span></button>
+    </div>
+    <div class="card fitcard" id="tLab">
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="tlSvg" viewBox="0 0 640 400" data-maxw="840" aria-label="A ray inside a semicircular glass block hits the flat surface; above the critical angle it is totally internally reflected"></svg></div>
+        <div class="fr">
+          <div class="slider"><label for="tlI"><span>Angle of incidence i (inside the block)</span><span id="tlIv"></span></label><input type="range" id="tlI" min="0" max="80" step="0.5" value="20"></div>
+          <div class="mini" id="tlMed"></div>
+          <div class="readout" id="tlRead"></div>
+          <div class="ctlrow"><button class="chip" id="tlRec">📋 Record in the table</button></div>
+          <table class="rec" id="tlTable"></table>
+          <div class="mission" id="tlMission"></div>
+          <div class="feedback" id="tlFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="tUses" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="tUsesSvg" viewBox="0 0 640 400" data-maxw="860" aria-label="Light bounces along an optical fibre by total internal reflection; a periscope uses two prisms"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="tUsesSteps"></ol>
+          <div class="player hideq" id="tUsesCtl"></div>
+          <div id="tUsesAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="tUsesQ"></p><div class="cats one" id="tUsesCats"></div></div>
+          <div class="feedback" id="tUsesFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="tCheck" hidden><div class="cb" data-check="tir"></div></div>
+  </section>
+
+  <!-- 4 COLOUR -->
+  <section class="panel" id="col" role="tabpanel" aria-labelledby="tab-col" hidden>
+    <div class="spexbar" data-spex="col"></div>
+    <div class="subsw" data-subs="col">
+      <button class="chip" data-sub="cSee" aria-pressed="true">▶ How we see colour</button>
+      <button class="chip" data-sub="cLab" aria-pressed="false">💡 Coloured light lab · 5 questions</button>
+      <button class="chip" data-sub="cCheck" aria-pressed="false">✅ Check <span class="st" data-cs="col"></span></button>
+    </div>
+    <div class="card fitcard" id="cSee">
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="cSeeSvg" viewBox="0 0 640 400" data-maxw="860" aria-label="White light falls on objects; each object reflects some colours into the eye and absorbs the rest"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="cSeeSteps"></ol>
+          <div class="player hideq" id="cSeeCtl"></div>
+          <div id="cSeeAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="cSeeQ"></p><div class="cats one" id="cSeeCats"></div></div>
+          <div class="feedback" id="cSeeFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="cLab" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="clSvg" viewBox="0 0 640 380" data-maxw="840" aria-label="A lamp shines coloured light on an object; the reflected light reaches the eye"></svg></div>
+        <div class="fr">
+          <div class="mini" id="clLight"></div>
+          <div class="mini" id="clObj"></div>
+          <div class="read" id="clRead"></div>
+          <p class="qtext" id="clQ" style="text-align:left"></p>
+          <div class="cats" id="clCats"></div>
+          <div class="feedback" id="clFb" aria-live="polite"></div>
+          <div class="controls"><span class="dots" id="clDots"></span><button class="btn primary" id="clNext" hidden>Next →</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="cCheck" hidden><div class="cb" data-check="col"></div></div>
+  </section>
+
+  <!-- 5 RAINBOW -->
+  <section class="panel" id="rain" role="tabpanel" aria-labelledby="tab-rain" hidden>
+    <div class="spexbar" data-spex="rain"></div>
+    <div class="subsw" data-subs="rain">
+      <button class="chip" data-sub="wPrism" aria-pressed="true">🔺 Prism · dispersion</button>
+      <button class="chip" data-sub="wDrop" aria-pressed="false">▶ How a rainbow forms</button>
+      <button class="chip" data-sub="wCheck" aria-pressed="false">✅ Check <span class="st" data-cs="rain"></span></button>
+    </div>
+    <div class="card fitcard" id="wPrism">
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="wpSvg" viewBox="0 0 640 380" data-maxw="840" aria-label="White light enters a glass prism and splits into the colours of the spectrum"></svg></div>
+        <div class="fr">
+          <div class="slider"><label for="wpA"><span>Turn the ray box</span><span id="wpAv"></span></label><input type="range" id="wpA" min="30" max="70" step="1" value="50"></div>
+          <div class="mission" id="wpMission"></div>
+          <div class="feedback" id="wpFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="wDrop" hidden>
+      <div class="fit">
+        <div class="fl"><svg class="pic fitsvg" id="wDropSvg" viewBox="0 0 640 400" data-maxw="860" aria-label="Sunlight enters a raindrop, splits into colours, reflects off the back and leaves; many drops make a rainbow"></svg></div>
+        <div class="fr">
+          <ol class="steps hideq" id="wDropSteps"></ol>
+          <div class="player hideq" id="wDropCtl"></div>
+          <div id="wDropAsk" hidden><p class="qlabel" style="margin-bottom:6px" id="wDropQ"></p><div class="cats one" id="wDropCats"></div></div>
+          <div class="feedback" id="wDropFb" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card fitcard" id="wCheck" hidden><div class="cb" data-check="rain"></div></div>
+  </section>
+
+  <!-- 6 TEST YOURSELF -->
+  <section class="panel" id="test" role="tabpanel" aria-labelledby="tab-test" hidden>
+    <div class="spexbar" data-spex="test"></div>
+    <div class="card"><div class="cb" id="testBox"></div></div>
+  </section>
+
+  <!-- 7 CERTIFICATE -->
+  <section class="panel" id="cert" role="tabpanel" aria-labelledby="tab-cert" hidden>
+    <div class="spexbar" data-spex="cert"></div>
+    <div class="card">
+      <h2>My certificate</h2>
+      <div class="cb certwrap">
+        <label>Your name: <input class="word" id="certName" autocomplete="off" maxlength="40" style="max-width:300px"></label>
+        <div class="sheet" id="certSheet"></div>
+        <div class="controls">
+          <button class="btn primary" id="certPrint">🖨 Print my certificate</button>
+          <button class="btn" id="resetAll">↺ Start again (delete my progress)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- overlays -->
+<div class="overlay" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="box">
+    <h3 id="helpTitle">How to use this simulation</h3>
+    <ol>
+      <li><b>Marie</b> is your guide. <b>📖 Marie's guide</b> (top right) explains all the key words. <span class="w" data-w="dotted">Dotted</span> words: tap them for the meaning.</li>
+      <li><b>1 · Reflection</b>: the law of reflection, images in a mirror, smooth and rough surfaces.</li>
+      <li><b>2 · Refraction</b>: light bends when it goes into a new material. <b>3 · Total internal reflection</b>: the critical angle, optical fibres, periscopes.</li>
+      <li><b>4 · Colour</b>: how we see colours, coloured light on coloured objects. <b>5 · Rainbow</b>: a prism, and how raindrops make a rainbow.</li>
+      <li><b>Animations</b>: <b>👣 Step by step</b> plays one step at a time; <b>▶ Play all</b> plays everything, with a stop after each step.</li>
+      <li><b>✅ Check</b> (in tabs 1–5) has 3 quick questions. <b>6 · Test yourself</b> mixes everything (12 questions).</li>
+      <li><b>Wrong answer?</b> The first time you get a tip. The second time the simulation shows the answer.
+        Stars: right first time ★★★ · right after a tip ★★ · answer shown: no stars. Win 5 badges and print your
+        <b>7 · 🏅 Certificate</b>. Your progress is saved in this browser.</li>
+    </ol>
+    <h3>The physics</h3>
+    <ul>
+      <li><b>Reflection</b>: angle of incidence = angle of reflection (measured from the <b>normal</b>).</li>
+      <li><b>Refraction</b>: light changes speed in a new material and bends: <b>towards</b> the normal when it slows down (air → glass), <b>away</b> when it speeds up (glass → air).</li>
+      <li><b>Total internal reflection</b>: from a denser to a less dense material, when i is bigger than the <b>critical angle</b> (glass ≈ 42°).</li>
+      <li><b>Colour</b>: objects reflect some colours and absorb the rest. <b>Rainbow</b>: raindrops refract, reflect and disperse sunlight.</li>
+    </ul>
+    <p class="hint">The drawings are models: not to scale; in the prism and the raindrop the colours are spread out more than in real life so you can see them.</p>
+    <p style="text-align:right"><button class="btn primary" data-close="help">Close</button></p>
+  </div>
+</div>
+
+<div class="overlay" id="present" role="dialog" aria-modal="true" aria-label="Marie's guide">
+  <div class="box">
+    <div class="spexbar" data-spex="present"></div>
+    <div id="presentSlide"></div>
+    <div class="slidenav">
+      <button class="btn" id="pPrev">← Back</button>
+      <span class="pg" id="pPg"></span>
+      <button class="btn primary" id="pNext">Next →</button>
+      <button class="btn" data-close="present">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<div id="printArea"></div>
+
+<footer>Reflection: i = r. Refraction: slower → towards the normal. Total internal reflection: i &gt; critical angle. Colour: objects reflect their own colour.</footer>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const TEACHER = /[?&#]teacher\b/i.test(location.search + location.hash);   // teacher preview
+
+  /* ============================ 3 CONFIG ============================ */
+  const PRAISE = "You really understand light.";
+  const Q = (id, em, text, opts, tip, why) => ({ id, em, text, ans: "a", opts: opts.map((o, i) => [String.fromCharCode(97 + i), o]), tip, why });
+  const CHECKS = {
+    refl: [
+      Q("c1", "🪞", "The law of reflection says…", ["angle of incidence = angle of reflection", "angle of incidence = 90°", "light always reflects straight back", "the reflected ray is always vertical"], "Compare i and r in the lab.", "<b>i = r</b>, both measured from the normal."),
+      Q("c2", "📐", "The angles are measured from…", ["the normal: a line at 90° to the surface", "the mirror surface", "the floor", "the eye"], "The dashed line.", "Always from the <b>normal</b> (at 90° to the surface)."),
+      Q("c3", "🚑", "Why is AMBULANCE written backwards on the front of an ambulance?", ["Images in a mirror are laterally inverted, so drivers read it the right way in their mirror", "It is a mistake", "To look modern", "Because light travels backwards"], "Look in the rear-view mirror.", "A plane mirror swaps left and right (<b>lateral inversion</b>)."),
+    ],
+    refr: [
+      Q("c1", "🥤", "What is refraction?", ["The bending of light when it goes into a different material", "Light bouncing off a mirror", "Light being absorbed", "Light splitting into sound"], "Think of the pencil in water.", "<b>Refraction</b> = bending of a wave as it enters a new medium (because its speed changes)."),
+      Q("c2", "🐢", "Light goes from air into glass. It…", ["slows down and bends towards the normal", "speeds up and bends towards the normal", "slows down and bends away from the normal", "does not change"], "Glass is optically denser.", "Into a denser material: <b>slower</b> → bends <b>towards</b> the normal."),
+      Q("c3", "📏", "A ray hits glass along the normal (i = 0°). It…", ["goes straight on without bending", "bends towards the normal", "bends away from the normal", "reflects completely"], "There is no angle to bend from.", "At i = 0° the ray <b>doesn't bend</b> (it still slows down)."),
+    ],
+    tir: [
+      Q("c1", "💎", "The critical angle of glass is about…", ["42°", "90°", "10°", "60°"], "Remember the lab.", "Glass: about <b>42°</b> (water about 49°)."),
+      Q("c2", "🔁", "Total internal reflection can happen when light goes from…", ["glass into air", "air into glass", "air into water", "air into air"], "From denser to less dense.", "Only from a <b>denser</b> to a <b>less dense</b> material, e.g. glass → air."),
+      Q("c3", "🌐", "Which uses total internal reflection?", ["Optical fibres for the internet", "A loudspeaker", "A microwave oven", "A thermometer"], "Light trapped inside glass.", "<b>Optical fibres</b> (also endoscopes, periscopes, binoculars)."),
+    ],
+    col: [
+      Q("c1", "🍎", "A red apple looks red in white light because it…", ["reflects red light and absorbs the other colours", "absorbs red light", "makes its own red light", "reflects all colours"], "We see the colour that reaches our eye.", "It <b>reflects red</b> and absorbs the rest."),
+      Q("c2", "🍃", "A green leaf in RED light looks…", ["black", "green", "red", "white"], "Is there any green light to reflect?", "Red light only: the leaf absorbs it and reflects nothing → <b>black</b>."),
+      Q("c3", "⬜", "White paper looks white because it…", ["reflects all colours of light", "absorbs all colours", "reflects only white", "makes light"], "White light = all colours.", "White objects <b>reflect all colours</b>; black objects absorb all."),
+    ],
+    rain: [
+      Q("c1", "🔺", "White light splits into colours in a prism. This is called…", ["dispersion", "reflection", "diffusion", "total internal reflection"], "Dis-perse = spread out.", "<b>Dispersion</b>: each colour is refracted by a different amount."),
+      Q("c2", "🟣", "Which colour is refracted the most?", ["Violet", "Red", "Green", "Yellow"], "Shortest wavelength.", "<b>Violet</b> bends the most, <b>red</b> the least."),
+      Q("c3", "🌈", "To see a rainbow you need…", ["the Sun behind you and raindrops in front of you", "the Sun in front of you", "no Sun at all", "a mirror"], "Light comes back towards you from the drops.", "Sunlight from <b>behind</b> you is refracted and reflected by raindrops <b>in front</b> of you."),
+    ],
+  };
+  const QBANK = [
+    Q("t1", "🪞", "A ray hits a mirror with an angle of incidence of 35°. The angle of reflection is…", ["35°", "55°", "70°", "90°"], "i = r", "<b>35°</b>: i = r."),
+    Q("t2", "📐", "The normal is…", ["a line at 90° to the surface where the ray hits", "the surface of the mirror", "the reflected ray", "a normal ray of light"], "Dashed line.", "A line at <b>90°</b> to the surface."),
+    Q("t3", "👤", "Your image in a plane mirror is…", ["the same size, as far behind the mirror as you are in front, laterally inverted", "bigger and upside down", "smaller and on the mirror surface", "upside down"], "Plane mirror images.", "Same size, same distance behind, <b>laterally inverted</b>."),
+    Q("t4", "📄", "Why can't you see your face in a sheet of paper?", ["Its rough surface scatters light in all directions (diffuse reflection)", "Paper absorbs all light", "Paper is transparent", "Paper makes its own light"], "Smooth or rough?", "<b>Diffuse reflection</b>: no clear image."),
+    Q("t5", "🥤", "A pencil in water looks broken because of…", ["refraction at the water surface", "reflection", "dispersion", "absorption"], "Light changes speed.", "<b>Refraction</b>: light bends as it leaves the water."),
+    Q("t6", "🐢", "Light bends when it enters glass because…", ["its speed changes", "glass is cold", "glass is a mirror", "its colour changes"], "300 000 → 200 000 km/s.", "Its <b>speed</b> changes (it slows down)."),
+    Q("t7", "↗️", "Light goes from glass into air at 20°. It bends…", ["away from the normal", "towards the normal", "not at all", "back into the glass"], "It speeds up.", "Into a less dense material: <b>away</b> from the normal."),
+    Q("t8", "💎", "At the critical angle the refracted ray…", ["runs along the boundary (r = 90°)", "goes straight down", "disappears into the glass", "reflects at 0°"], "Just before total internal reflection.", "At the critical angle, <b>r = 90°</b>: along the surface."),
+    Q("t9", "🔁", "Light in glass hits the surface at 60° (critical angle 42°). It…", ["is totally internally reflected", "refracts out into the air", "slows down", "splits into colours"], "60° > 42°.", "i > critical angle → <b>total internal reflection</b>."),
+    Q("t10", "🩺", "An endoscope lets doctors see inside the body using…", ["optical fibres (total internal reflection)", "X-rays", "sound waves", "a microphone"], "Bendy glass fibres.", "A bundle of <b>optical fibres</b>: total internal reflection."),
+    Q("t11", "🍌", "A yellow banana reflects red and green light. In BLUE light it looks…", ["black", "yellow", "blue", "white"], "Can it reflect blue?", "No blue reflected → <b>black</b>."),
+    Q("t12", "⚫", "Black objects look black because they…", ["absorb all colours of light", "reflect all colours", "reflect black light", "are cold"], "Nothing reflected.", "They <b>absorb all</b> colours (and warm up in the Sun)."),
+    Q("t13", "🔺", "In a prism, which colour bends the least?", ["Red", "Violet", "Blue", "Green"], "Longest wavelength.", "<b>Red</b>: least refracted."),
+    Q("t14", "🌈", "The order of colours in a rainbow (from the top) is…", ["red, orange, yellow, green, blue, indigo, violet", "violet, indigo, blue, green, yellow, orange, red", "green first, then red", "random"], "ROYGBIV.", "<b>ROYGBIV</b>, red on the outside (top)."),
+    Q("t15", "💧", "In a raindrop, sunlight is…", ["refracted, reflected at the back, and refracted again", "only reflected", "only absorbed", "turned into sound"], "Three things happen.", "<b>Refraction → reflection → refraction</b>, with dispersion."),
+    Q("t16", "👀", "We see objects that don't make their own light because…", ["they reflect light into our eyes", "our eyes send out light", "they are hot", "light goes around them"], "Light must reach the eye.", "They <b>reflect light into our eyes</b>."),
+  ];
+  const FIRST_ROUND = ["t1", "t3", "t4", "t5", "t6", "t7", "t9", "t10", "t11", "t13", "t15", "t16"];
+  const WORDS = {
+    normal: "A line drawn at 90° (a right angle) to a surface, where the ray hits it. Angles are measured from the normal.",
+    "angle of incidence": "The angle between the incoming ray and the normal.", "angle of reflection": "The angle between the reflected ray and the normal.",
+    "angle of refraction": "The angle between the refracted ray and the normal.",
+    "laterally inverted": "Swapped left to right (but not upside down), like your image in a mirror.",
+    virtual: "A virtual image is where light only SEEMS to come from: you can't catch it on a screen.",
+    specular: "Specular reflection: from a smooth surface, all rays reflect the same way → a clear image.",
+    diffuse: "Diffuse reflection: from a rough surface, rays scatter in all directions → no image.",
+    refraction: "The bending of light when it goes into a different material, because its speed changes.",
+    medium: "The material light travels through: air, water, glass…",
+    "optically denser": "A material in which light travels more slowly (e.g. glass compared with air).",
+    "critical angle": "The angle of incidence at which the refracted ray runs along the boundary (r = 90°). Glass ≈ 42°.",
+    "total internal reflection": "When ALL the light reflects back inside a denser material because i is bigger than the critical angle.",
+    "optical fibre": "A thin, bendy rod of very pure glass that carries light by total internal reflection.",
+    absorb: "Take in light (the light's energy is changed, e.g. into heat).", absorbs: "Takes in light (the light's energy is changed, e.g. into heat).",
+    reflect: "Bounce light back.", reflects: "Bounces light back.",
+    dispersion: "Splitting white light into its colours, because each colour is refracted by a different amount.",
+    spectrum: "The colours of white light in order: red, orange, yellow, green, blue, indigo, violet (ROYGBIV).",
+    dotted: "Like this one! Tap any dotted word to see what it means.",
+  };
+
+    /* ============================ 4 ENGINE ============================ */
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs = {}, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const bigger = (n) => (n >= 20 ? n : n <= 13 ? 16 : n <= 15 ? 17 : 18);   // letters in the pictures (teacher, 31 Oct 2026); emoji and big numbers stay
+  const txt = (parent, x, y, s, attrs = {}) => { const t = el("text", { x, y, ...attrs }, parent); if (attrs["font-size"]) t.setAttribute("font-size", bigger(+attrs["font-size"])); t.textContent = s; return t; };
+  const h = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+  const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const reduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // ANIM.k: the step player slows moves down (1.5) or fast-forwards earlier steps for ↺ Replay step (0)
+  const ANIM = { k: 1 };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms * ANIM.k));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // tween: calls f(t) with t from 0 to 1 over ms milliseconds
+  function tween(ms, f) {
+    return new Promise((res) => {
+      if (reduced()) { f(1); return res(); }
+      ms *= ANIM.k;
+      if (ms <= 0) { requestAnimationFrame(() => { f(1); res(); }); return; }
+      const t0 = performance.now();
+      const step = (now) => { const t = Math.min(1, (now - t0) / ms); f(t); if (t < 1) requestAnimationFrame(step); else res(); };
+      requestAnimationFrame(step);
+    });
+  }
+  const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const pathD = (pts) => "M" + pts.map((p) => p.join(" ")).join(" L");
+
+  /* Marie, the guide (same drawing as in the Grade 7 simulations) */
+  const SPEX = `<svg class="spex" viewBox="0 0 100 100" data-mood="talk" aria-hidden="true">
+    <circle cx="50" cy="50" r="49" fill="#DCE3EA"/>
+    <path d="M24 47 Q20 15 50 13 Q80 14 77 47 L78 63 Q73 67 68 60 L32 60 Q27 66 22 61Z" fill="#3B2A22"/>
+    <path d="M10 100 Q12 76 50 71 Q88 76 90 100Z" fill="#7F8C6B"/>
+    <rect x="44.5" y="60" width="11" height="13" rx="3" fill="#E6BFA3"/>
+    <path d="M41 71 L50 86 L35 82Z" fill="#8E9B79" stroke="#6B775A" stroke-width="1"/><path d="M59 71 L50 86 L65 82Z" fill="#8E9B79" stroke="#6B775A" stroke-width="1"/>
+    <circle cx="50" cy="93" r="1.6" fill="#A1887F"/>
+    <circle cx="29.5" cy="47" r="4" fill="#E6BFA3"/><circle cx="70.5" cy="47" r="4" fill="#E6BFA3"/><circle cx="29.3" cy="52.5" r="1.4" fill="#26A69A"/>
+    <ellipse cx="50" cy="45" rx="20.5" ry="23" fill="#F0CDB4"/>
+    <path d="M29.5 41 Q29 20 45 18.5 Q63 16.5 72 30 Q74 38 72.5 47 Q67 34 57 31 Q49 29 45 25.5 Q39 31 29.5 41Z" fill="#3B2A22"/>
+    <path d="M44.5 19.5 Q47 23 45.5 27" stroke="#A8A29E" stroke-width="1.6" fill="none"/><path d="M50 21 Q63 21 70 32" stroke="#5A463C" stroke-width="1.2" fill="none"/>
+    <circle cx="37" cy="54" r="3.3" fill="#F48FB1" opacity=".35"/><circle cx="63" cy="54" r="3.3" fill="#F48FB1" opacity=".35"/>
+    <g class="brow" stroke="#3B2A22" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M35 35.5 q5 -2.5 10 -0.5"/><path d="M55 35 q5 -2 10 0.5"/></g>
+    <circle cx="41" cy="44" r="2.2" fill="#4E342E"/><circle cx="59" cy="44" r="2.2" fill="#4E342E"/>
+    <path d="M50 46 q-2.2 5 0 6.2" stroke="#D49F82" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <rect class="lens" x="32" y="37.5" width="16.5" height="13.5" rx="6" stroke="#B98A70" stroke-width="1.2"/>
+    <rect class="lens" x="51.5" y="37.5" width="16.5" height="13.5" rx="6" stroke="#B98A70" stroke-width="1.2"/>
+    <path d="M48.5 42 q1.5 -1.6 3 0 M32 41 L28 40 M68 41 L72 40" stroke="#B98A70" stroke-width="1.1" fill="none"/>
+    <ellipse class="m m-talk" cx="50" cy="58.5" rx="3.6" ry="2.6" fill="#B5545C"/>
+    <path class="m m-happy" d="M43 56.5 Q50 63.5 57 56.5Z" fill="#B5545C"/>
+    <path class="m m-think" d="M45.5 59 h8" stroke="#B5545C" stroke-width="2" stroke-linecap="round"/>
+    <circle class="m m-wow" cx="50" cy="59" r="3.2" fill="#B5545C"/>
+    <path class="m m-hmm" d="M44 59.5 q3 -2.2 6 0 t6 0" stroke="#B5545C" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>`;
+  function spexBar(name) {
+    const bar = document.querySelector(`[data-spex="${name}"]`);
+    if (bar && !bar.firstChild) bar.innerHTML = SPEX + `<div class="bubble" aria-live="polite"></div>`;
+    return bar;
+  }
+  function say(name, html, mood = "talk", cls = "") {
+    const bar = spexBar(name); if (!bar) return;
+    bar.querySelector(".spex").dataset.mood = mood;
+    const b = bar.querySelector(".bubble"); b.className = "bubble" + (cls ? " " + cls : ""); b.innerHTML = html;
+  }
+
+  /* sound: off by default; tiny tones made in the browser */
+  let actx = null;
+  function beep(f, d, type = "sine", v = 0.06, when = 0) {
+    if (!P.sound || ANIM.k === 0) return;   // silent while fast-forwarding
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + when;
+      o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + 0.02);
+    } catch (e) {}
+  }
+  const SND = {
+    zap: () => beep(880, 0.08, "square", 0.03),
+    pop: () => beep(520, 0.07, "sine", 0.05),
+    star: () => { beep(660, 0.12); beep(990, 0.18, "sine", 0.06, 0.1); },
+    tip: () => beep(250, 0.22, "triangle", 0.07),
+    badge: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.18, "sine", 0.06, i * 0.11)),
+  };
+
+  /* progress: stars, badges – saved in this browser */
+  const STORE = "g8-light-v1";
+  const TABK = ["refl", "refr", "tir", "col", "rain", "test"];
+  const P = { stars: Object.fromEntries(TABK.map((t) => [t, {}])), done: {}, badges: {}, name: "", sound: false, seenIntro: false, testRounds: 0 };
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(P)); } catch (e) {} }
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORE) || "{}");
+      for (const k in d) if (k in P) P[k] = d[k];
+      for (const t of TABK) P.stars[t] = P.stars[t] || {};
+      P.done = P.done || {};
+    } catch (e) {}
+  }
+  const starsOf = (st) => (st.revealed ? 0 : st.mistakes ? 2 : 3);
+  const starsHTML = (n, of = 3) => `<span class="stars" aria-label="${n} stars">${"★".repeat(n)}<span class="off">${"★".repeat(Math.max(0, of - n))}</span></span>`;
+  const tabStars = (t) => Object.values(P.stars[t]).reduce((s, n) => s + n, 0);
+  const has = (t, id) => id in P.stars[t];
+  const all = (t, list, pre) => list.every((c) => has(t, pre + c.id));
+  const BADGES = [
+    { id: "refl", em: "🪞", name: "Mirror master", how: "the law, images, smooth and rough", got: () => ["law", "lawq", "image", "diff"].every((k) => has("refl", k)) },
+    { id: "refr", em: "🥤", name: "Light bender", how: "4 refraction missions, why it bends, the pencil", got: () => all("refr", FM, "") && has("refr", "why") && has("refr", "pencil") },
+    { id: "tir", em: "💎", name: "Fibre engineer", how: "4 critical-angle missions, fibres and periscopes", got: () => all("tir", TM, "") && has("tir", "uses") },
+    { id: "col", em: "🎨", name: "Colour detective", how: "how we see colour, 5 coloured-light questions", got: () => has("col", "see") && all("col", CQ, "cq-") },
+    { id: "rain", em: "🌈", name: "Rainbow maker", how: "3 prism missions, how a rainbow forms", got: () => all("rain", WM, "") && has("rain", "drop") },
+  ];
+    function toast(msg) { const t = $("toast"); t.innerHTML = msg; t.classList.remove("on"); void t.offsetWidth; t.classList.add("on"); clearTimeout(toast.k); toast.k = setTimeout(() => t.classList.remove("on"), 3200); }
+  let curTab = "refl";
+  function refreshStars() {
+    let total = 0;
+    for (const t in P.stars) { const n = tabStars(t); total += n; const s = document.querySelector(`[data-ts="${t}"]`); if (s) s.textContent = n ? "★" + n : ""; }
+    $("starSum").textContent = "★ " + total;
+    for (const t in CHECKS) {
+      const n = CHECKS[t].reduce((s, q) => s + (P.stars[t]["chk-" + q.id] ?? 0), 0), any = CHECKS[t].some((q) => has(t, "chk-" + q.id));
+      const c = document.querySelector(`[data-cs="${t}"]`); if (c) c.textContent = any ? "★" + n : "";
+    }
+    for (const b of BADGES) if (!P.badges[b.id] && b.got()) {
+      P.badges[b.id] = new Date().toISOString().slice(0, 10);
+      toast(`${b.em} New badge: <b>${b.name}</b>!`); SND.badge();
+      if (curTab !== "cert") setTimeout(() => say(curTab, `${b.em} You won the <b>${b.name}</b> badge! See 🏅 Certificate.`, "happy", "good"), 900);
+    }
+    save();
+  }
+  function addStars(tab, id, n) {
+    P.stars[tab][id] = Math.max(P.stars[tab][id] ?? -1, n);
+    if (n) SND.star();
+    refreshStars();
+  }
+  function fbSet(e, cls, html) { e.className = "feedback " + cls; e.innerHTML = html; }
+
+  /* questions: 1st wrong → a tip, 2nd wrong → the answer is shown.
+     opts = [value, html] makes buttons in box; or items = existing elements with data-v (e.g. the body labels) */
+  const setDis = (b, v) => { if ("disabled" in b) b.disabled = v; else if (v) b.setAttribute("data-dis", ""); else b.removeAttribute("data-dis"); };
+  const isDis = (b) => ("disabled" in b ? b.disabled : b.hasAttribute("data-dis"));
+  function ask({ box, fb, opts, items, correct, tip, answer, good, cls = "cat", spex, onDone }) {
+    const st = { mistakes: 0, revealed: false, done: false };
+    let btns;
+    if (items) { btns = items; btns.forEach((b) => { setDis(b, false); b.classList.remove("right", "wrong"); }); box.classList.add("ask"); }
+    else { box.replaceChildren(); btns = opts.map(([v, html]) => { const b = h(`<button class="${cls}" data-v="${v}">${html}</button>`); box.appendChild(b); return b; }); }
+    btns.forEach((b) => {
+      b.onclick = () => { if (!isDis(b)) pick(b.dataset.v, b); };
+      b.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && !("disabled" in b)) { e.preventDefault(); b.onclick(); } };
+    });
+    function finish() { st.done = true; box.classList.remove("ask"); btns.forEach((b) => setDis(b, true)); onDone && onDone(st); }
+    function pick(v, b) {
+      if (st.done) return;
+      if (correct.includes(v)) {
+        b.classList.add("right");
+        fbSet(fb, "good", `✔ ${typeof good === "function" ? good(v) : good}`);
+        spex && say(spex, st.mistakes ? "Yes! You got it after the tip. ★★" : "Brilliant – right first time! ★★★", "happy", "good");
+        return finish();
+      }
+      st.mistakes++; b.classList.add("wrong"); setDis(b, true); SND.tip();
+      if (st.mistakes === 1) { fbSet(fb, "tip", "💡 Tip: " + (typeof tip === "function" ? tip(v) : tip)); spex && say(spex, "Hmm, not quite. Read my tip and try again!", "hmm", "tip"); }
+      else {
+        st.revealed = true;
+        btns.forEach((x) => correct.includes(x.dataset.v) && x.classList.add("right"));
+        fbSet(fb, "ans", "The answer: " + answer);
+        spex && say(spex, "Here is the answer – read why, and you'll get the next one!", "think", "ans");
+        finish();
+      }
+    }
+    return st;
+  }
+
+  /* drag, or tap then tap (as in the Salt naming simulation) */
+  let SEL = null;
+  function unselect() { if (SEL) SEL.classList.remove("sel"); SEL = null; }
+  function pickable(tile, slotSel, drop) {
+    tile.addEventListener("click", (e) => {
+      if (tile.dataset.dragged) { delete tile.dataset.dragged; e.stopPropagation(); return; }
+      if (tile.dataset.locked) return;
+      e.stopPropagation();
+      const same = SEL === tile; unselect();
+      if (!same) { SEL = tile; tile.classList.add("sel"); tile._drop = drop; }
+    });
+    tile.addEventListener("pointerdown", (e) => {
+      if (e.button > 0 || tile.dataset.locked) return;
+      const sx = e.clientX, sy = e.clientY;
+      let ghost = null, hot = null;
+      try { tile.setPointerCapture(e.pointerId); } catch (er) {}
+      const at = (x, y) => { const t = document.elementFromPoint(x, y); const s = t && t.closest(slotSel); return s && !s.classList.contains("full") ? s : null; };
+      const move = (ev) => {
+        if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) {
+          ghost = tile.cloneNode(true); ghost.classList.add("drag-ghost"); ghost.classList.remove("sel");
+          ghost.style.width = tile.offsetWidth + "px";
+          document.body.appendChild(ghost); tile.classList.add("lifting");
+        }
+        if (!ghost) return;
+        ghost.style.left = ev.clientX + "px"; ghost.style.top = ev.clientY + "px";
+        const s = at(ev.clientX, ev.clientY);
+        if (s !== hot) { hot && hot.classList.remove("hot"); hot = s; hot && hot.classList.add("hot"); }
+      };
+      const up = (ev) => {
+        tile.removeEventListener("pointermove", move); tile.removeEventListener("pointerup", up); tile.removeEventListener("pointercancel", up);
+        if (!ghost) return;
+        tile.dataset.dragged = "1"; setTimeout(() => delete tile.dataset.dragged, 0);
+        ghost.remove(); tile.classList.remove("lifting"); hot && hot.classList.remove("hot");
+        const s = ev.type === "pointerup" && at(ev.clientX, ev.clientY);
+        if (s) { unselect(); drop(tile, s); }
+      };
+      tile.addEventListener("pointermove", move); tile.addEventListener("pointerup", up); tile.addEventListener("pointercancel", up);
+    });
+  }
+  // a tapped slot receives the selected tile
+  document.addEventListener("click", (e) => {
+    const s = e.target.closest(".slot");
+    if (s && SEL && !s.classList.contains("full") && SEL._drop && SEL._slots && SEL._slots.includes(s)) { const t = SEL; unselect(); t._drop(t, s); }
+  });
+  const shakeEl = (e) => { e.classList.remove("shake", "bounce"); void e.offsetWidth; e.classList.add(e.classList.contains("tile") ? "bounce" : "shake"); setTimeout(() => e.classList.remove("shake", "bounce"), 450); };
+
+  /* a drop task: tiles go into slots.
+     fits(tile, slot) → true if right. mode "task": one tip for the whole task, the 2nd mistake fills everything in;
+     mode "tile": each tile has its own tip → answer (stars per tile). */
+  function dropTask({ tiles, slots, fits, home, place, tip, fb, spex, mode = "task", onTile, onDone }) {
+    const st = { mistakes: 0, revealed: false, done: false };
+    const left = new Set(tiles);
+    for (const t of tiles) {
+      t._st = { mistakes: 0, revealed: false };
+      t._slots = slots;
+      pickable(t, slots.map((s) => "#" + s.id).join(","), drop);
+    }
+    function lock(t, s, shown) {
+      t.dataset.locked = "1"; t.classList.remove("sel"); t.classList.add(shown ? "shown" : "locked");
+      place(t, s); left.delete(t);
+      if (onTile) onTile(t, s);
+      if (!left.size || ![...left].some((x) => home(x))) finishAll();
+    }
+    function finishAll() { if (st.done) return; st.done = true; onDone && onDone(st); }
+    function revealAll() { st.revealed = true; for (const t of [...left]) { const s = home(t); if (s) lock(t, s, true); } }
+    function drop(t, s) {
+      if (st.done || t.dataset.locked) return;
+      if (fits(t, s)) {
+        SND.pop(); lock(t, s, false);
+        if (mode === "task" && !st.done) fb && fbSet(fb, "good", "✔ Right!");
+        return;
+      }
+      SND.tip(); shakeEl(s); shakeEl(t);
+      if (mode === "tile") {
+        t._st.mistakes++;
+        if (t._st.mistakes === 1) { fbSet(fb, "tip", "💡 Tip: " + tip(t, s)); spex && say(spex, "Hmm, not quite. Read my tip and try again!", "hmm", "tip"); }
+        else { t._st.revealed = true; const hs = home(t); fbSet(fb, "ans", "The answer: " + tip(t, s, true)); spex && say(spex, "I've put that one in the right place for you.", "think", "ans"); lock(t, hs, true); }
+        return;
+      }
+      st.mistakes++;
+      if (st.mistakes === 1) { fbSet(fb, "tip", "💡 Tip: " + tip(t, s)); spex && say(spex, "Hmm, not quite. Read my tip and try again!", "hmm", "tip"); }
+      else { revealAll(); fbSet(fb, "ans", "The answer is shown: the blue cards were placed for you. Read them carefully!"); spex && say(spex, "Here is the answer – read it, and you'll get the next one!", "think", "ans"); }
+    }
+    return st;
+  }
+
+  /* a short quiz (Checks and Test yourself): one question at a time, tip → answer */
+  function quiz({ root, tab, list, prefix, spex, title, onEnd, again }) {
+    let qi = 0; const QR = [];
+    root.innerHTML = `<div class="qhead"><h2></h2><div class="dots"></div></div><div class="qbody"></div><div class="feedback" aria-live="polite"></div>
+      <div class="controls"><button class="btn primary" hidden>Next question →</button></div>`;
+    const [hd, dots, body, fb, next] = [root.querySelector("h2"), root.querySelector(".dots"), root.querySelector(".qbody"), root.querySelector(".feedback"), root.querySelector(".btn")];
+    const paint = () => { dots.innerHTML = list.map((_, k) => { const r = QR[k]; return `<span class="dot${k === qi ? " now" : ""}${r ? (r.n > 0 ? " done" : " zero") : ""}">${k + 1}</span>`; }).join(""); };
+    function loadQ() {
+      const q = list[qi];
+      hd.textContent = `${title} · question ${qi + 1} of ${list.length}`; paint();
+      fb.className = "feedback"; fb.innerHTML = ""; next.hidden = true; body.replaceChildren();
+      body.appendChild(h(`<div class="qpic"><div class="em">${q.em}</div><p class="qtext">${q.text}</p></div>`));
+      const box = h(`<div class="cats"></div>`); body.appendChild(box);
+      const right = q.opts.find(([v]) => v === q.ans)[1];
+      ask({ box, fb, spex, opts: shuffle(q.opts), correct: [q.ans], tip: q.tip, answer: `<b>${right}</b>. ${q.why}`, good: q.why,
+        onDone: (st) => { const n = starsOf(st); QR[qi] = { label: q.text, n }; paint();
+          if (prefix) addStars(tab, prefix + q.id, n);
+          next.hidden = false; next.textContent = qi < list.length - 1 ? "Next question →" : "See my result →"; next.focus({ preventScroll: true }); } });
+    }
+    next.addEventListener("click", () => { if (qi < list.length - 1) { qi++; loadQ(); } else end(); });
+    function end() {
+      const right = QR.filter((r) => r.n === 3).length, stars = QR.reduce((s, r) => s + r.n, 0), max = list.length * 3;
+      root.innerHTML = `<h2 style="color:var(--navy)">${title} · your result</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:end"><div><div class="score">${right}/${list.length}</div><div class="hint">right first time</div></div>
+        <div><div class="score" style="color:var(--star)">★ ${stars}</div><div class="hint">stars out of ${max}</div></div></div>
+        <p>${stars >= max * 0.9 ? "Outstanding! " + PRAISE : stars >= max * 0.66 ? "Well done! Look again at the questions without ★★★." : "Good try! Read Marie's guide (📖, top right), then play again."}</p>
+        <ul class="review">${QR.map((r, k) => `<li><span>${k + 1}. ${r.label}</span>${starsHTML(r.n)}</li>`).join("")}</ul>
+        <div class="controls"><button class="btn primary">${again}</button></div>`;
+      root.querySelector(".btn").addEventListener("click", () => onEnd(true));
+      onEnd(false, stars);
+    }
+    loadQ();
+  }
+  function runCheck(tab) {
+    const root = document.querySelector(`[data-check="${tab}"]`);
+    quiz({ root, tab, list: CHECKS[tab], prefix: "chk-", spex: tab, title: "Check", again: "↺ Try the Check again",
+      onEnd: (restart, stars) => { if (restart) runCheck(tab); else say(tab, `Check finished: <b>★ ${stars}</b> out of 9!`, "happy", "good"); } });
+  }
+
+
+  /* ============================ STEP PLAYER ============================ */
+  // every numbered-step animation: "👣 Step by step" (Next step ▶ · ↺ Replay step) or "▶ Play all" (slower, a 3 s stop after each step, ⏸ Pause)
+  const SLOW = 1.5, STOP_MS = 3000;
+  function stepper(o) {
+    // o: { host, list, steps: [async (ctx) => …], start: () => ctx, end(ctx), first, playLabel, nextLabel(i), onBusy(b), hold }
+    const host = $(o.host), n = o.steps.length;
+    host.innerHTML = `<div class="mini modesw" role="group" aria-label="How to watch"><button class="chip" data-m="step">👣 Step by step</button><button class="chip" data-m="play">▶ Play all</button></div>
+      <div class="controls"><button class="btn primary" data-b="go"></button><button class="btn" data-b="two"></button></div><div class="stepn" aria-live="polite"></div>`;
+    const go = host.querySelector('[data-b="go"]'), two = host.querySelector('[data-b="two"]'), num = host.querySelector(".stepn");
+    const S = { mode: "step", i: 0, ctx: null, busy: false, playing: false, stopReq: false, held: false };
+    const mark = (k) => { if (o.list) [...$(o.list).children].forEach((x, j) => { x.classList.toggle("on", j === k); x.classList.toggle("done", j < k); }); };
+    const busy = (b) => { S.busy = b; if (o.onBusy) o.onBusy(b); paint(); };
+    function paint() {
+      host.querySelectorAll(".modesw .chip").forEach((c) => { c.setAttribute("aria-pressed", c.dataset.m === S.mode); c.disabled = S.busy && c.dataset.m !== S.mode; });
+      if (S.mode === "step") {
+        go.textContent = S.i === 0 ? o.first : S.i >= n ? "↺ Start again" : (o.nextLabel && o.nextLabel(S.i)) || "Next step ▶";
+        go.disabled = S.busy; two.textContent = "↺ Replay step"; two.disabled = S.busy || S.i === 0;
+      } else if (!S.playing) {
+        go.textContent = S.i === 0 ? o.playLabel : S.i >= n ? "↺ Play again" : "▶ Go on"; go.disabled = false;
+        two.textContent = "⏸ Pause"; two.disabled = true;
+      } else {
+        go.textContent = S.held ? "▶ Go on" : o.playLabel; go.disabled = !S.held;
+        two.textContent = S.stopReq ? "⏸ Stopping after this step…" : "⏸ Pause"; two.disabled = S.held || S.stopReq;
+      }
+    }
+    function reset() {
+      if (S.ctx && S.ctx.stop) S.ctx.stop();
+      S.ctx = o.start(); S.i = 0; S.playing = S.stopReq = S.held = false; mark(-1); num.textContent = ""; paint();
+    }
+    async function run(k) {
+      mark(k); num.textContent = `Step ${k + 1} of ${n}`;
+      ANIM.k = SLOW;
+      try { await o.steps[k](S.ctx); } finally { ANIM.k = 1; }
+      S.i = k + 1;
+      if (S.i >= n) { mark(n); num.textContent = `✔ All ${n} steps`; o.end(S.ctx); }
+    }
+    async function next() {
+      if (S.busy) return;
+      if (S.i >= n) reset();
+      busy(true); await run(S.i); busy(false);
+    }
+    async function replay() {   // redraw, fast-forward the earlier steps, then play the last step again
+      if (S.busy || S.i === 0) return;
+      const k = S.i - 1; busy(true);
+      if (S.ctx && S.ctx.stop) S.ctx.stop();
+      S.ctx = o.start(); ANIM.k = 0;
+      try { for (let j = 0; j < k; j++) { mark(j); await o.steps[j](S.ctx); } } finally { ANIM.k = 1; }
+      await run(k); busy(false);
+    }
+    const hold = () => new Promise((r) => { const t0 = performance.now(); let held = 0, last = t0;
+      const tick = () => { const now = performance.now(); if (S.held) held += now - last; last = now;
+        if (S.stopReq || now - t0 - held >= STOP_MS) return r(); setTimeout(tick, 100); }; tick(); });
+    async function play() {
+      if (S.held) { S.held = false; if (S.ctx) S.ctx.hold = false; paint(); return; }
+      if (S.busy) return;
+      if (S.i >= n) reset();
+      S.playing = true; S.stopReq = false; busy(true);
+      while (S.i < n && !S.stopReq) { await run(S.i); if (S.i < n && !S.stopReq) await hold(); }
+      S.playing = S.stopReq = S.held = false; busy(false);
+    }
+    function pause() {
+      if (!S.playing) return;
+      if (o.hold) { S.held = true; S.ctx.hold = true; }   // stops at once (the day of glucose)
+      else S.stopReq = true;                              // stops at the end of this step
+      paint();
+    }
+    host.querySelectorAll(".modesw .chip").forEach((c) => c.addEventListener("click", () => { if (S.busy || S.mode === c.dataset.m) return; S.mode = c.dataset.m; reset(); }));
+    go.addEventListener("click", () => (S.mode === "step" ? next() : play()));
+    two.addEventListener("click", () => (S.mode === "step" ? replay() : pause()));
+    reset();
+    return { reset, S };
+  }
+
+  const hl = (on) => { document.querySelectorAll(".part-on").forEach((x) => x.classList.remove("part-on")); (Array.isArray(on) ? on : [on]).forEach((e) => e && e.classList.add("part-on")); };
+  // a dot (hormone, glucose…) moved along a polyline
+  async function travel(g, pts, ms, { r = 6, fill = "#E53935", stroke = "#fff", keep = false } = {}) {
+    const d = el("circle", { r, fill, stroke, "stroke-width": 1.5, cx: pts[0][0], cy: pts[0][1] }, g);
+    const p = el("path", { d: pathD(pts), fill: "none" }, g), L = p.getTotalLength();
+    await tween(ms, (t) => { const q = p.getPointAtLength(L * t); d.setAttribute("cx", q.x); d.setAttribute("cy", q.y); });
+    p.remove(); if (!keep) d.remove();
+    return d;
+  }
+  const label = (g, x, y, s, size = 15, fill = "#1F3A5F", extra = {}) => txt(g, x, y, s, { "text-anchor": "middle", "font-size": size, "font-weight": 700, fill, stroke: "#fff", "stroke-width": 4, "paint-order": "stroke", ...extra });
+  // a smooth closed (or open) curve through points (Catmull-Rom → Bézier)
+  function smooth(pts, closed = true) {
+    const n = pts.length, P = (i) => pts[(i + n) % n], f = (v) => v.toFixed(1);
+    let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
+      const p0 = closed ? P(i - 1) : pts[Math.max(0, i - 1)], p1 = P(i), p2 = P(i + 1), p3 = closed ? P(i + 2) : pts[Math.min(n - 1, i + 2)];
+      d += ` C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+    }
+    return d + (closed ? "Z" : "");
+  }
+
+    /* ============================ 5 DRAWING HELPERS (from Simulation 01) ============================ */
+    const growTo = (ms, f) => tween(ms, (t) => f(ease(t)));
+
+  // the standard animation view: steps, step player, one question at the end
+  function animSetup(A) {
+    const id = A.sub;
+    $(id + "Steps").innerHTML = A.steps.map((s) => `<li>${s}</li>`).join("");
+    stepper({ host: id + "Ctl", list: id + "Steps", first: A.first, playLabel: "▶ Play all",
+      start: () => { $(id + "Ask").hidden = true; asking(id, false); fbSet($(id + "Fb"), "", ""); return A.draw($(id + "Svg")); },
+      steps: A.run, end: (C) => {
+        if (A.endSay) say(A.tab, A.endSay, "happy");
+        if (A.end) A.end(C);
+        if (has(A.tab, A.star)) return;
+        $(id + "Q").innerHTML = A.q; $(id + "Ask").hidden = false; asking(id, true);
+        ask({ box: $(id + "Cats"), fb: $(id + "Fb"), spex: A.tab, opts: shuffle(A.opts.map((t, i) => [String.fromCharCode(97 + i), t])), correct: ["a"], tip: A.tip,
+          answer: `<b>${A.opts[0]}</b>. ${A.good}`, good: A.good, onDone: (st) => { addStars(A.tab, A.star, starsOf(st)); asking(id, false); } });
+      } });
+  }
+
+  const TAU = 2 * Math.PI;
+  const RED = "#E53935", ROPE = "#1565C0", EN = "#2E7D32", OSC = "#8E24AA", REST = "#90A4AE", COIL = "#546E7A";
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const f2 = (v) => (Math.round(v * 100) / 100).toString();
+  const fmt = (v) => String(+v.toPrecision(3));
+  // an arrow from (x1,y1) to (x2,y2); both = a head at each end
+  function arrow(g, x1, y1, x2, y2, col, { w = 4, head = 13, both = false, dash = null } = {}) {
+    const a = Math.atan2(y2 - y1, x2 - x1), c = Math.cos(a), s = Math.sin(a), k = head * 0.75;
+    const w0 = el("g", {}, g);
+    el("line", { x1: both ? x1 + k * c : x1, y1: both ? y1 + k * s : y1, x2: x2 - k * c, y2: y2 - k * s, stroke: col, "stroke-width": w, "stroke-linecap": "round", ...(dash ? { "stroke-dasharray": dash } : {}) }, w0);
+    const tri = (x, y, b) => el("path", { d: `M${x} ${y} L${x - head * Math.cos(b - 0.42)} ${y - head * Math.sin(b - 0.42)} L${x - head * Math.cos(b + 0.42)} ${y - head * Math.sin(b + 0.42)}Z`, fill: col }, w0);
+    tri(x2, y2, a); if (both) tri(x1, y1, a + Math.PI);
+    return w0;
+  }
+  const restLine = (g, x1, x2, y) => el("line", { x1, y1: y, x2, y2: y, stroke: REST, "stroke-width": 2, "stroke-dasharray": "8 6" }, g);
+  // a travelling wave that starts at time 0 at x = 0 and moves the source UP first. Returns the displacement.
+  const wv = (x, t, W) => { const tt = t - x / W.v; return tt <= 0 ? 0 : W.A * Math.sin(TAU * W.f * tt); };
+  const curve = (fy, x1, x2, step = 3) => { let d = ""; for (let x = x1; x <= x2 + 0.01; x += step) d += (d ? " L" : "M") + x.toFixed(1) + " " + fy(x).toFixed(1); return d; };
+  // a wave source with a memory, for the live labs (the frequency and amplitude can change while it runs)
+  function makeSrc(A, f) { return { t: 0, ph: 0, A, Ae: A, f, y: 0, h: [[0, 0]], manual: null }; }
+  function srcStep(S, dt, keep = 8) {
+    S.t += dt;
+    if (S.manual !== null) S.y = S.manual;
+    else { S.ph += TAU * S.f * dt; S.Ae += (S.A - S.Ae) * Math.min(1, dt * 4); S.y = S.Ae * Math.sin(S.ph); }
+    S.h.push([S.t, S.y]);
+    while (S.h.length > 2 && S.h[1][0] < S.t - keep) S.h.shift();
+  }
+  function srcAt(S, tq) {
+    const h = S.h; if (tq <= h[0][0]) return tq < 0 ? 0 : h[0][1];
+    if (tq >= h[h.length - 1][0]) return h[h.length - 1][1];
+    let lo = 0, hi = h.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (h[m][0] <= tq) lo = m; else hi = m; }
+    const [t0, y0] = h[lo], [t1, y1] = h[hi];
+    return y0 + ((y1 - y0) * (tq - t0)) / (t1 - t0 || 1);
+  }
+  // one animation loop for every live lab: it runs only while its card is on screen
+  const LOOPS = new Set();
+  let loopRaf = 0, loopLast = 0;
+  function loopTick(now) {
+    const dt = Math.min(0.05, (now - loopLast) / 1000); loopLast = now;
+    let any = false;
+    for (const L of LOOPS) if (L.box.getClientRects().length) { any = true; L.tick(dt); }
+    loopRaf = any ? requestAnimationFrame(loopTick) : 0;
+  }
+  function wakeLoops() { if (!loopRaf) { loopLast = performance.now(); loopRaf = requestAnimationFrame(loopTick); } }
+  function svgPoint(svg, e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+
+  // a rope with beads (transverse). fy(x) = displacement in px (up = +)
+  function makeRope(g, { x0, x1, y, n, red = -1, col = ROPE, beadR = 6 }) {
+    const path = el("path", { fill: "none", stroke: col, "stroke-width": 4, "stroke-linecap": "round" }, g);
+    const xs = [...Array(n)].map((_, i) => x0 + ((x1 - x0) * i) / (n - 1));
+    const beads = xs.map((x, i) => el("circle", { cx: x, cy: y, r: i === red ? beadR + 2 : beadR, fill: i === red ? RED : "#fff", stroke: i === red ? "#B71C1C" : col, "stroke-width": 2.5 }, g));
+    return { xs, beads, draw(fy) { path.setAttribute("d", curve((x) => y - fy(x), x0, x1, 4)); beads.forEach((b, i) => b.setAttribute("cy", (y - fy(xs[i])).toFixed(1))); } };
+  }
+  // a slinky drawn as coils. mode "T": coils move up/down; "L": coils move left/right. fd(x) = displacement in px
+  function makeCoils(g, { x0, x1, y, n, h = 34, red = -1, mode = "L" }) {
+    const xs = [...Array(n)].map((_, i) => x0 + ((x1 - x0) * i) / (n - 1));
+    const line = el("path", { fill: "none", stroke: "#B0BEC5", "stroke-width": 2 }, g);
+    const coils = xs.map((x, i) => el("ellipse", { cx: x, cy: y, rx: 4.5, ry: h, fill: "none", stroke: i === red ? RED : COIL, "stroke-width": i === red ? 4.5 : 3 }, g));
+    return { xs, coils, draw(fd) {
+      const P = xs.map((x) => (mode === "L" ? [x + fd(x), y] : [x, y - fd(x)]));
+      coils.forEach((c, i) => { c.setAttribute("cx", P[i][0].toFixed(1)); c.setAttribute("cy", P[i][1].toFixed(1)); });
+      line.setAttribute("d", "M" + P.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L"));
+    } };
+  }
+  // a hand holding the end of a rope or slinky
+  function hand(g) {
+    const w = el("g", {}, g);
+    el("path", { d: "M-46 -14 Q-60 -14 -62 0 Q-60 14 -46 14 L-14 14 Q-4 14 -4 6 L-4 -6 Q-4 -14 -14 -14Z", fill: "#F0CDB4", stroke: "#B98A70", "stroke-width": 2 }, w);
+    for (let i = 0; i < 3; i++) el("path", { d: `M-30 ${-9 + i * 9} h14`, stroke: "#B98A70", "stroke-width": 1.5 }, w);
+    el("rect", { x: -100, y: -12, width: 42, height: 24, rx: 6, fill: "#5C6BC0" }, w);
+    return { g: w, at: (x, y) => w.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`) };
+  }
+  // stick-figure students for the people model
+  function person(g, x, y, red) {
+    const w = el("g", {}, g), c = red ? RED : "#37474F";
+    el("circle", { cx: 0, cy: -58, r: 10, fill: red ? "#FFCDD2" : "#ECEFF1", stroke: c, "stroke-width": 3 }, w);
+    el("path", { d: "M0 -48 L0 -18 M0 -40 L-13 -26 M0 -40 L13 -26 M0 -18 L-10 0 M0 -18 L10 0", stroke: c, "stroke-width": 3.5, "stroke-linecap": "round", fill: "none" }, w);
+    return { g: w, x, y, at(dx, dy) { w.setAttribute("transform", `translate(${(x + dx).toFixed(1)} ${(y - dy).toFixed(1)})`); } };
+  }
+  // tap a dotted word → its meaning
+  document.addEventListener("click", (e) => {
+    const w = e.target.closest(".w"); if (!w) return;
+    const k = (w.dataset.w || w.textContent).trim().toLowerCase(), d = WORDS[k];
+    if (d) { toast(`📘 <b>${esc(w.dataset.w || w.textContent)}</b>: ${d}`); SND.pop(); }
+  });
+  const W = (word, key) => `<span class="w"${key ? ` data-w="${key}"` : ""}>${word}</span>`;
+
+  /* number answers: 1st wrong → a tip, 2nd wrong → the answer is shown */
+  const num = (s) => parseFloat(String(s).replace(",", ".").replace(/[^0-9.\-eE]/g, ""));
+  function numTask({ box, fb, fields, tip, answer, good, spex, onDone }) {
+    box.innerHTML = fields.map((f, i) => `<label class="numf">${f.label} <input class="word num" data-i="${i}" inputmode="decimal" autocomplete="off" aria-label="${f.aria || f.label}"> ${f.unit}</label>`).join("") + `<button class="btn primary">✔ Check</button>`;
+    const ins = [...box.querySelectorAll("input")], btn = box.querySelector("button");
+    const st = { mistakes: 0, revealed: false, done: false };
+    const finish = () => { st.done = true; ins.forEach((i) => (i.disabled = true)); btn.disabled = true; onDone && onDone(st); };
+    btn.onclick = () => {
+      if (st.done) return;
+      const vals = ins.map((i, k) => (fields[k].parse || num)(i.value));
+      if (vals.some((v) => isNaN(v))) { fbSet(fb, "info", "Type a number in every box first."); return; }
+      const ok = fields.map((f, i) => Math.abs(vals[i] - f.ans) <= f.tol);
+      ins.forEach((inp, i) => { inp.classList.toggle("okv", ok[i]); inp.classList.toggle("badv", !ok[i]); });
+      if (ok.every(Boolean)) {
+        SND.pop(); fbSet(fb, "good", "✔ " + good);
+        spex && say(spex, st.mistakes ? "Yes! You got it after the tip. ★★" : "Brilliant – right first time! ★★★", "happy", "good");
+        return finish();
+      }
+      st.mistakes++; SND.tip();
+      if (st.mistakes === 1) { fbSet(fb, "tip", "💡 Tip: " + tip(vals, ok)); spex && say(spex, "Hmm, not quite. Read my tip and try again!", "hmm", "tip"); }
+      else {
+        st.revealed = true;
+        ins.forEach((inp, i) => { inp.value = fields[i].show ?? fields[i].ans; inp.classList.remove("badv"); inp.classList.add("okv"); });
+        fbSet(fb, "ans", "The answer: " + answer);
+        spex && say(spex, "Here is the answer – read why, and you'll get the next one!", "think", "ans");
+        finish();
+      }
+    };
+    ins.forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); btn.click(); } }));
+    return st;
+  }
+  // a set of dots for a series of tasks
+  const dotsHTML = (list, cur, tab, pre) => list.map((w, k) => { const n = P.stars[tab][pre + w.id]; return `<span class="dot${k === cur ? " now" : ""}${n === undefined ? "" : n > 0 ? " done" : " zero"}">${k + 1}</span>`; }).join("");
+
+  /* ============================ 5b OPTICS HELPERS ============================ */
+  const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+  const RAY = "#E53935", INC = "#1565C0", OUTC = "#2E7D32";
+  // refraction of unit vector d at a surface with unit normal N pointing back towards the incoming ray; eta = n1 / n2
+  function refrV(d, N, eta) { const c = -(d[0] * N[0] + d[1] * N[1]), k = 1 - eta * eta * (1 - c * c); if (k < 0) return null; const s = eta * c - Math.sqrt(k); return [eta * d[0] + s * N[0], eta * d[1] + s * N[1]]; }
+  const reflV = (d, N) => { const k = 2 * (d[0] * N[0] + d[1] * N[1]); return [d[0] - k * N[0], d[1] - k * N[1]]; };
+  const norm = (v) => { const l = Math.hypot(v[0], v[1]); return [v[0] / l, v[1] / l]; };
+  // a ray from p1 to p2 with an arrow head half way
+  function rayLine(g, p1, p2, col = RAY, w = 4, op = 1) { const m = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2]; const a = arrow(g, p1[0], p1[1], m[0], m[1], col, { w, head: 12 }); a.setAttribute("opacity", op); const l = el("line", { x1: m[0], y1: m[1], x2: p2[0], y2: p2[1], stroke: col, "stroke-width": w, "stroke-linecap": "round", opacity: op }, g); return [a, l]; }
+  // an angle arc between two directions (screen angles in radians) with a label
+  function angArc(g, c, r, a0, a1, col, text, halo = "#fff") {
+    let d = a1 - a0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < 0.01) return;
+    const p = (a) => [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)], [x0, y0] = p(a0), [x1, y1] = p(a0 + d);
+    el("path", { d: `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 ${d > 0 ? 1 : 0} ${x1.toFixed(1)} ${y1.toFixed(1)}`, fill: "none", stroke: col, "stroke-width": 2.5 }, g);
+    if (text) { const m = a0 + d / 2, [lx, ly] = [c[0] + (r + 14) * Math.cos(m), c[1] + (r + 14) * Math.sin(m)], cx = Math.cos(m); label(g, lx, ly + 5, text, 15, col, { "text-anchor": cx < -0.02 ? "end" : cx > 0.02 ? "start" : "middle", stroke: halo }); }
+  }
+  const dash = (g, x1, y1, x2, y2, col = "#455A64") => el("line", { x1, y1, x2, y2, stroke: col, "stroke-width": 2, "stroke-dasharray": "7 6" }, g);
+  // a mission panel (one question at a time; some need the student to set the lab first)
+  function missions({ id, tab, list }) {
+    const S = { i: Math.max(0, list.findIndex((m) => !has(tab, m.id))), waiting: false };
+    const M = () => $(id + "Mission");
+    S.load = () => { const m = list[S.i]; fbSet($(id + "Fb"), "", "");
+      M().innerHTML = `<div class="mh">Mission ${S.i + 1} of ${list.length} <span class="dots">${dotsHTML(list, S.i, tab, "")}</span></div><div>${m.text}</div><div class="need" data-need></div><div data-ans></div>`;
+      if (m.need()) S.show(); else { S.waiting = true; M().querySelector("[data-need]").innerHTML = m.needTxt; } };
+    S.poll = () => { if (S.waiting && list[S.i].need()) { S.waiting = false; S.show(); } };
+    S.show = () => {
+      const m = list[S.i], box0 = M().querySelector("[data-ans]"); M().querySelector("[data-need]").innerHTML = "";
+      const done = (st) => { addStars(tab, m.id, starsOf(st)); M().querySelector(".dots").innerHTML = dotsHTML(list, S.i, tab, "");
+        const b = h(`<button class="btn primary" style="margin-top:6px">${S.i < list.length - 1 ? "Next mission →" : "↺ Back to mission 1"}</button>`); box0.appendChild(b); b.onclick = () => { S.i = (S.i + 1) % list.length; S.load(); }; };
+      if (m.num) { const box = h(`<div class="numrow"></div>`); box0.appendChild(box);
+        numTask({ box, fb: $(id + "Fb"), spex: tab, fields: [{ label: m.num.label, ans: m.num.ans, tol: m.num.tol, unit: m.num.unit }], tip: () => m.tip, answer: m.good, good: m.good, onDone: done }); }
+      else { const box = h(`<div class="cats one"></div>`); box0.appendChild(box);
+        ask({ box, fb: $(id + "Fb"), spex: tab, opts: shuffle(m.opts.map((t, i) => [String.fromCharCode(97 + i), t])), correct: ["a"], tip: m.tip, answer: `<b>${m.opts[0]}</b>. ${m.good}`, good: m.good, onDone: done }); }
+    };
+    S.load(); return S;
+  }
+  const run = (C, s) => { const t0 = C.t; return tween(s * 1000, (k) => { C.t = t0 + s * k; C.draw(); }); };
+
+  /* ============================ 6 TAB 1 · REFLECTION ============================ */
+  const RL = { i: 30 }, RLP = [320, 320];
+  function setupLaw() {
+    const svg = $("rlSvg"); svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 640, height: 380, fill: "#263238" }, svg);
+    el("rect", { x: 80, y: 320, width: 480, height: 10, fill: "#CFD8DC" }, svg); for (let x = 84; x < 560; x += 14) el("line", { x1: x, y1: 332, x2: x - 10, y2: 346, stroke: "#90A4AE", "stroke-width": 2 }, svg);
+    label(svg, 520, 364, "plane mirror", 14, "#CFD8DC", { stroke: "#263238" });
+    dash(svg, 320, 320, 320, 50, "#B0BEC5"); label(svg, 320, 40, "normal", 14, "#B0BEC5", { stroke: "#263238" });
+    RL.g = el("g", {}, svg); RL.box = el("g", { class: "dragme" }, svg);
+    el("rect", { x: -30, y: -14, width: 60, height: 28, rx: 5, fill: "#37474F", stroke: "#FFCA28", "stroke-width": 2 }, RL.box); txt(RL.box, 0, 5, "ray box", { "text-anchor": "middle", "font-size": 11, fill: "#FFCA28", "font-weight": 700 });
+    let drag = false; const mv = (e) => { const p = svgPoint(svg, e); RL.i = Math.round(clamp(Math.atan2(Math.abs(p.x - 320), Math.max(1, 320 - p.y)) * R2D, 0, 80)); $("rlI").value = RL.i; lawDraw(); };
+    svg.addEventListener("pointerdown", (e) => { drag = true; try { svg.setPointerCapture(e.pointerId); } catch (er) {} mv(e); }); svg.addEventListener("pointermove", (e) => drag && mv(e)); svg.addEventListener("pointerup", () => (drag = false)); svg.style.touchAction = "none";
+    $("rlI").oninput = () => { RL.i = +$("rlI").value; lawDraw(); };
+    lawDraw();
+    numTask({ box: $("rlBox"), fb: $("rlFb"), spex: "refl",
+      fields: [{ label: "i = 10° → r =", ans: 10, tol: 0.5, unit: "°" }, { label: "i = 25° → r =", ans: 25, tol: 0.5, unit: "°" }, { label: "r = 45° → i =", ans: 45, tol: 0.5, unit: "°" }, { label: "i = 52° → r =", ans: 52, tol: 0.5, unit: "°" }, { label: "r = 75° → i =", ans: 75, tol: 0.5, unit: "°" }],
+      tip: () => "Set each angle with the slider and read the other one. What do you notice?", answer: "Every time <b>i = r</b>: 10°, 25°, 45°, 52°, 75°.", good: "Every time the two angles are <b>equal</b>.",
+      onDone: (st) => { addStars("refl", "law", starsOf(st)); $("rlAsk").hidden = false; fitHeight();
+        ask({ box: $("rlCats"), fb: $("rlFb2"), spex: "refl", opts: shuffle([["a", "angle of incidence = angle of reflection"], ["b", "angle of reflection is always 90°"], ["c", "angle of reflection = 2 × angle of incidence"], ["d", "angle of incidence + angle of reflection = 180°"]]), correct: ["a"],
+          tip: "Look at your table.", answer: "<b>i = r</b>, both measured from the normal.", good: `The law of reflection: ${W("angle of incidence")} = ${W("angle of reflection")}, both measured from the ${W("normal")}.`, onDone: (s2) => addStars("refl", "lawq", starsOf(s2)) }); } });
+  }
+  function lawDraw() {
+    const g = RL.g, i = RL.i * D2R, R = 250; g.replaceChildren(); $("rlIv").textContent = RL.i + "°";
+    const L = [RLP[0] - R * Math.sin(i), RLP[1] - R * Math.cos(i)], E = [RLP[0] + R * Math.sin(i), RLP[1] - R * Math.cos(i)];
+    rayLine(g, L, RLP, "#FF5252"); rayLine(g, RLP, E, "#FF5252");
+    angArc(g, RLP, 70, -Math.PI / 2, Math.atan2(L[1] - RLP[1], L[0] - RLP[0]), "#64B5F6", `i = ${RL.i}°`, "#263238");
+    angArc(g, RLP, 70, -Math.PI / 2, Math.atan2(E[1] - RLP[1], E[0] - RLP[0]), "#81C784", `r = ${RL.i}°`, "#263238");
+    RL.box.setAttribute("transform", `translate(${L[0].toFixed(1)} ${L[1].toFixed(1)}) rotate(${(90 - RL.i).toFixed(1)})`);
+  }
+
+  // ▶ images in a plane mirror
+  function imgDraw(svg) {
+    svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 640, height: 400, fill: "#FAFBFD" }, svg);
+    el("rect", { x: 0, y: 340, width: 640, height: 60, fill: "#ECEFF1" }, svg);
+    el("rect", { x: 316, y: 50, width: 10, height: 290, fill: "#B0BEC5" }, svg); for (let y = 54; y < 340; y += 14) el("line", { x1: 326, y1: y, x2: 338, y2: y + 10, stroke: "#90A4AE", "stroke-width": 2 }, svg);
+    label(svg, 321, 38, "plane mirror", 14, "#455A64");
+    const C = { svg, fx: el("g", {}, svg) };
+    const card = (g, x, mirror) => { const w = el("g", mirror ? { transform: `translate(${2 * 321} 0) scale(-1 1)` } : {}, g); el("rect", { x: x - 70, y: 110, width: 140, height: 40, rx: 6, fill: "#fff", stroke: "#C62828", "stroke-width": 3 }, w); txt(w, x, 138, "AMBULANCE", { "text-anchor": "middle", "font-size": 18, "font-weight": 800, fill: "#C62828" }); el("rect", { x: x - 3, y: 150, width: 6, height: 190, fill: "#8D6E63" }, w); return w; };
+    card(svg, 170, false); C.img = card(svg, 170, true); C.img.setAttribute("opacity", 0);
+    txt(svg, 60, 300, "👁️", { "font-size": 34, "text-anchor": "middle" }); label(svg, 60, 330, "eye", 14, "#455A64");
+    svg.appendChild(C.fx);
+    return C;
+  }
+  const E_IMG = [66, 290];
+  function mirrorRay(g, O, dashed) { const I = [2 * 321 - O[0], O[1]], t = (321 - E_IMG[0]) / (I[0] - E_IMG[0]), M = [321, E_IMG[1] + t * (I[1] - E_IMG[1])]; rayLine(g, O, M); rayLine(g, M, E_IMG); if (dashed) dash(g, M[0], M[1], I[0], I[1], "#E57373"); return M; }
+  const IMG_RUN = [
+    async (C) => { label(C.fx, 170, 90, "the object", 15, "#C62828"); await wait(600); },
+    async (C) => { C.fx.replaceChildren(); mirrorRay(C.fx, [120, 130]); mirrorRay(C.fx, [220, 130]); label(C.fx, 200, 230, "light reflects into the eye (i = r)", 14, "#C62828"); await wait(800); },
+    async (C) => { C.fx.replaceChildren(); mirrorRay(C.fx, [120, 130], true); mirrorRay(C.fx, [220, 130], true); await tween(900, (k) => C.img.setAttribute("opacity", 0.55 * k)); label(C.fx, 470, 90, "the image (virtual)", 15, "#E57373"); },
+    async (C) => { arrow(C.fx, 170, 370, 318, 370, "#1F3A5F", { both: true, w: 2.5, head: 10 }); arrow(C.fx, 324, 370, 472, 370, "#1F3A5F", { both: true, w: 2.5, head: 10 }); label(C.fx, 244, 362, "d", 16, "#1F3A5F"); label(C.fx, 398, 362, "d", 16, "#1F3A5F"); await wait(800); },
+    async (C) => { label(C.fx, 470, 200, "left ↔ right swapped", 15, "#1F3A5F"); SND.star(); await wait(600); },
+  ];
+  function setupImg() {
+    animSetup({ sub: "rImage", tab: "refl", star: "image", first: "▶ Look in the mirror", draw: imgDraw, run: IMG_RUN,
+      steps: ["A card with the word AMBULANCE stands in front of a flat (plane) mirror.",
+        "Light from the card reflects off the mirror into your eye. Each ray obeys the law of reflection: i = r.",
+        `Your brain thinks light travels in straight lines, so it traces the rays back <b>behind</b> the mirror. You see an image there: a ${W("virtual")} image.`,
+        "The image is the <b>same size</b> as the object and as far <b>behind</b> the mirror as the object is in front.",
+        `The image is ${W("laterally inverted")}: left and right are swapped. That is why AMBULANCE is written backwards on the front of ambulances: drivers read it the right way in their mirror.`],
+      endSay: "Plane mirror image: same size, same distance, laterally inverted, virtual.",
+      q: "You stand 2 m in front of a plane mirror. Where is your image?", opts: ["2 m behind the mirror", "On the mirror surface", "4 m behind the mirror", "1 m behind the mirror"],
+      tip: "Same distance behind as in front.", good: "The image is as far <b>behind</b> the mirror as you are in front: <b>2 m</b> (4 m from you)." });
+  }
+
+  // ▶ smooth or rough
+  function diffDraw(svg) {
+    svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 640, height: 400, fill: "#FAFBFD" }, svg);
+    const C = { svg, fx: el("g", {}, svg) };
+    el("rect", { x: 30, y: 300, width: 270, height: 10, fill: "#B0BEC5" }, svg); label(svg, 165, 336, "smooth mirror", 15, "#455A64");
+    C.rough = [[340, 304]]; for (let x = 352; x <= 610; x += 12) C.rough.push([x, 304 + (Math.random() - 0.5) * 22]);
+    el("path", { d: "M" + C.rough.map((p) => p.join(" ")).join(" L") + " L610 320 L340 320Z", fill: "#BCAAA4", stroke: "#795548", "stroke-width": 2 }, svg); label(svg, 475, 336, "rough paper (zoomed in)", 15, "#5D4037");
+    svg.appendChild(C.fx);
+    return C;
+  }
+  const dIn = [Math.sin(35 * D2R), Math.cos(35 * D2R)];
+  const DIFF_RUN = [
+    async (C) => { label(C.fx, 320, 40, "two surfaces: smooth and rough", 16, "#1F3A5F"); await wait(600); },
+    async (C) => { C.fx.replaceChildren(); for (let k = 0; k < 5; k++) { const P = [80 + k * 40, 300]; rayLine(C.fx, [P[0] - 160 * dIn[0], P[1] - 160 * dIn[1]], P, RAY, 3); rayLine(C.fx, P, [P[0] + 160 * dIn[0], P[1] - 160 * dIn[1]], RAY, 3); await wait(150); }
+      label(C.fx, 165, 40, "specular: all reflect the same way", 15, "#C62828"); },
+    async (C) => { for (let k = 0; k < 5; k++) { const x = 380 + k * 46, j = C.rough.findIndex((p) => p[0] >= x), a = C.rough[j - 1], b = C.rough[j], t = (x - a[0]) / (b[0] - a[0]), P = [x, a[1] + t * (b[1] - a[1])];
+      const N = norm([-(b[1] - a[1]), b[0] - a[0]]), Nup = N[1] > 0 ? [-N[0], -N[1]] : N, out = reflV(dIn, Nup);
+      rayLine(C.fx, [P[0] - 160 * dIn[0], P[1] - 160 * dIn[1]], P, RAY, 3); rayLine(C.fx, P, [P[0] + 130 * out[0], P[1] + 130 * out[1]], RAY, 3); await wait(150); }
+      label(C.fx, 475, 66, "diffuse: scattered in all directions", 15, "#C62828"); },
+    async (C) => { label(C.fx, 475, 92, "each ray still has i = r!", 15, "#2E7D32"); await wait(500); },
+    async (C) => { label(C.fx, 320, 380, "diffuse reflection sends light into your eyes from every direction", 15, "#1F3A5F"); SND.star(); await wait(500); },
+  ];
+  function setupDiff() {
+    animSetup({ sub: "rDiff", tab: "refl", star: "diff", first: "▶ Shine the rays", draw: diffDraw, run: DIFF_RUN,
+      steps: ["A smooth mirror and a rough surface (like paper, seen through a microscope).",
+        `Parallel rays hit the smooth mirror: they all reflect in the same direction. This is ${W("specular")} reflection: you see a clear image.`,
+        `On the rough surface each ray meets a bump that faces a different way, so the rays scatter in all directions: ${W("diffuse")} reflection. No image.`,
+        "Each single ray still obeys the law of reflection (i = r) – only the normals point in different directions.",
+        "Most things are rough. Diffuse reflection sends light from them into your eyes from every direction: that's how you see them!"],
+      endSay: "Smooth → specular (image). Rough → diffuse (no image, but you can see the object).",
+      q: "Why can you see your face in a mirror but not in a sheet of white paper?", opts: ["The paper is rough: it scatters the light (diffuse reflection)", "Paper absorbs all the light", "Paper doesn't reflect light at all", "Mirrors make their own light"],
+      tip: "Smooth or rough?", good: "Paper reflects light, but its rough surface <b>scatters</b> it: no clear image." });
+  }
+
+  /* ============================ 7 TAB 2 · REFRACTION ============================ */
+  const MED = { water: { n: 1.33, c: "#B3E5FC", name: "water" }, glass: { n: 1.5, c: "#B2DFDB", name: "glass" }, diamond: { n: 2.42, c: "#E1F5FE", name: "diamond" } };
+  const FL = { i: 40, m: "glass", dir: "in", seen: new Set(["glass"]) }, FLP = [320, 200];
+  function setupFLab() {
+    const svg = $("flSvg"); svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 640, height: 200, fill: "#E3F2FD" }, svg);
+    FL.med = el("rect", { x: 0, y: 200, width: 640, height: 200 }, svg); el("line", { x1: 0, y1: 200, x2: 640, y2: 200, stroke: "#455A64", "stroke-width": 2 }, svg);
+    FL.top = label(svg, 70, 30, "air", 16, "#1565C0"); FL.bot = label(svg, 70, 385, "", 16, "#00695C");
+    dash(svg, 320, 20, 320, 380); FL.g = el("g", {}, svg);
+    $("flMed").innerHTML = Object.entries(MED).map(([k, m]) => `<button class="chip" data-m="${k}">${m.name}</button>`).join("");
+    $("flMed").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { FL.m = b.dataset.m; FL.seen.add(FL.m); flDraw(); }));
+    $("flDir").innerHTML = `<button class="chip" data-d="in">air → material</button><button class="chip" data-d="out">material → air</button>`;
+    $("flDir").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { FL.dir = b.dataset.d; flDraw(); }));
+    $("flI").oninput = () => { FL.i = +$("flI").value; flDraw(); };
+    flDraw();
+    FL.M = missions({ id: "fl", tab: "refr", list: FM });
+  }
+  function flDraw() {
+    const m = MED[FL.m], g = FL.g, i = FL.i * D2R, R = 210; g.replaceChildren();
+    FL.med.setAttribute("fill", m.c); FL.bot.textContent = m.name;
+    $("flMed").querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === FL.m)); $("flDir").querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", b.dataset.d === FL.dir));
+    $("flIv").textContent = FL.i + "°";
+    const inn = FL.dir === "in", n1 = inn ? 1 : m.n, n2 = inn ? m.n : 1, s = (n1 / n2) * Math.sin(i), sgn = inn ? 1 : -1;
+    const L = [FLP[0] - R * Math.sin(i), FLP[1] - sgn * R * Math.cos(i)];
+    rayLine(g, L, FLP); const Rf = [FLP[0] + R * Math.sin(i), FLP[1] - sgn * R * Math.cos(i)];
+    angArc(g, FLP, 60, inn ? -Math.PI / 2 : Math.PI / 2, Math.atan2(L[1] - FLP[1], L[0] - FLP[0]), INC, `i = ${FL.i}°`);
+    let txtR;
+    if (s <= 1) {
+      const r = Math.asin(s), E = [FLP[0] + R * Math.sin(r), FLP[1] + sgn * R * Math.cos(r)];
+      rayLine(g, FLP, Rf, RAY, 2, 0.25); rayLine(g, FLP, E);
+      angArc(g, FLP, 60, inn ? Math.PI / 2 : -Math.PI / 2, Math.atan2(E[1] - FLP[1], E[0] - FLP[0]), OUTC, `r = ${(r * R2D).toFixed(0)}°`);
+      const rd = r * R2D; FL.r = rd;
+      txtR = FL.i === 0 ? "straight on: no bending" : rd < FL.i - 0.5 ? "bends TOWARDS the normal" : rd > FL.i + 0.5 ? "bends AWAY from the normal" : "";
+    } else { FL.r = null; rayLine(g, FLP, Rf); txtR = "no ray gets out: total internal reflection (tab 3!)"; }
+    const v2 = Math.round(300000 / (inn ? m.n : 1)), v1 = Math.round(300000 / (inn ? 1 : m.n));
+    $("flRead").innerHTML = `<span>${txtR}</span><span>speed: ${v1.toLocaleString("en")} → ${v2.toLocaleString("en")} km/s ${v2 < v1 ? "(slows down)" : v2 > v1 ? "(speeds up)" : ""}</span>`;
+    FL.M && FL.M.poll();
+  }
+  const FM = [
+    { id: "m1", text: "Choose <b>air → material</b> and an angle of 30° or more. What happens to the ray in the material?", need: () => FL.dir === "in" && FL.i >= 30, needTxt: "👉 Choose air → material and set i to 30° or more.",
+      opts: ["It slows down and bends towards the normal", "It speeds up and bends away from the normal", "It goes straight on", "It reflects back into the air"], tip: "Look at the speed and compare r with i.", good: `Into an ${W("optically denser")} material light <b>slows down</b> and bends <b>towards</b> the normal (r < i).` },
+    { id: "m2", text: "Now choose <b>material → air</b> (i between 10° and 25°). What happens when the ray comes out into the air?", need: () => FL.dir === "out" && FL.i >= 10 && FL.i <= 25 && FL.r !== null, needTxt: "👉 Choose material → air and set i between 10° and 25° (with a ray coming out into the air).",
+      opts: ["It speeds up and bends away from the normal", "It slows down and bends towards the normal", "It goes straight on", "It stops"], tip: "Is r bigger or smaller than i now?", good: "Into air light <b>speeds up</b> and bends <b>away</b> from the normal (r > i)." },
+    { id: "m3", text: "Set <b>i = 0°</b>: the ray goes along the normal. What happens?", need: () => FL.i === 0, needTxt: "👉 Set the angle of incidence to 0°.",
+      opts: ["It goes straight on: no bending (but it still changes speed)", "It bends towards the normal", "It bends away from the normal", "It reflects back"], tip: "Look at the ray and the speed.", good: "Along the normal there is <b>no bending</b>, but the speed still changes." },
+    { id: "m4", text: "Compare <b>water</b> and <b>diamond</b> (air → material, same angle). Which bends the light more?", need: () => FL.seen.has("water") && FL.seen.has("diamond") && FL.dir === "in" && FL.i >= 20, needTxt: "👉 Try both water and diamond (air → material, i ≥ 20°).",
+      opts: ["Diamond: light slows down much more in it", "Water: it is a liquid", "Both the same", "Neither bends light"], tip: "Compare the speeds.", good: "Light is slowest in <b>diamond</b> (124 000 km/s), so it bends the most. That's why diamonds sparkle!" },
+  ];
+
+  // ▶ why does light bend? (the marching soldiers)
+  const WD = { s: Math.sin(40 * D2R), c: Math.cos(40 * D2R), v1: 60, v2: 36, B: 230 };
+  WD.d1 = [WD.s, WD.c]; WD.sr = WD.s * WD.v2 / WD.v1; WD.d2 = [WD.sr, Math.sqrt(1 - WD.sr * WD.sr)];
+  function whyDraw(svg) {
+    svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 640, height: 230, fill: "#CFD8DC" }, svg); el("rect", { x: 0, y: 230, width: 640, height: 170, fill: "#A1887F" }, svg);
+    label(svg, 560, 30, "road: fast", 15, "#37474F"); label(svg, 560, 390, "mud: slow", 15, "#FFF", { stroke: "#5D4037" });
+    const C = { svg, t: 0, fx: el("g", {}, svg), row: el("path", { fill: "none", stroke: "#1565C0", "stroke-width": 3 }, svg), dots: [] };
+    const S0 = [110, 40], p = [WD.c, -WD.s];
+    for (let j = 0; j < 6; j++) { const st = [S0[0] + (j - 2.5) * 30 * p[0], S0[1] + (j - 2.5) * 30 * p[1]]; C.dots.push({ st, e: el("circle", { r: 9, fill: "#1E88E5", stroke: "#0D47A1", "stroke-width": 2 }, svg) }); }
+    svg.appendChild(C.fx);
+    C.pos = (d, t) => { const tc = (WD.B - d.st[1]) / (WD.v1 * WD.d1[1]); if (t < tc) return [d.st[0] + WD.v1 * t * WD.d1[0], d.st[1] + WD.v1 * t * WD.d1[1]]; const X = [d.st[0] + WD.v1 * tc * WD.d1[0], WD.B]; return [X[0] + WD.v2 * (t - tc) * WD.d2[0], X[1] + WD.v2 * (t - tc) * WD.d2[1]]; };
+    C.draw = () => { const P = C.dots.map((d) => C.pos(d, C.t)); C.dots.forEach((d, k) => { d.e.setAttribute("cx", P[k][0].toFixed(1)); d.e.setAttribute("cy", P[k][1].toFixed(1)); }); C.row.setAttribute("d", "M" + P.map((q) => q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" L")); };
+    C.draw();
+    return C;
+  }
+  const WHY_RUN = [
+    async (C) => { label(C.fx, 230, 100, "a row of soldiers", 15, "#0D47A1"); await wait(600); },
+    async (C) => { C.fx.replaceChildren(); await run(C, 3.4); label(C.fx, 400, 270, "these reach the mud first: slower", 14, "#FFF", { stroke: "#5D4037" }); },
+    async (C) => { await run(C, 3.2); const X = [C.pos(C.dots[5], 2.2)[0], WD.B]; dash(C.fx, X[0], 140, X[0], 360, "#263238");
+      arrow(C.fx, X[0] - 80 * WD.d1[0], X[1] - 80 * WD.d1[1], X[0], X[1], "#1565C0", { w: 3 }); arrow(C.fx, X[0], X[1], X[0] + 90 * WD.d2[0], X[1] + 90 * WD.d2[1], "#C62828", { w: 3 }); label(C.fx, X[0] + 70, 330, "turned towards the normal", 14, "#FFF", { stroke: "#5D4037" }); },
+    async (C) => { label(C.fx, 300, 70, "light: 300 000 km/s in air → 200 000 km/s in glass", 15, "#1F3A5F"); await run(C, 1.5); },
+    async (C) => { label(C.fx, 300, 96, "slower → towards the normal · faster → away from it", 15, "#C62828"); SND.star(); await wait(500); },
+  ];
+  function setupWhy() {
+    animSetup({ sub: "fWhy", tab: "refr", star: "why", first: "▶ Start marching", draw: whyDraw, run: WHY_RUN,
+      steps: ["A row of soldiers marches from a road (where they walk fast) towards mud (where they walk slowly). They meet the mud at an angle.",
+        "The soldiers on the right reach the mud first and slow down first…",
+        "…while the others still walk fast. So the row turns: its direction bends <b>towards the normal</b>.",
+        "A light wave does the same: light slows down in glass (300 000 → 200 000 km/s), so it bends towards the normal.",
+        "Leaving the glass it speeds up again and bends <b>away</b> from the normal. Along the normal, all of it slows down together: no bending."],
+      endSay: `${W("refraction", "refraction")} happens because the speed of light changes.`,
+      q: "Why does light bend when it enters glass at an angle?", opts: ["One side of the wave slows down first, so the wave turns", "Glass pulls light down", "The glass is a mirror", "Light gets tired"],
+      tip: "Remember the soldiers.", good: "The part of the wave that enters first <b>slows down first</b>, so the wave changes direction." });
+  }
+
+  // ▶ the broken pencil
+  function pencilDraw(svg) {
+    svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 640, height: 400, fill: "#FAFBFD" }, svg);
+    el("rect", { x: 200, y: 200, width: 240, height: 160, fill: "#B3E5FC", opacity: 0.8 }, svg);
+    el("path", { d: "M200 100 L200 360 L440 360 L440 100", fill: "none", stroke: "#4FC3F7", "stroke-width": 5 }, svg); label(svg, 470, 214, "water surface", 13, "#0277BD", { "text-anchor": "start" });
+    const C = { svg, fx: el("g", {}, svg) };
+    C.T = [380, 330]; const top = [250, 80], W0 = [top[0] + (C.T[0] - top[0]) * (200 - top[1]) / (C.T[1] - top[1]), 200]; C.W = W0;
+    C.dry = el("line", { x1: top[0], y1: top[1], x2: W0[0], y2: 200, stroke: "#FBC02D", "stroke-width": 12, "stroke-linecap": "round" }, svg);
+    C.wet = el("line", { x1: W0[0], y1: 200, x2: C.T[0], y2: C.T[1], stroke: "#FBC02D", "stroke-width": 12, "stroke-linecap": "round" }, svg);
+    C.E = [600, 60]; txt(svg, C.E[0], C.E[1] + 12, "👁️", { "font-size": 34, "text-anchor": "middle" });
+    // find where the ray from the tip leaves the surface so that it reaches the eye (n = 1.33)
+    let a = 200, b = 600; for (let k = 0; k < 60; k++) { const x = (a + b) / 2, si = (x - C.T[0]) / Math.hypot(x - C.T[0], 200 - C.T[1]), sr = (C.E[0] - x) / Math.hypot(C.E[0] - x, 200 - C.E[1]); if (1.33 * si < sr) a = x; else b = x; } C.S = [(a + b) / 2, 200];
+    const dE = norm([C.S[0] - C.E[0], C.S[1] - C.E[1]]), tA = (C.T[0] - C.S[0]) / dE[0]; C.A = [C.T[0], C.S[1] + tA * dE[1]];
+    svg.appendChild(C.fx);
+    return C;
+  }
+  const PENCIL_RUN = [
+    async (C) => { label(C.fx, 320, 60, "a pencil in a glass of water", 15, "#1F3A5F"); await wait(600); },
+    async (C) => { C.fx.replaceChildren(); rayLine(C.fx, C.T, C.S); await wait(600); },
+    async (C) => { dash(C.fx, C.S[0], 130, C.S[0], 270); rayLine(C.fx, C.S, C.E); label(C.fx, C.S[0] - 10, 160, "bends away from the normal", 14, "#C62828", { "text-anchor": "end" }); await wait(700); },
+    async (C) => { dash(C.fx, C.S[0], C.S[1], C.A[0], C.A[1], "#E57373"); C.wet.setAttribute("opacity", 0.25);
+      el("line", { x1: C.W[0], y1: 200, x2: C.A[0], y2: C.A[1], stroke: "#FBC02D", "stroke-width": 12, "stroke-linecap": "round", opacity: 0.95 }, C.fx); label(C.fx, C.A[0] + 4, C.A[1] - 18, "where you see the tip", 14, "#E65100"); await wait(700); },
+    async (C) => { label(C.fx, 320, 390, "the pencil looks broken at the surface", 15, "#1F3A5F"); SND.star(); await wait(500); },
+  ];
+  function setupPencil() {
+    animSetup({ sub: "fPencil", tab: "refr", star: "pencil", first: "▶ Look at the pencil", draw: pencilDraw, run: PENCIL_RUN,
+      steps: ["A pencil stands in a glass of water (workbook p. 25).",
+        "Light from the tip of the pencil travels up through the water to the surface.",
+        "At the surface it goes from water into air: it speeds up and bends <b>away</b> from the normal, into your eye.",
+        "Your brain thinks light travels in straight lines, so it traces the ray straight back: you see the tip <b>higher</b> than it really is.",
+        "So the part under water looks lifted: the pencil looks bent or broken. Swimming pools look shallower than they are for the same reason!"],
+      endSay: "Refraction plays tricks on your eyes!",
+      q: "Why does a pencil in water look broken?", opts: ["Light from it refracts (bends) at the water surface", "The water really bends the pencil", "The glass is a mirror", "Water absorbs the light"],
+      tip: "What happens to light at the surface?", good: "<b>Refraction</b> at the surface changes the direction of the light, so the pencil seems to be somewhere else." });
+  }
+
+  /* ============================ 8 TAB 3 · TOTAL INTERNAL REFLECTION ============================ */
+  const TL = { i: 20, m: "glass", rows: [] }, TLP = [320, 150], TLR = 175;
+  function setupTLab() {
+    const svg = $("tlSvg"); svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 640, height: 400, fill: "#263238" }, svg);
+    TL.blk = el("path", { d: `M${TLP[0] - TLR} ${TLP[1]} A${TLR} ${TLR} 0 0 0 ${TLP[0] + TLR} ${TLP[1]}Z`, stroke: "#B2EBF2", "stroke-width": 3 }, svg);
+    dash(svg, 320, 20, 320, 340, "#B0BEC5"); label(svg, 70, 40, "air", 15, "#E3F2FD", { stroke: "#263238" }); TL.lab = label(svg, 320, 250, "", 15, "#E0F7FA", { stroke: "#263238" });
+    TL.g = el("g", {}, svg);
+    $("tlMed").innerHTML = `<button class="chip" data-m="glass">glass block</button><button class="chip" data-m="water">water tank</button>`;
+    $("tlMed").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { TL.m = b.dataset.m; TL.rows = []; tlTable(); tlDraw(); }));
+    $("tlI").oninput = () => { TL.i = +$("tlI").value; tlDraw(); };
+    $("tlRec").onclick = () => { if (TL.rows.length >= 8) TL.rows.shift(); TL.rows.push([TL.i, TL.r]); tlTable(); };
+    tlTable(); tlDraw();
+    TL.M = missions({ id: "tl", tab: "tir", list: TM });
+  }
+  function tlTable() { $("tlTable").innerHTML = `<tr><th>i (°)</th>${TL.rows.map((r) => `<td>${r[0]}</td>`).join("")}</tr><tr><th>r (°)</th>${TL.rows.map((r) => `<td>${r[1] === null ? "TIR" : r[1].toFixed(0)}</td>`).join("")}</tr>`; }
+  function tlDraw() {
+    const m = MED[TL.m], n = m.n, g = TL.g, i = TL.i * D2R, R = 170, c = Math.asin(1 / n) * R2D; g.replaceChildren();
+    TL.blk.setAttribute("fill", TL.m === "glass" ? "#4DD0E1" : "#29B6F6"); TL.blk.setAttribute("fill-opacity", 0.35); TL.lab.textContent = TL.m === "glass" ? "glass" : "water";
+    $("tlMed").querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === TL.m)); $("tlIv").textContent = TL.i + "°";
+    const L = [TLP[0] - R * Math.sin(i), TLP[1] + R * Math.cos(i)], Rf = [TLP[0] + R * Math.sin(i), TLP[1] + R * Math.cos(i)], s = n * Math.sin(i);
+    rayLine(g, L, TLP, "#FF5252");
+    angArc(g, TLP, 55, Math.PI / 2, Math.atan2(L[1] - TLP[1], L[0] - TLP[0]), "#64B5F6", `i = ${TL.i}°`, "#263238");
+    let read;
+    if (s < 1) {
+      const r = Math.asin(s), E = [TLP[0] + 260 * Math.sin(r), TLP[1] - 260 * Math.cos(r)], w = clamp(Math.pow(TL.i / c, 6), 0.12, 0.95);
+      rayLine(g, TLP, E, "#FF5252", 4, 1 - 0.7 * w); rayLine(g, TLP, Rf, "#FF5252", 3, w);
+      TL.r = r * R2D; angArc(g, TLP, 55, -Math.PI / 2, Math.atan2(E[1] - TLP[1], E[0] - TLP[0]), "#81C784", `r = ${TL.r.toFixed(0)}°`, "#263238");
+      read = TL.r > 87 ? "the refracted ray runs along the surface!" : "refraction (and a weak reflection)";
+    } else { TL.r = null; rayLine(g, TLP, Rf, "#FF5252", 5); angArc(g, TLP, 55, Math.PI / 2, Math.atan2(Rf[1] - TLP[1], Rf[0] - TLP[0]), "#FFB74D", `${TL.i}°`, "#263238"); read = "TOTAL INTERNAL REFLECTION: no light gets out"; }
+    $("tlRead").innerHTML = `<span>${read}</span>`;
+    TL.M && TL.M.poll();
+  }
+  const TM = [
+    { id: "m1", text: "Glass block: increase i slowly until the refracted ray runs <b>along the surface</b> (r = 90°). What is the <b>critical angle</b> of glass?", need: () => TL.m === "glass", needTxt: "👉 Choose the glass block.",
+      num: { label: "critical angle =", ans: 41.8, tol: 1.5, unit: "°" }, tip: "Move the slider until r is about 90°, then read i. (Use 📋 Record to make a table, like the workbook experiment.)", good: `The ${W("critical angle")} of glass is about <b>42°</b>.` },
+    { id: "m2", text: "Make i <b>bigger than the critical angle</b> (e.g. 60°). What happens to the light?", need: () => TL.m === "glass" && TL.i >= 50, needTxt: "👉 Glass block, i = 50° or more.",
+      opts: ["All of it reflects back inside the glass: total internal reflection", "It all refracts out into the air", "It goes straight on", "It splits into colours"], tip: "Is there any ray in the air?", good: `i > critical angle: <b>${W("total internal reflection")}</b>.` },
+    { id: "m3", text: "Now the <b>water tank</b>. What is the critical angle of water?", need: () => TL.m === "water", needTxt: "👉 Choose the water tank.",
+      num: { label: "critical angle =", ans: 48.8, tol: 1.5, unit: "°" }, tip: "Increase i until r = 90° again.", good: "Water: about <b>49°</b> – bigger than glass, because light slows down less in water." },
+    { id: "m4", text: "So total internal reflection happens when…", need: () => true,
+      opts: ["light goes from a denser to a less dense material AND i is bigger than the critical angle", "light goes from air into glass at any angle", "i is smaller than the critical angle", "the light is very bright"], tip: "Two conditions!", good: "<b>Denser → less dense</b> (e.g. glass → air) and <b>i > critical angle</b>." },
+  ];
+
+  // ▶ optical fibres and periscopes
+  function usesDraw(svg) {
+    svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 640, height: 400, fill: "#FAFBFD" }, svg);
+    el("rect", { x: 30, y: 60, width: 580, height: 60, rx: 30, fill: "#B2EBF2", stroke: "#00838F", "stroke-width": 3 }, svg); el("rect", { x: 30, y: 72, width: 580, height: 36, rx: 18, fill: "#E0F7FA" }, svg);
+    label(svg, 320, 48, "optical fibre (very thin glass)", 15, "#00695C");
+    const C = { svg, fx: el("g", {}, svg), per: el("g", { opacity: 0 }, svg) };
+    const p = C.per; el("rect", { x: 430, y: 200, width: 70, height: 190, fill: "#ECEFF1", stroke: "#78909C", "stroke-width": 3 }, p);
+    el("path", { d: "M430 205 L500 205 L500 275Z", fill: "#80DEEA", stroke: "#00838F", "stroke-width": 2 }, p); el("path", { d: "M430 315 L430 385 L500 385Z", fill: "#80DEEA", stroke: "#00838F", "stroke-width": 2 }, p);
+    label(p, 465, 194, "periscope", 14, "#455A64");
+    svg.appendChild(C.fx);
+    C.zig = []; let x = 40, y = 76, up = false; C.zig.push([x, 90]); for (x = 70; x < 600; x += 62) { C.zig.push([x, up ? 75 : 105]); up = !up; } C.zig.push([600, 90]);
+    return C;
+  }
+  const USES_RUN = [
+    async (C) => { await wait(600); },
+    async (C) => { const pl = el("polyline", { points: C.zig.map((q) => q.join(",")).join(" "), fill: "none", stroke: RAY, "stroke-width": 3, "stroke-dasharray": 2000, "stroke-dashoffset": 2000 }, C.fx);
+      await tween(2600, (k) => pl.setAttribute("stroke-dashoffset", (2000 * (1 - k)).toFixed(0))); label(C.fx, 320, 150, "i > critical angle at every bounce: total internal reflection", 14, "#C62828"); },
+    async (C) => { const g = el("g", {}, C.fx); await tween(2600, (k) => { g.replaceChildren(); for (let j = 0; j < 5; j++) { const x = 40 + ((k * 560 + j * 120) % 560); el("circle", { cx: x, cy: 90, r: 6, fill: "#FFEB3B", stroke: "#F57F17" }, g); } }); label(C.fx, 320, 176, "pulses of light carry internet, TV and phone signals", 14, "#00695C"); },
+    async (C) => { txt(C.fx, 120, 260, "🩺", { "font-size": 40, "text-anchor": "middle" }); label(C.fx, 120, 300, "endoscope:", 14, "#1F3A5F"); label(C.fx, 120, 320, "see inside the body", 14, "#1F3A5F"); await wait(700); },
+    async (C) => { C.per.setAttribute("opacity", 1); const pl = el("polyline", { points: "360,240 465,240 465,350 600,350", fill: "none", stroke: RAY, "stroke-width": 3, "stroke-dasharray": 600, "stroke-dashoffset": 600 }, C.fx);
+      txt(C.fx, 610, 360, "👁️", { "font-size": 26 }); await tween(1600, (k) => pl.setAttribute("stroke-dashoffset", (600 * (1 - k)).toFixed(0))); label(C.fx, 300, 380, "45° > 42°: TIR in each prism", 14, "#C62828"); SND.star(); },
+  ];
+  function setupUses() {
+    animSetup({ sub: "tUses", tab: "tir", star: "uses", first: "▶ Shine into the fibre", draw: usesDraw, run: USES_RUN,
+      steps: [`An ${W("optical fibre")} is a very thin, bendy rod of very pure glass.`,
+        "Light inside hits the side at more than the critical angle, so it is totally internally reflected – again and again. Almost no light escapes, even round bends.",
+        "Fibres carry internet, TV and phone signals as very fast pulses of light.",
+        "Endoscopes: a bundle of fibres carries light into the body and the picture back out, so doctors can look inside without a big operation.",
+        "Periscopes and binoculars use glass prisms: light hits the 45° face at 45°, more than the critical angle (42°), so it is totally reflected – better than a mirror."],
+      endSay: "Total internal reflection keeps light trapped – very useful!",
+      q: "Why does light stay inside an optical fibre?", opts: ["It hits the walls at more than the critical angle, so it is totally internally reflected", "The fibre is painted black", "Light can't leave glass", "The fibre is a mirror on the outside"],
+      tip: "Compare the angle with the critical angle.", good: "i > critical angle every time: <b>total internal reflection</b>." });
+  }
+
+  /* ============================ 9 TAB 4 · COLOUR ============================ */
+  const CC = { r: "#E53935", g: "#43A047", b: "#1E88E5" };
+  function seeDraw(svg) {
+    svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 640, height: 400, fill: "#FFFDE7" }, svg);
+    el("circle", { cx: 50, cy: 50, r: 30, fill: "#FDD835" }, svg); label(svg, 50, 100, "white light", 14, "#F57F17");
+    txt(svg, 590, 70, "👁️", { "font-size": 38, "text-anchor": "middle" }); label(svg, 590, 100, "eye", 14, "#455A64");
+    const C = { svg, fx: el("g", {}, svg), objs: {} };
+    const O = { apple: [170, 320], leaf: [300, 320], paper: [430, 320], black: [550, 320] };
+    el("circle", { cx: 170, cy: 320, r: 34, fill: "#E53935" }, svg); el("path", { d: "M170 288 q4 -14 14 -18", stroke: "#5D4037", "stroke-width": 4, fill: "none" }, svg);
+    el("path", { d: "M262 320 Q300 280 338 320 Q300 360 262 320Z", fill: "#43A047" }, svg);
+    el("rect", { x: 400, y: 290, width: 60, height: 60, fill: "#FFFFFF", stroke: "#B0BEC5", "stroke-width": 2 }, svg);
+    el("rect", { x: 520, y: 290, width: 60, height: 60, fill: "#212121" }, svg);
+    C.O = O; svg.appendChild(C.fx);
+    C.shine = async (k, out) => { const [x, y] = O[k]; ["r", "g", "b"].forEach((c, j) => rayLine(C.fx, [70 + j * 6, 70 + j * 6], [x - 8 + j * 8, y - 36], CC[c], 3)); await wait(500);
+      out.forEach((c, j) => rayLine(C.fx, [x - 6 + j * 6, y - 36], [575 + j * 6, 85], CC[c], 3)); };
+    return C;
+  }
+  const SEE_RUN = [
+    async (C) => { const g = C.fx; ["#E53935", "#FB8C00", "#FDD835", "#43A047", "#1E88E5", "#3949AB", "#8E24AA"].forEach((c, i) => el("rect", { x: 120 + i * 40, y: 30, width: 40, height: 22, fill: c }, g)); label(g, 260, 72, "= all the colours mixed", 14, "#455A64"); await wait(700); },
+    async (C) => { C.fx.replaceChildren(); await C.shine("apple", ["r"]); label(C.fx, 170, 380, "reflects red, absorbs the rest", 13, "#C62828"); },
+    async (C) => { C.fx.replaceChildren(); await C.shine("leaf", ["g"]); label(C.fx, 300, 380, "reflects green", 13, "#2E7D32"); },
+    async (C) => { C.fx.replaceChildren(); await C.shine("paper", ["r", "g", "b"]); label(C.fx, 430, 376, "reflects ALL", 13, "#455A64"); label(C.fx, 430, 394, "→ white", 13, "#455A64"); await wait(400); await C.shine("black", []); label(C.fx, 555, 376, "absorbs ALL", 13, "#212121"); label(C.fx, 555, 394, "→ black", 13, "#212121"); },
+    async (C) => { C.fx.replaceChildren(); label(C.fx, 330, 170, "the colour you see =", 18, "#1F3A5F"); label(C.fx, 330, 196, "the light that reaches your eye", 18, "#1F3A5F"); SND.star(); await wait(500); },
+  ];
+  function setupSee() {
+    animSetup({ sub: "cSee", tab: "col", star: "see", first: "▶ Turn on the Sun", draw: seeDraw, run: SEE_RUN,
+      steps: [`White light (from the Sun or a lamp) is a mixture of all the colours of the ${W("spectrum")}.`,
+        `A red apple ${W("reflects")} <b>red</b> light into your eye and ${W("absorbs")} all the other colours. So it looks red.`,
+        "A green leaf reflects green light and absorbs the rest.",
+        "White paper reflects <b>all</b> the colours, so it looks white. A black object absorbs <b>all</b> the colours and reflects none (that's why black clothes get hot in the Sun).",
+        "We see things because light reflects from them into our eyes. Their colour is the colour of the light they reflect."],
+      endSay: "Colour = the light an object reflects. Try coloured lights in the lab!",
+      q: "Why does a banana look yellow in white light?", opts: ["It reflects yellow light (red + green) and absorbs the other colours", "It absorbs yellow light", "It makes its own yellow light", "It reflects all colours"],
+      tip: "We see the reflected colour.", good: "It <b>reflects</b> yellow and absorbs the rest." });
+  }
+
+  // 💡 coloured light lab
+  const LIGHTS = { white: ["r", "g", "b"], red: ["r"], green: ["g"], blue: ["b"] };
+  const OBJS = { apple: { n: "red apple", em: "🍎", refl: ["r"] }, leaf: { n: "green leaf", em: "🍃", refl: ["g"] }, shirt: { n: "blue shirt", em: "👕", refl: ["b"] }, banana: { n: "yellow banana", em: "🍌", refl: ["r", "g"] }, paper: { n: "white paper", em: "📄", refl: ["r", "g", "b"] }, black: { n: "black hat", em: "🎩", refl: [] } };
+  const SEEN = (set) => { const k = set.slice().sort().join(""); return { "": ["black", "#212121"], r: ["red", "#E53935"], g: ["green", "#43A047"], b: ["blue", "#1E88E5"], gr: ["yellow", "#FDD835"], bgr: ["white", "#FFFFFF"], bg: ["cyan", "#26C6DA"], br: ["magenta", "#D81B60"] }[k]; };
+  const CL = { light: "white", obj: "apple" };
+  function setupCLab() {
+    $("clLight").innerHTML = "Light: " + Object.keys(LIGHTS).map((k) => `<button class="chip" data-l="${k}"><span class="swatch" style="background:${k === "white" ? "#fff" : CC[LIGHTS[k][0]]}"></span>${k}</button>`).join("");
+    $("clObj").innerHTML = "Object: " + Object.entries(OBJS).map(([k, o]) => `<button class="chip" data-o="${k}">${o.em} ${o.n}</button>`).join("");
+    $("clLight").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { CL.light = b.dataset.l; clDraw(); }));
+    $("clObj").querySelectorAll(".chip").forEach((b) => (b.onclick = () => { CL.obj = b.dataset.o; clDraw(); }));
+    clDraw(); cqI = Math.max(0, CQ.findIndex((q) => !has("col", "cq-" + q.id))); cqLoad();
+  }
+  function clDraw() {
+    const svg = $("clSvg"); svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 640, height: 380, fill: "#1A1A2E" }, svg);
+    $("clLight").querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", b.dataset.l === CL.light)); $("clObj").querySelectorAll(".chip").forEach((b) => b.setAttribute("aria-pressed", b.dataset.o === CL.obj));
+    const L = LIGHTS[CL.light], o = OBJS[CL.obj], out = L.filter((c) => o.refl.includes(c)), [name, col] = SEEN(out);
+    el("rect", { x: 30, y: 40, width: 70, height: 46, rx: 8, fill: "#455A64" }, svg); el("circle", { cx: 100, cy: 63, r: 14, fill: CL.light === "white" ? "#FFF" : CC[L[0]] }, svg); label(svg, 65, 110, CL.light + " light", 14, "#ECEFF1", { stroke: "#1A1A2E" });
+    const O = [320, 260];
+    L.forEach((c, j) => rayLine(svg, [112, 66 + j * 5], [O[0] - 30 + j * 10, O[1] - 50], CC[c], 3));
+    el("circle", { cx: O[0], cy: O[1], r: 52, fill: col, stroke: "#90A4AE", "stroke-width": 2 }, svg); txt(svg, O[0], O[1] + 14, o.em, { "font-size": 40, "text-anchor": "middle", opacity: 0.35 });
+    out.forEach((c, j) => rayLine(svg, [O[0] + 20 + j * 8, O[1] - 50], [560 + j * 8, 90], CC[c], 3));
+    txt(svg, 585, 90, "👁️", { "font-size": 36, "text-anchor": "middle" });
+    label(svg, 320, 350, `looks ${name.toUpperCase()}`, 20, name === "black" ? "#B0BEC5" : col, { stroke: "#1A1A2E" });
+    const absorbed = L.filter((c) => !out.includes(c)).map((c) => ({ r: "red", g: "green", b: "blue" })[c]);
+    $("clRead").innerHTML = `The ${o.n} reflects ${o.refl.length ? o.refl.map((c) => ({ r: "red", g: "green", b: "blue" })[c]).join(" + ") : "no colour"}. In ${CL.light} light it reflects <b>${out.length ? out.map((c) => ({ r: "red", g: "green", b: "blue" })[c]).join(" + ") : "nothing"}</b>${absorbed.length ? ` and absorbs ${absorbed.join(", ")}` : ""} → it looks <b>${name}</b>.`;
+  }
+  const CQ = [
+    { id: "a", text: "A <b>red apple</b> in <b>green</b> light looks…", k: "black" }, { id: "b", text: "<b>White paper</b> in <b>red</b> light looks…", k: "red" },
+    { id: "c", text: "A <b>blue shirt</b> in <b>blue</b> light looks…", k: "blue" }, { id: "d", text: "A <b>yellow banana</b> in <b>red</b> light looks…", k: "red" },
+    { id: "e", text: "A <b>green leaf</b> in <b>red</b> light looks…", k: "black" },
+  ];
+  let cqI = 0;
+  function cqLoad() {
+    const q = CQ[cqI]; $("clQ").innerHTML = q.text + " <span class='hint'>(test it in the lab first!)</span>"; $("clNext").hidden = true; fbSet($("clFb"), "", ""); $("clDots").innerHTML = dotsHTML(CQ, cqI, "col", "cq-");
+    ask({ box: $("clCats"), fb: $("clFb"), spex: "col", opts: ["red", "green", "blue", "yellow", "white", "black"].map((c) => [c, c[0].toUpperCase() + c.slice(1)]), correct: [q.k], tip: "Which colours does the light contain? Which of them can the object reflect?",
+      answer: `<b>${q.k}</b>: it can only reflect the colours that are in the light and that it reflects in white light.`, good: `${q.k[0].toUpperCase() + q.k.slice(1)}: only colours that are in the light AND that the object reflects reach your eye.`,
+      onDone: (st) => { addStars("col", "cq-" + q.id, starsOf(st)); $("clDots").innerHTML = dotsHTML(CQ, cqI, "col", "cq-"); $("clNext").hidden = false; $("clNext").textContent = cqI < CQ.length - 1 ? "Next →" : "↺ Start again"; } });
+  }
+  $("clNext").addEventListener("click", () => { cqI = cqI < CQ.length - 1 ? cqI + 1 : 0; cqLoad(); });
+
+  /* ============================ 10 TAB 5 · RAINBOW ============================ */
+  const ROY = [["#E53935", 1.48], ["#FB8C00", 1.49], ["#FDD835", 1.50], ["#43A047", 1.515], ["#1E88E5", 1.53], ["#3949AB", 1.545], ["#8E24AA", 1.56]];   // exaggerated dispersion
+  const PA = [320, 70], PB = [190, 300], PC = [450, 300];
+  function hitSeg(p, d, a, b) { const e = [b[0] - a[0], b[1] - a[1]], den = d[0] * e[1] - d[1] * e[0]; if (Math.abs(den) < 1e-9) return null; const w = [a[0] - p[0], a[1] - p[1]], t = (w[0] * e[1] - w[1] * e[0]) / den, u = (w[0] * d[1] - w[1] * d[0]) / den; return t > 1e-6 && u >= 0 && u <= 1 ? t : null; }
+  const WP = { a: 50 };
+  function setupPrism() {
+    $("wpA").oninput = () => { WP.a = +$("wpA").value; prismDraw(); }; prismDraw();
+    missions({ id: "wp", tab: "rain", list: WM });
+  }
+  function prismDraw() {
+    const svg = $("wpSvg"); svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 640, height: 380, fill: "#1A1A2E" }, svg);
+    el("path", { d: `M${PA.join(" ")} L${PB.join(" ")} L${PC.join(" ")}Z`, fill: "#B2EBF2", "fill-opacity": 0.25, stroke: "#B2EBF2", "stroke-width": 3 }, svg);
+    $("wpAv").textContent = WP.a + "°";
+    const M = [(PA[0] + PB[0]) / 2, (PA[1] + PB[1]) / 2], nOut = norm([-(PB[1] - PA[1]), PB[0] - PA[0]]), Nout = nOut[0] > 0 ? [-nOut[0], -nOut[1]] : nOut, Nin = [-Nout[0], -Nout[1]];
+    const th = (WP.a - 50) * D2R + 0.6, d0 = norm([Nin[0] * Math.cos(-th) - Nin[1] * Math.sin(-th), Nin[0] * Math.sin(-th) + Nin[1] * Math.cos(-th)]);
+    rayLine(svg, [M[0] - 260 * d0[0], M[1] - 260 * d0[1]], M, "#FFFFFF", 5); label(svg, 70, 330, "white light", 14, "#ECEFF1", { stroke: "#1A1A2E" });
+    ROY.forEach(([c, n]) => {
+      const d1 = refrV(d0, Nout, 1 / n); if (!d1) return;
+      let best = null, face = null; [[PA, PC], [PB, PC]].forEach(([a, b]) => { const t = hitSeg(M, d1, a, b); if (t !== null && (best === null || t < best)) { best = t; face = [a, b]; } });
+      if (best === null) return; const X = [M[0] + best * d1[0], M[1] + best * d1[1]];
+      el("line", { x1: M[0], y1: M[1], x2: X[0], y2: X[1], stroke: c, "stroke-width": 2, opacity: 0.8 }, svg);
+      const fo = norm([-(face[1][1] - face[0][1]), face[1][0] - face[0][0]]), cen = [(PA[0] + PB[0] + PC[0]) / 3, (PA[1] + PB[1] + PC[1]) / 3], fo2 = (X[0] - cen[0]) * fo[0] + (X[1] - cen[1]) * fo[1] > 0 ? fo : [-fo[0], -fo[1]];
+      const d2 = refrV(d1, [-fo2[0], -fo2[1]], n); if (!d2) return;
+      el("line", { x1: X[0], y1: X[1], x2: X[0] + 260 * d2[0], y2: X[1] + 260 * d2[1], stroke: c, "stroke-width": 4 }, svg);
+    });
+    label(svg, 560, 40, "red: bent least", 14, "#EF9A9A", { stroke: "#1A1A2E" }); label(svg, 560, 362, "violet: bent most", 14, "#CE93D8", { stroke: "#1A1A2E" });
+  }
+  const WM = [
+    { id: "m1", text: "Look at the colours that come out of the prism. Which colour is refracted (bent) the <b>most</b>?", need: () => true, opts: ["Violet", "Red", "Green", "Yellow"], tip: "Which colour ends up furthest from where the white light was going?", good: "<b>Violet</b> (shortest wavelength) is bent the most." },
+    { id: "m2", text: "Which colour is bent the <b>least</b>?", need: () => true, opts: ["Red", "Violet", "Blue", "Indigo"], tip: "The other end of the spectrum.", good: "<b>Red</b> (longest wavelength) is bent the least." },
+    { id: "m3", text: "Why does white light split into colours in a prism?", need: () => true, opts: ["Each colour is refracted by a different amount: dispersion", "The prism paints the light", "The prism reflects only some colours", "White light changes into sound"], tip: "Each colour has a different wavelength.", good: `White light is a mixture; each colour bends by a different amount: <b>${W("dispersion")}</b>.` },
+  ];
+
+  // ▶ how a rainbow forms
+  const DROP = { c: [300, 200], R: 130 };
+  function dropPath(n, b) {
+    const { c, R } = DROP, p0 = [c[0] - Math.sqrt(R * R - b * b), c[1] - b], d0 = [1, 0];
+    const N0 = norm([p0[0] - c[0], p0[1] - c[1]]), d1 = refrV(d0, N0, 1 / n);
+    const exitC = (p, d) => { const w = [p[0] - c[0], p[1] - c[1]], B = w[0] * d[0] + w[1] * d[1], CC2 = w[0] * w[0] + w[1] * w[1] - R * R, t = -B + Math.sqrt(B * B - CC2); return [p[0] + t * d[0], p[1] + t * d[1]]; };
+    const p1 = exitC(p0, d1), N1 = norm([p1[0] - c[0], p1[1] - c[1]]), d2 = reflV(d1, N1), p2 = exitC(p1, d2), N2 = norm([p2[0] - c[0], p2[1] - c[1]]), d3 = refrV(d2, [-N2[0], -N2[1]], n);
+    return { p0, p1, p2, d3 };
+  }
+  function dropDraw(svg) {
+    svg.replaceChildren(); el("rect", { x: 0, y: 0, width: 640, height: 400, fill: "#1A1A2E" }, svg);
+    const C = { svg, fx: el("g", {}, svg) };
+    C.drop = el("circle", { cx: DROP.c[0], cy: DROP.c[1], r: DROP.R, fill: "#4FC3F7", "fill-opacity": 0.2, stroke: "#81D4FA", "stroke-width": 3 }, svg); C.dl = label(svg, 300, 355, "a raindrop (zoomed in)", 14, "#81D4FA", { stroke: "#1A1A2E" });
+    svg.appendChild(C.fx);
+    C.b = 0.86 * DROP.R; C.cols = [["#E53935", 1.33], ["#FDD835", 1.345], ["#43A047", 1.352], ["#1E88E5", 1.36], ["#8E24AA", 1.37]];
+    return C;
+  }
+  const DROP_RUN = [
+    async (C) => { const y = DROP.c[1] - C.b, x0 = DROP.c[0] - Math.sqrt(DROP.R ** 2 - C.b ** 2); rayLine(C.fx, [20, y], [x0, y], "#FFFFFF", 5); label(C.fx, 90, y - 16, "sunlight", 14, "#FFF59D", { stroke: "#1A1A2E" }); await wait(600); },
+    async (C) => { C.cols.forEach(([c, n]) => { const P = dropPath(n, C.b); el("line", { x1: P.p0[0], y1: P.p0[1], x2: P.p1[0], y2: P.p1[1], stroke: c, "stroke-width": 2.5 }, C.fx); }); label(C.fx, 360, 50, "1 refraction: the colours split", 14, "#FFF", { stroke: "#1A1A2E" }); await wait(700); },
+    async (C) => { C.cols.forEach(([c, n]) => { const P = dropPath(n, C.b); el("line", { x1: P.p1[0], y1: P.p1[1], x2: P.p2[0], y2: P.p2[1], stroke: c, "stroke-width": 2.5 }, C.fx); }); label(C.fx, 520, 210, "2 reflection", 14, "#FFF", { stroke: "#1A1A2E" }); await wait(700); },
+    async (C) => { C.cols.forEach(([c, n]) => { const P = dropPath(n, C.b); el("line", { x1: P.p2[0], y1: P.p2[1], x2: P.p2[0] + 200 * P.d3[0], y2: P.p2[1] + 200 * P.d3[1], stroke: c, "stroke-width": 3.5 }, C.fx); });
+      label(C.fx, 140, 380, "3 refraction again: red ≈ 42°, violet ≈ 40°", 14, "#FFF", { stroke: "#1A1A2E" }); await wait(800); },
+    async (C) => { C.fx.replaceChildren(); C.drop.setAttribute("opacity", 0); C.dl.setAttribute("opacity", 0);
+      const g = C.fx; el("rect", { x: 0, y: 330, width: 640, height: 70, fill: "#33691E" }, g);
+      ["#8E24AA", "#3949AB", "#1E88E5", "#43A047", "#FDD835", "#FB8C00", "#E53935"].forEach((c, i) => el("path", { d: `M${130 - i * 9} 330 A${250 + i * 9} ${250 + i * 9} 0 0 1 ${630 + i * 9} 330`, fill: "none", stroke: c, "stroke-width": 9, opacity: 0 }, g));
+      person(g, 110, 330, false).at(0, 0); el("circle", { cx: 30, cy: 250, r: 22, fill: "#FDD835" }, g); label(g, 30, 290, "Sun behind you", 13, "#FFF59D", { stroke: "#1A1A2E" });
+      const arcs = [...g.querySelectorAll("path")]; await tween(1500, (k) => arcs.forEach((a) => a.setAttribute("opacity", k)));
+      label(g, 380, 40, "red on the outside (top), violet on the inside", 15, "#FFF", { stroke: "#1A1A2E" }); SND.star(); },
+  ];
+  function setupDrop() {
+    animSetup({ sub: "wDrop", tab: "rain", star: "drop", first: "▶ Sunlight on a raindrop", draw: dropDraw, run: DROP_RUN,
+      steps: ["After rain, the air is full of tiny raindrops. White sunlight shines into one of them.",
+        "<b>Refraction</b>: the light bends as it enters the drop. Each colour bends a different amount, so the colours start to split (dispersion).",
+        "<b>Reflection</b>: the light reflects off the back of the drop.",
+        "<b>Refraction again</b> as it leaves the drop: the colours spread out more. Red leaves at about 42°, violet at about 40° to the sunlight.",
+        "Millions of drops do this. From high drops you get red, from lower drops violet: an arc with red on top. You only see it with the <b>Sun behind you</b>."],
+      endSay: "A rainbow: refraction, reflection and refraction in millions of raindrops!",
+      q: "Where must the Sun be for you to see a rainbow?", opts: ["Behind you, with rain in front of you", "In front of you", "Straight above you", "It doesn't matter"],
+      tip: "The light comes back out of the drops towards the Sun's side.", good: "The drops send the light back towards you, so the <b>Sun must be behind you</b>." });
+  }
+
+  /* ============================ 11 UI ============================ */
+  // every view fits on one screen: --avail = the height left for the activity; pictures shrink to it
+  function asking(id, on) { const f = $(id) && $(id).querySelector(".fit"); if (f) f.classList.toggle("asking", on); }
+  const boardZoom = () => (innerWidth >= 1500 ? 1.3 : 1);   // bigger pictures on the board
+  function fitHeight() {
+    const wide = innerWidth >= 900;
+    document.body.classList.toggle("fitmode", wide && !["test", "cert"].includes(curTab));
+    const card = [...document.querySelectorAll(".fitcard")].find((c) => c.offsetParent);
+    if (!card) return;
+    const ft = document.querySelector("footer"), below = parseFloat(getComputedStyle(document.querySelector("main")).paddingBottom) + (ft.offsetParent ? ft.offsetHeight : 0);
+    const avail = Math.max(180, Math.floor(innerHeight - (card.getBoundingClientRect().top + scrollY) - below - 26));
+    document.documentElement.style.setProperty("--avail", avail + "px");
+    card.querySelectorAll(".fitsvg").forEach((s) => {
+      if (!wide) { s.style.width = s.style.height = ""; return; }
+      const [, , vw, vh] = s.getAttribute("viewBox").split(" ").map(Number);
+      const extra = [...s.parentNode.children].filter((x) => x !== s).reduce((n, x) => { const hh = x.getBoundingClientRect().height; return n + (hh ? hh + 8 : 0); }, 0);
+      const hh = Math.max(120, Math.min(avail - (+s.dataset.reserve || extra), (+s.dataset.maxw * boardZoom() * vh) / vw, (innerWidth * 0.56 * vh) / vw));
+      s.style.height = hh + "px"; s.style.width = (hh * vw) / vh + "px";
+    });
+    card.querySelectorAll(".fitlab").forEach((w) => {
+      if (!wide) { w.style.width = ""; return; }
+      const [, , vw, vh] = w.querySelector("svg").getAttribute("viewBox").split(" ").map(Number);
+      w.style.width = Math.min(+w.dataset.maxw * boardZoom(), (avail * vw) / vh, innerWidth * 0.56) + "px";
+    });
+  }
+  addEventListener("resize", fitHeight);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => fitHeight()); document.querySelectorAll("header, .spexbar, .subsw, .tabs").forEach((e) => ro.observe(e)); }
+  const TABS = ["refl", "refr", "tir", "col", "rain", "test", "cert"];
+  const SUBS = {}; document.querySelectorAll("[data-subs]").forEach((w) => (SUBS[w.dataset.subs] = [...w.querySelectorAll("[data-sub]")].map((b) => b.dataset.sub)));
+  const curSub = { refl: "rLaw", refr: "fLab", tir: "tLab", col: "cSee", rain: "wPrism" };
+  const ready = {};
+  const SUB_SAY = {
+    rLaw: ["refl", "Drag the ray box and watch the two angles. Then fill in the table!"],
+    rImage: ["refl", "Why is your image in a mirror back to front? Press <b>▶ Look in the mirror</b>."],
+    rDiff: ["refl", "Why can't you see yourself in paper? Press <b>▶ Shine the rays</b>."],
+    fLab: ["refr", "Shine a ray into water, glass or diamond. Watch it bend! Then do the <b>4 missions</b>."],
+    fWhy: ["refr", "Why does light bend? Watch the soldiers. Press <b>▶ Start marching</b>."],
+    fPencil: ["refr", "Why does a pencil in water look broken? Press <b>▶ Look at the pencil</b>."],
+    tLab: ["tir", "The workbook experiment with a glass block. Increase the angle and find the critical angle!"],
+    tUses: ["tir", "How does the internet travel under the sea? Press <b>▶ Shine into the fibre</b>."],
+    cSee: ["col", "Why is an apple red? Press <b>▶ Turn on the Sun</b>."],
+    cLab: ["col", "Shine coloured light on coloured objects. Test, then answer the 5 questions!"],
+    wPrism: ["rain", "Turn the ray box. Watch white light split into colours!"],
+    wDrop: ["rain", "How do raindrops make a rainbow? Press <b>▶ Sunlight on a raindrop</b>."],
+  };
+  const INIT = {
+    rLaw: setupLaw, rImage: setupImg, rDiff: setupDiff, fLab: setupFLab, fWhy: setupWhy, fPencil: setupPencil, tLab: setupTLab, tUses: setupUses,
+    cSee: setupSee, cLab: setupCLab, wPrism: setupPrism, wDrop: setupDrop,
+    rCheck: () => runCheck("refl"), fCheck: () => runCheck("refr"), tCheck: () => runCheck("tir"), cCheck: () => runCheck("col"), wCheck: () => runCheck("rain"),
+  };
+  function showSub(tab, sub) {
+    unselect();
+    curSub[tab] = sub;
+    if (curTab !== tab) return showTab(tab);
+    for (const s of SUBS[tab]) $(s).hidden = s !== sub;
+    document.querySelectorAll(`[data-subs="${tab}"] [data-sub]`).forEach((b) => b.setAttribute("aria-pressed", b.dataset.sub === sub));
+    if (SUB_SAY[sub]) say(...SUB_SAY[sub]);
+    else if (sub.endsWith("Check")) say(tab, "Three quick questions. Tip first, then the answer.");
+    fitHeight();
+    if (!ready[sub] && INIT[sub]) { ready[sub] = 1; INIT[sub](); fitHeight(); }
+    wakeLoops();
+  }
+  document.querySelectorAll("[data-subs] [data-sub]").forEach((b) => b.addEventListener("click", () => showSub(b.closest("[data-subs]").dataset.subs, b.dataset.sub)));
+  let testReady = false;
+  function showTab(which) {
+    curTab = which; unselect();
+    for (const t of TABS) { $("tab-" + t).setAttribute("aria-selected", t === which); $(t).hidden = t !== which; }
+    if (curSub[which]) showSub(which, curSub[which]);
+    fitHeight();
+    if (which === "test" && !testReady) { testReady = true; newRound(); }
+    if (which === "cert") renderCert();
+  }
+  for (const t of TABS) $("tab-" + t).addEventListener("click", () => showTab(t));
+
+  let roundNo = 0;
+  function newRound() {
+    roundNo++;
+    const list = roundNo === 1 ? FIRST_ROUND.map((id) => QBANK.find((q) => q.id === id)) : shuffle(QBANK).slice(0, 12);
+    quiz({ root: $("testBox"), tab: "test", list, prefix: null, spex: "test", title: "Test yourself", again: "Play again (new questions)",
+      onEnd: (restart, stars) => {
+        if (restart) return newRound();
+        P.testRounds++; addStars("test", "best", stars);
+        say("test", `Round finished: <b>★ ${stars}</b> out of 36! ${stars >= 32 ? "Outstanding!" : "Look at the questions without ★★★ again."}`, "happy", "good");
+      } });
+    say("test", "12 questions about light. A tip first, then the answer. Good luck!");
+  }
+
+  function closeOv(id) { $(id).classList.remove("on"); if (id === "present" && !P.seenIntro) { P.seenIntro = true; save(); } }
+  document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeOv(b.dataset.close)));
+  document.querySelectorAll(".overlay").forEach((o) => o.addEventListener("click", (e) => { if (e.target === o) closeOv(o.id); }));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".overlay.on").forEach((o) => closeOv(o.id)); });
+  $("helpBtn").addEventListener("click", () => $("help").classList.add("on"));
+  $("soundBtn").addEventListener("click", () => { P.sound = !P.sound; save(); markSound(); if (P.sound) SND.star(); });
+  const markSound = () => { $("soundBtn").setAttribute("aria-pressed", P.sound); $("soundBtn").textContent = P.sound ? "🔊 Sound" : "🔇 Sound"; };
+
+  const SLIDES = [
+    { say: "Hi, I'm <b>Marie</b>! Light travels in straight lines – until it meets something.",
+      html: `<h3>1 · Reflection</h3><div class="kw">
+        <div><b>Law of reflection</b>Angle of incidence = angle of reflection, both measured from the <strong>normal</strong> (90° to the surface).</div>
+        <div><b>Plane mirror image</b>Same size, as far behind as the object is in front, laterally inverted, virtual.</div>
+        <div><b>Specular</b>Smooth surface: rays reflect together → clear image.</div>
+        <div><b>Diffuse</b>Rough surface: rays scatter → no image, but we see the object.</div></div>` },
+    { say: "Light changes speed in different materials.",
+      html: `<h3>2 · Refraction</h3><div class="kw">
+        <div><b>Refraction</b>Bending of light as it enters a new material, because its speed changes.</div>
+        <div><b>Into denser (air → glass)</b>Slows down → bends <strong>towards</strong> the normal.</div>
+        <div><b>Into less dense (glass → air)</b>Speeds up → bends <strong>away</strong> from the normal.</div>
+        <div><b>Along the normal</b>No bending. Pencils look broken, pools look shallow.</div></div>` },
+    { say: "Sometimes light can't get out at all!",
+      html: `<h3>3 · Total internal reflection</h3><div class="kw">
+        <div><b>Critical angle</b>The angle of incidence where the refracted ray runs along the surface (r = 90°). Glass ≈ 42°, water ≈ 49°.</div>
+        <div><b>Conditions</b>From a denser to a less dense material AND i bigger than the critical angle.</div>
+        <div><b>Then</b>All the light reflects back inside.</div>
+        <div><b>Uses</b>Optical fibres (internet), endoscopes, periscopes, binoculars, sparkling diamonds.</div></div>` },
+    { say: "Why is the sky blue and the grass green? It's about reflection!",
+      html: `<h3>4 · Colour</h3><div class="kw">
+        <div><b>White light</b>A mixture of all colours: ROYGBIV.</div>
+        <div><b>Coloured objects</b>Reflect their own colour, absorb the rest. A red apple reflects red.</div>
+        <div><b>White / black</b>White reflects all colours; black absorbs all.</div>
+        <div><b>Coloured light</b>An object can only reflect colours that are in the light: a red apple in green light looks black.</div></div>` },
+    { say: "And finally: rainbows!",
+      html: `<h3>5 · Dispersion and rainbows</h3><div class="kw">
+        <div><b>Dispersion</b>A prism splits white light because each colour refracts by a different amount.</div>
+        <div><b>Red · violet</b>Red bends the least, violet the most.</div>
+        <div><b>Raindrop</b>Refraction → reflection at the back → refraction. Red at about 42°, violet at about 40°.</div>
+        <div><b>To see one</b>Sun behind you, rain in front. Red on the outside.</div></div>` },
+  ];
+  let pi = 0;
+  function showPresent(i) {
+    pi = Math.max(0, Math.min(SLIDES.length - 1, i));
+    $("presentSlide").innerHTML = `<div class="slide">${SLIDES[pi].html}</div>`;
+    say("present", SLIDES[pi].say, pi === 0 ? "happy" : "talk");
+    $("pPg").textContent = `${pi + 1} / ${SLIDES.length}`; $("pPrev").disabled = pi === 0;
+    $("pNext").textContent = pi === SLIDES.length - 1 ? "Let's start! ✓" : "Next →";
+  }
+  $("pPrev").addEventListener("click", () => showPresent(pi - 1));
+  $("pNext").addEventListener("click", () => pi === SLIDES.length - 1 ? closeOv("present") : showPresent(pi + 1));
+  function openPresent(i = 0) { $("present").classList.add("on"); showPresent(i); }
+  $("guideBtn").addEventListener("click", () => openPresent(0));
+
+  function certHTML() {
+    const total = Object.keys(P.stars).reduce((s, t) => s + tabStars(t), 0);
+    const won = BADGES.filter((b) => P.badges[b.id]).length;
+    return `<div class="seal">★ ${total}</div>
+      <div class="marie">${SPEX.replace('data-mood="talk"', 'data-mood="happy"').replace('class="spex"', 'class="spex" style="width:100%;height:auto"')}</div>
+      <div class="t1">Certificate · Light</div>
+      <div class="t2">Light Explorer</div>
+      <div><div class="for">This certificate is awarded to</div><div class="who">${esc(P.name) || "&nbsp;"}</div>
+        <div class="for" style="margin-top:.6%">for exploring reflection, refraction, colour and rainbows with Marie: ${won} of ${BADGES.length} badges · ★ ${total} stars</div></div>
+      <div class="badges">${BADGES.map((b) => `<div class="badge${P.badges[b.id] ? " on" : ""}"><span class="em">${b.em}</span><b>${b.name}</b><span class="how">${P.badges[b.id] ? "✓ " + new Date(P.badges[b.id]).toLocaleDateString() : "to earn: " + b.how}</span></div>`).join("")}</div>
+      <div class="foot"><span>Grade 8 · Physics · Unit 2 Waves · ${new Date().toLocaleDateString()}</span><span class="sig">Biljana Taneska · Science teacher</span></div>`;
+  }
+  function renderCert() {
+    $("certName").value = P.name || "";
+    $("certSheet").innerHTML = certHTML();
+    const won = BADGES.filter((b) => P.badges[b.id]).length;
+    say("cert", !P.name ? "Type your <b>name</b>, then print your certificate!" : won === BADGES.length ? `All ${BADGES.length} badges: you are a light explorer! 🎉 Print your certificate.` : `You have <b>${won} of ${BADGES.length}</b> badges. Grey badges are still to earn – or print it now!`, won === BADGES.length ? "happy" : "talk", won === BADGES.length ? "good" : "");
+  }
+  $("certName").addEventListener("input", (e) => { P.name = e.target.value.slice(0, 40); save(); $("certSheet").innerHTML = certHTML(); });
+  $("certPrint").addEventListener("click", () => { $("printArea").innerHTML = `<div class="sheet">${certHTML()}</div>`; window.print(); });
+  $("resetAll").addEventListener("click", () => {
+    if (!confirm("Delete all your stars and badges in this browser?")) return;
+    try { localStorage.removeItem(STORE); } catch (e) {}
+    location.reload();
+  });
+
+  load(); markSound();
+  TABS.forEach((t) => spexBar(t)); spexBar("present");
+  if (TEACHER) document.querySelector("main").insertAdjacentHTML("beforebegin", `<div class="tbanner">👩‍🏫 Teacher preview: all tabs are open; the intro guide does not open by itself. Students don't see this.</div>`);
+  refreshStars();
+  showTab("refl");
+  say("refl", "Hi, I'm <b>Marie</b>! Let's follow light rays: mirrors, water, glass fibres, colours and rainbows. Drag the ray box!", "happy");
+  if (!P.seenIntro && !TEACHER) openPresent(0);
+
+  window.__LIGHT = { P, showTab, showSub, CHECKS, QBANK, BADGES, FM, TM, CQ, WM, RL, FL, TL, CL, LOOPS };
+})();
+</script>
+<script data-goatcounter="https://physics-taneska.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
