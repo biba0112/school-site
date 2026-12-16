@@ -740,7 +740,7 @@ const S1 = (() => {
      tip: "The top of the red liquid is between two marks? Then the reading ends in .5."},
   ];
   let cur = "ruler", opt = {ruler: "l", vernier: "l", micro: "h", balance: "block", cyl: "V1", stop: "t10", thermo: "T1"};
-  let lens = {on: true, x: null, y: null, r: 62, k: 3}, eye = 0, drag = false;
+  let lens = {on: true, x: null, y: null, r: 62, k: 3}, eye = 0, drag = false, vZoom = false;   // vZoom: vernier caliper zoomed in on the scales
   let readings = store.get("readings", {});   // key → {val, unc, ok}
   let own = [];                                // own stopwatch trials
   const sw = {run: false, t0: 0, t: 0};
@@ -770,7 +770,13 @@ const S1 = (() => {
     return {lx: X(10 + d), ly: y0 + 6};
   }
   function scVernier(ctx, W, H){
-    // zoomed in on the scales (teacher, 16 Dec 2026: bigger vernier): about 54 mm of the caliper around the vernier, block end on the left
+    const R0 = DATA.block[opt.vernier];
+    if (!vZoom){   // whole caliper (0–150 mm), small (teacher, 16 Dec 2026: "too big … zoom button")
+      const s = Math.min((W - 16) / 168, (H - 12) / 76), x0 = 8 + 16 * s, yb = Math.max(6, (H - 76 * s) / 2) + 17 * s;
+      const c = drawCaliper(ctx, {x0, yb, s, R: R0, block: {label: `block ${DIM[opt.vernier]}`}});
+      return {lx: c.X(R0 + 6), ly: c.yScale};
+    }
+    // 🔍 Zoom: about 54 mm of the caliper around the vernier, block end on the left
     const R = DATA.block[opt.vernier], s = Math.min(W / 54, (H - 10) / 34), x0 = W / 2 - (R + 19) * s, yb = 6 + 5 * s;
     const c = drawCaliper(ctx, {x0, yb, s, R, block: {label: "x", noLabel: true}});
     const by = c.yScale + 9 * s, lx = Math.max(8, c.jaw - 7 * s - 120);
@@ -900,7 +906,7 @@ const S1 = (() => {
 
   function draw(now = performance.now()){
     const cv = $("s1cv"); if (!cv.offsetParent) return;
-    const {ctx, w, h} = prepCanvas(cv, cur === "stop" ? 0.48 : cur === "vernier" ? 0.62 : 0.46, 230, 470);
+    const {ctx, w, h} = prepCanvas(cv, cur === "stop" ? 0.48 : cur === "vernier" ? (vZoom ? 0.5 : 0.44) : 0.46, 230, 470);
     ctx.fillStyle = "#F7F9FC"; ctx.fillRect(0, 0, w, h);
     const p = SCENES[cur](ctx, w, h, now) || {lx: w / 2, ly: h / 2};
     if (lens.x === null){ lens.x = p.lx; lens.y = p.ly; }
@@ -930,6 +936,7 @@ const S1 = (() => {
       h += `<div class="seg" role="group" aria-label="What to measure">${I.opts.map(o => `<button data-opt="${o}" aria-pressed="${opt[cur] === o}">${names[o]}</button>`).join("")}</div>`;
     }
     if (cur !== "stop" && cur !== "balance") h += `<label class="switch"><input type="checkbox" id="s1lens" ${lens.on ? "checked" : ""}> 🔍 Magnifier</label>`;
+    if (cur === "vernier") h += `<button class="btn small" id="s1zoom" aria-pressed="${vZoom}">${vZoom ? "↔ Whole caliper" : "➕ Zoom in on the scales"}</button>`;
     if (cur === "cyl") h += `<label class="switch">Eye height <input type="range" id="s1eye" min="-3" max="3" step="1" value="${eye}" style="width:140px"> <span id="s1eyeTxt">${eyeTxt()}</span></label>`;
     $("s1opts").innerHTML = h;
     $("s1ctl").innerHTML = cur === "stop" ? `<button class="btn primary" id="swGo">${sw.run ? "■ Stop" : "▶ Start"}</button><button class="btn" id="swReset">↺ Reset</button>
@@ -1016,7 +1023,8 @@ const S1 = (() => {
   }
   function init(){
     $("s1inst").addEventListener("click", e => { const b = e.target.closest("[data-inst]"); if (!b) return; cur = b.dataset.inst; lens.x = null; lens.on = cur === "ruler" || cur === "cyl" || cur === "vernier"; renderInst(); });
-    $("s1opts").addEventListener("click", e => { const b = e.target.closest("[data-opt]"); if (!b) return; opt[cur] = b.dataset.opt; lens.x = null; renderInst(); });
+    $("s1opts").addEventListener("click", e => { if (e.target.closest("#s1zoom")){ vZoom = !vZoom; lens.x = null; renderInst(); return; }
+      const b = e.target.closest("[data-opt]"); if (!b) return; opt[cur] = b.dataset.opt; lens.x = null; renderInst(); });
     $("s1opts").addEventListener("change", e => { if (e.target.id === "s1lens"){ lens.on = e.target.checked; draw(); } });
     $("s1opts").addEventListener("input", e => { if (e.target.id === "s1eye"){ eye = +e.target.value; $("s1eyeTxt").textContent = eyeTxt(); draw(); } });
     $("s1side").addEventListener("click", e => {
